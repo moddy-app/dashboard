@@ -1081,6 +1081,85 @@ Désactive le module entier. Endpoint générique (voir `DELETE /guilds/{guild_i
 
 ---
 
+## Module — Welcome Messages : image de bienvenue
+
+Chaque message de `welcome_channel` peut joindre une **image** que le bot dessine à
+chaque arrivée : l'avatar rond du nouveau membre, son nom et une ligne de texte, sur un
+fond au choix. Elle est envoyée en pièce jointe du même message et affichée dans le même
+conteneur.
+
+> **À implémenter côté backend (MDY-214).** Le dashboard (MDY-215) s'appuie sur le
+> contrat ci-dessous ; sans lui, l'envoi du fond échoue et la config avec `image` peut
+> être rejetée ou amputée par la validation du module. Le côté bot est livré
+> (`docs/features/WELCOME_MESSAGES.md` §7 et §8 dans le dépôt du bot).
+
+**Objet `image` de chaque message** (facultatif ; absent = désactivée) :
+
+```json
+"image": {
+  "enabled": true,
+  "background_type": "preset",
+  "background_preset": "blurple",
+  "background_color": null,
+  "background_image": null,
+  "text": ""
+}
+```
+
+| Champ | Type | Défaut | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `false` | Désactiver conserve les autres réglages |
+| `background_type` | `"preset" \| "color" \| "image"` | `"preset"` | Fond prédéfini, couleur libre ou image envoyée |
+| `background_preset` | `string` | `"blurple"` | `blurple`, `dark`, `grey`, `green`, `teal`, `yellow`, `orange`, `red`, `pink`, `purple` |
+| `background_color` | `integer \| null` | `null` | Entier `0`–`0xFFFFFF`, utilisé par `"color"` |
+| `background_image` | `string \| null` | `null` | Empreinte sha256 (hex, 64 caractères) renvoyée par l'envoi, utilisée par `"image"` |
+| `text` | `string` | `""` | Ligne sous le nom, **≤ 60 caractères** ; vide = texte par défaut dans la langue du serveur |
+
+**Validation (miroir du bot)** — en plus des règles du module : `text` ≤ 60 caractères ;
+avec `enabled: true`, un fond `"color"` exige une `background_color` entière dans
+`[0, 0xFFFFFF]` et un fond `"image"` exige une `background_image` dont l'image est
+stockée. Le backend **conserve** l'objet `image` quand il réécrit un message (la
+réécriture est un remplacement complet).
+
+### `POST /guilds/{guild_id}/modules/welcome_channel/messages/{entry_id}/background`
+
+Envoie (ou remplace) l'image de fond d'un message. `multipart/form-data`, champ `file`.
+Le backend relaie les octets au bot (`PUT /welcome/{guild_id}/{entry_id}/background`,
+corps brut, `Content-Type: image/*`, secret interne), qui normalise l'image (recadrage
+1000 × 360, JPEG, métadonnées retirées) et la stocke durablement.
+
+**Le message doit déjà exister dans la config** (sinon `404 unknown_entry`) : le dashboard
+enregistre d'abord un nouveau message, envoie l'image, puis écrit la config qui la référence.
+
+**Réponse :**
+
+```json
+{ "sha256": "9f2c…", "width": 1000, "height": 360, "size_bytes": 84213 }
+```
+
+| Code | HTTP | Quand |
+|---|---|---|
+| `invalid_image_type` | `422` | le fichier n'est pas une image lisible (le bot répond `415`) |
+| `image_too_large` | `422` | plus de 8 Mio, ou trop de pixels (le bot répond `413`) |
+| `unknown_entry` | `404` | aucun message avec cet `entry_id` dans la guilde |
+
+Le dashboard reconnaît aussi `too_large`, `too_many_pixels`, `unsupported_media_type` et
+`unsupported_image` (codes du bot, si le backend les relaie tels quels) ; toute autre
+erreur est affichée avec le message du backend.
+
+### `GET /guilds/{guild_id}/modules/welcome_channel/messages/{entry_id}/background`
+
+L'image stockée (`image/jpeg`), avec la session du dashboard (cookie). `404` quand il n'y en
+a pas. Sert l'aperçu d'un message déjà configuré.
+
+### `DELETE /guilds/{guild_id}/modules/welcome_channel/messages/{entry_id}/background`
+
+Supprime l'image stockée ; sans effet quand il n'y en a pas. Appelé quand le fond n'est
+plus une image, quand l'envoi suivi d'une config refusée laisse une image orpheline, et
+quand le message est supprimé.
+
+---
+
 ## Module — Welcome DM
 
 Le module `welcome_dm` envoie jusqu'à **3** messages en DM au membre qui

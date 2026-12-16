@@ -176,6 +176,59 @@ export interface WelcomeMessage {
   created_by: string | null
   /** Informatif seulement, ISO 8601 UTC. */
   created_at: string | null
+  /** Image de bienvenue (bannière générée par le bot). Absente = désactivée. */
+  image?: WelcomeImage
+}
+
+/** Type de fond de l'image : couleur prédéfinie, couleur libre ou image envoyée. */
+export type WelcomeImageBackgroundType = 'preset' | 'color' | 'image'
+
+/**
+ * Image de bienvenue d'un message : le bot dessine l'avatar du nouveau membre,
+ * son nom et une ligne de texte sur un fond, et joint le tout au message.
+ */
+export interface WelcomeImage {
+  enabled: boolean
+  background_type: WelcomeImageBackgroundType
+  /** Clé de {@link WELCOME_IMAGE_PRESETS}, utilisée quand le type est `preset`. */
+  background_preset: string
+  /** Entier 0–0xFFFFFF, utilisé quand le type est `color`. */
+  background_color: number | null
+  /** Empreinte sha256 (hex) de l'image stockée, utilisée quand le type est `image`. */
+  background_image: string | null
+  /** Ligne sous le nom, 60 caractères max. Vide = texte par défaut dans la langue du serveur. */
+  text: string
+}
+
+/** Fonds prédéfinis — miroir de `BACKGROUND_PRESETS` (tools/welcome_image.py côté bot). */
+export const WELCOME_IMAGE_PRESETS: Record<string, string> = {
+  blurple: '#5865F2',
+  dark: '#1E1F22',
+  grey: '#4E5058',
+  green: '#2D7D46',
+  teal: '#1A8C8C',
+  yellow: '#F0B232',
+  orange: '#E67E22',
+  red: '#C0392B',
+  pink: '#D65DA4',
+  purple: '#8E44AD',
+}
+
+/** Préréglage appliqué par le bot faute de choix. */
+export const WELCOME_IMAGE_DEFAULT_PRESET = 'blurple'
+
+/** Plafond du texte de l'image (MAX_IMAGE_TEXT_LENGTH côté bot). */
+export const WELCOME_IMAGE_TEXT_MAX = 60
+
+/** Taille maximale d'une image de fond envoyée (8 Mio, comme côté bot). */
+export const WELCOME_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+
+/** Réponse de l'envoi d'une image de fond. `sha256` est ce que la config référence. */
+export interface WelcomeBackgroundUpload {
+  sha256: string
+  width: number
+  height: number
+  size_bytes: number
 }
 
 export interface WelcomeChannelConfig {

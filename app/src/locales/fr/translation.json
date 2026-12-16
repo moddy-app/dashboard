@@ -239,7 +239,35 @@
       "errorMessageRequired": "Le message ne peut pas être vide.",
       "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
       "errorColorInvalid": "Couleur invalide. Utilisez le format #RRGGBB.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue."
+      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue.",
+      "image": {
+        "enable": "Image de bienvenue",
+        "enableHint": "Joint une image au message, avec l'avatar du nouveau membre.",
+        "background": "Fond",
+        "modeColor": "Couleur",
+        "modeImage": "Image",
+        "color": "Couleur du fond",
+        "picture": "Image de fond",
+        "choose": "Choisir une image",
+        "replace": "Remplacer l'image",
+        "cancelPicture": "Annuler le choix de l'image",
+        "pictureHint": "L'image est recadrée au format de l'image de bienvenue.",
+        "text": "Texte",
+        "textPlaceholder": "Bienvenue sur {server}",
+        "textHint": "Affiché sous le nom. Laissé vide, il suit la langue du serveur. Les placeholders {display_name}, {username}, {server} et {member_count} sont remplacés.",
+        "badge": "Image",
+        "previewServer": "Votre serveur",
+        "previewLabel": "Aperçu de l'image de bienvenue : {{name}}, {{text}}",
+        "defaultText": "Bienvenue sur {{server}}",
+        "errors": {
+          "notAnImage": "Ce fichier n'est pas une image.",
+          "tooLarge": "L'image est trop lourde (maximum {{max}} Mio).",
+          "unknownMessage": "Ce message n'est pas encore enregistré. Enregistrez-le d'abord.",
+          "textTooLong": "Le texte de l'image ne peut pas dépasser {{max}} caractères.",
+          "pictureRequired": "Choisissez une image de fond.",
+          "uploadFailed": "L'image n'a pas pu être envoyée."
+        }
+      }
     },
     "welcome_dm": {
       "name": "Message privé de bienvenue",

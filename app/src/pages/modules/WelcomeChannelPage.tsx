@@ -34,10 +34,11 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/module/responsive-dialog"
 import { ChannelPicker, ColorPicker } from "@/components/pickers"
+import { WelcomeImageFields } from "@/components/welcome/welcome-image-fields"
 import { WelcomeMessagePreview } from "@/components/welcome/welcome-preview"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { MAX_WELCOME_MESSAGES, WELCOME_DEFAULT_ACCENT } from "@/types/api"
-import type { WelcomeChannelConfig, WelcomeMessage } from "@/types/api"
+import { MAX_WELCOME_MESSAGES, WELCOME_DEFAULT_ACCENT, WELCOME_IMAGE_MAX_BYTES, WELCOME_IMAGE_TEXT_MAX } from "@/types/api"
+import type { WelcomeChannelConfig, WelcomeImage, WelcomeMessage } from "@/types/api"
 import {
   WELCOME_PLACEHOLDERS,
   accentHexToInt,
@@ -47,6 +48,14 @@ import {
   generateWelcomeId,
   readWelcomeConfig,
 } from "@/lib/welcome"
+import {
+  buildImage,
+  emptyImageDraft,
+  imageDraftFromMessage,
+  readWelcomeImage,
+  type ImageDraft,
+} from "@/lib/welcome-image"
+import { deleteWelcomeBackground, uploadWelcomeBackground, welcomeUploadErrorKey } from "@/services/welcome-image"
 import { cn } from "@/lib/utils"
 
 // Module Welcome Messages. Constantes
@@ -64,6 +73,7 @@ interface MessageDraft {
   /** Hex `#RRGGBB`, `null` = couleur par défaut. */
   accent_color: string | null
   enabled: boolean
+  image: ImageDraft
 }
 
 interface EditingState {
@@ -79,6 +89,7 @@ function draftFromMessage(m: WelcomeMessage): MessageDraft {
     message: m.message,
     accent_color: m.accent_color === null ? null : accentIntToHex(m.accent_color),
     enabled: m.enabled,
+    image: imageDraftFromMessage(m),
   }
 }
 
@@ -94,6 +105,7 @@ export function WelcomeChannelPage() {
     refreshGuildData,
     updateModule,
     disableModule,
+    selectedGuildId,
   } = useGuildContext()
 
   const config = modules[MODULE_ID] as WelcomeChannelConfig | undefined
@@ -116,8 +128,7 @@ export function WelcomeChannelPage() {
    * (pas de barre « enregistrer »). Une liste vide désactive le module.
    */
   const persist = useCallback(
-    async (next: WelcomeMessage[]) => {
-      const previous = messages
+    async (next: WelcomeMessage[], previous: WelcomeMessage[] = messages) => {
       setMessages(next)
       try {
         if (next.length === 0) {
@@ -151,6 +162,7 @@ export function WelcomeChannelPage() {
         message: t("modules.welcome_channel.defaultMessage"),
         accent_color: null,
         enabled: true,
+        image: emptyImageDraft(),
       },
     })
   }
@@ -196,42 +208,89 @@ export function WelcomeChannelPage() {
       }
     }
 
+    const img = draft.image
+    if (img.text.trim().length > WELCOME_IMAGE_TEXT_MAX) {
+      toast.error(t("modules.welcome_channel.image.errors.textTooLong", { max: WELCOME_IMAGE_TEXT_MAX }))
+      return
+    }
+    // Une image de fond est obligatoire quand le fond est une image : le bot
+    // refuserait la config entière sinon.
+    const pendingFile = img.mode === "image" ? img.file : null
+    if (img.enabled && img.mode === "image" && !pendingFile && !img.storedImage) {
+      toast.error(t("modules.welcome_channel.image.errors.pictureRequired"))
+      return
+    }
+    if (isNew && !canAddWelcomeMessage(messages)) {
+      toast.error(t("modules.welcome_channel.errorLimit", { max: MAX_WELCOME_MESSAGES }))
+      return
+    }
+
     setIsSaving(true)
     try {
-      let next: WelcomeMessage[]
-      if (isNew) {
-        if (!canAddWelcomeMessage(messages)) {
-          toast.error(t("modules.welcome_channel.errorLimit", { max: MAX_WELCOME_MESSAGES }))
-          return
-        }
-        const created: WelcomeMessage = {
-          id: generateWelcomeId(messages),
-          channel_id: draft.channel_id,
-          message: text,
-          accent_color: accent,
-          enabled: draft.enabled,
-          created_by: null,
-          created_at: new Date().toISOString(),
-        }
-        next = [...messages, created]
-        logger.event(`module:${MODULE_ID}`, "Add message", created)
-      } else if (source) {
-        // `id`, `created_by` et `created_at` sont repris à l'identique : le bot
-        // matche les entrées par id, un id régénéré ferait un message neuf.
-        next = messages.map((m) =>
-          m.id === source.id
-            ? { ...m, channel_id: draft.channel_id, message: text, accent_color: accent, enabled: draft.enabled }
-            : m
-        )
-        logger.event(`module:${MODULE_ID}`, "Update message", { id: source.id })
-      } else {
-        return
+      // `id`, `created_by` et `created_at` sont repris à l'identique : le bot
+      // matche les entrées par id, un id régénéré ferait un message neuf.
+      const base = source
+        ? { id: source.id, created_by: source.created_by, created_at: source.created_at }
+        : { id: generateWelcomeId(messages), created_by: null, created_at: new Date().toISOString() }
+      const build = (image: WelcomeImage): WelcomeMessage => ({
+        ...base,
+        channel_id: draft.channel_id,
+        message: text,
+        accent_color: accent,
+        enabled: draft.enabled,
+        image,
+      })
+      // Remplace l'entrée si elle existe déjà dans la liste, l'ajoute sinon.
+      const upsert = (list: WelcomeMessage[], entry: WelcomeMessage) =>
+        list.some((m) => m.id === entry.id) ? list.map((m) => (m.id === entry.id ? entry : m)) : [...list, entry]
+
+      let working = messages
+
+      // L'envoi d'une image exige que le message existe déjà côté serveur : un
+      // nouveau message est donc enregistré d'abord, sans image tant qu'elle
+      // n'est pas arrivée. La fenêtre passe en modification pour qu'un nouvel
+      // essai ne crée pas un doublon.
+      if (pendingFile && isNew) {
+        const first = build(buildImage({ ...img, enabled: false }, null))
+        const next = upsert(working, first)
+        logger.event(`module:${MODULE_ID}`, "Add message", first)
+        if (!(await persist(next, working))) return
+        working = next
+        setEditing((prev) => (prev ? { ...prev, isNew: false, source: first } : prev))
       }
 
-      if (await persist(next)) {
-        toast.success(isNew ? t("modules.welcome_channel.addedSuccess") : t("modules.saved"))
-        setEditing(null)
+      let sha = img.storedImage
+      if (pendingFile && selectedGuildId) {
+        try {
+          sha = (await uploadWelcomeBackground(selectedGuildId, base.id, pendingFile)).sha256
+        } catch (e) {
+          logger.error(`module:${MODULE_ID}`, "Background upload failed", e)
+          const key = welcomeUploadErrorKey(e)
+          if (key) {
+            toast.error(t(`modules.welcome_channel.image.errors.${key}`, { max: WELCOME_IMAGE_MAX_BYTES / (1024 * 1024) }))
+          } else {
+            handleSaveError(e, { title: t("modules.welcome_channel.image.errors.uploadFailed") })
+          }
+          return
+        }
       }
+
+      const entry = build(buildImage(img, sha))
+      const next = upsert(working, entry)
+      logger.event(`module:${MODULE_ID}`, isNew && !pendingFile ? "Add message" : "Update message", { id: base.id })
+      if (!(await persist(next, working))) {
+        // L'image envoyée ne sert plus à rien : ne pas la laisser orpheline.
+        if (pendingFile && selectedGuildId) deleteWelcomeBackground(selectedGuildId, base.id).catch(() => {})
+        return
+      }
+      // Le fond n'est plus une image : libère celle qui était stockée.
+      if (!(img.mode === "image" && sha) && img.storedImage && selectedGuildId) {
+        deleteWelcomeBackground(selectedGuildId, base.id).catch((e) =>
+          logger.warn(`module:${MODULE_ID}`, "Background cleanup failed", e)
+        )
+      }
+      toast.success(isNew ? t("modules.welcome_channel.addedSuccess") : t("modules.saved"))
+      setEditing(null)
     } finally {
       setIsSaving(false)
     }
@@ -263,6 +322,12 @@ export function WelcomeChannelPage() {
       logger.event(`module:${MODULE_ID}`, "Delete message", { id: m.id })
       if (await persist(messages.filter((x) => x.id !== m.id))) {
         toast.success(t("modules.welcome_channel.removedSuccess"))
+        // L'image de fond d'un message supprimé n'a plus de raison d'être stockée.
+        if (readWelcomeImage(m.image).background_image && selectedGuildId) {
+          deleteWelcomeBackground(selectedGuildId, m.id).catch((e) =>
+            logger.warn(`module:${MODULE_ID}`, "Background cleanup failed", e)
+          )
+        }
       }
     } finally {
       setPendingId(null)
@@ -336,7 +401,7 @@ export function WelcomeChannelPage() {
         onOpenChange={(open) => {
           if (!open && !isSaving) setEditing(null)
         }}
-        className="sm:max-w-lg"
+        className="sm:max-w-xl"
       >
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>
@@ -423,6 +488,9 @@ function MessageRow({ message, pending, onEdit, onTogglePause, onDelete, t }: Me
           <div className="flex min-w-0 items-center gap-1.5">
             <p className="truncate text-sm font-medium">{channel ? `# ${channel.name}` : `#${message.channel_id}`}</p>
             {!message.enabled && <Badge variant="secondary">{t("modules.welcome_channel.paused")}</Badge>}
+            {readWelcomeImage(message.image).enabled && (
+              <Badge variant="outline">{t("modules.welcome_channel.image.badge")}</Badge>
+            )}
           </div>
           <WelcomeMessagePreview message={message.message} />
         </div>
@@ -502,6 +570,12 @@ function MessageForm({ editing, usedChannelIds, onChange, t }: MessageFormProps)
           allowReset
         />
       </Field>
+      <WelcomeImageFields
+        draft={draft.image}
+        onChange={(patch) => onChange({ image: { ...draft.image, ...patch } })}
+        guildId={selectedGuildId}
+        entryId={editing.source?.id ?? null}
+      />
       {!isNew && (
         <Field orientation="horizontal">
           <div className="flex flex-1 flex-col gap-1">

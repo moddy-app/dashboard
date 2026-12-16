@@ -239,7 +239,35 @@
       "errorMessageRequired": "The message cannot be empty.",
       "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
       "errorColorInvalid": "Invalid color. Use the #RRGGBB format.",
-      "errorLimit": "You cannot configure more than {{max}} welcome messages."
+      "errorLimit": "You cannot configure more than {{max}} welcome messages.",
+      "image": {
+        "enable": "Welcome image",
+        "enableHint": "Attaches an image to the message, showing the new member's avatar.",
+        "background": "Background",
+        "modeColor": "Color",
+        "modeImage": "Image",
+        "color": "Background color",
+        "picture": "Background image",
+        "choose": "Choose an image",
+        "replace": "Replace the image",
+        "cancelPicture": "Cancel the chosen image",
+        "pictureHint": "The image is cropped to the welcome image's shape.",
+        "text": "Text",
+        "textPlaceholder": "Welcome to {server}",
+        "textHint": "Shown under the name. Left empty, it follows the server's language. The placeholders {display_name}, {username}, {server} and {member_count} are replaced.",
+        "badge": "Image",
+        "previewServer": "Your server",
+        "previewLabel": "Welcome image preview: {{name}}, {{text}}",
+        "defaultText": "Welcome to {{server}}",
+        "errors": {
+          "notAnImage": "This file is not an image.",
+          "tooLarge": "The image is too large (maximum {{max}} MiB).",
+          "unknownMessage": "This message is not saved yet. Save it first.",
+          "textTooLong": "The image text cannot exceed {{max}} characters.",
+          "pictureRequired": "Choose a background image.",
+          "uploadFailed": "The image could not be uploaded."
+        }
+      }
     },
     "welcome_dm": {
       "name": "Welcome DM",
