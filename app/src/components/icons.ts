@@ -47,6 +47,7 @@ import ChatBubbleIcon from '~icons/material-symbols/chat-bubble-rounded'
 import CheckBoxIcon from '~icons/material-symbols/check-box-rounded'
 import CheckCircleIcon from '~icons/material-symbols/check-circle-rounded'
 import CheckIcon from '~icons/material-symbols/check-rounded'
+import CropIcon from '~icons/material-symbols/crop-rounded'
 import ChevronDownIcon from '~icons/material-symbols/keyboard-arrow-down-rounded'
 import ChevronLeftIcon from '~icons/material-symbols/chevron-left-rounded'
 import ChevronRightIcon from '~icons/material-symbols/chevron-right-rounded'
@@ -141,6 +142,7 @@ import ReceiptLongIcon from '~icons/material-symbols/receipt-long-rounded'
 import RefreshIcon from '~icons/material-symbols/refresh-rounded'
 import RemoveIcon from '~icons/material-symbols/remove-rounded'
 import ReportIcon from '~icons/material-symbols/report-rounded'
+import RestartAltIcon from '~icons/material-symbols/restart-alt-rounded'
 import RocketLaunchIcon from '~icons/material-symbols/rocket-launch-rounded'
 import RotateLeftIcon from '~icons/material-symbols/rotate-left-rounded'
 import SaveIcon from '~icons/material-symbols/save-rounded'
@@ -229,6 +231,7 @@ export {
   ContentCutIcon,
   CopyIcon,
   CreditCardIcon,
+  CropIcon,
   CrownIcon,
   DarkModeIcon,
   DashboardIcon,
@@ -310,6 +313,7 @@ export {
   RefreshIcon,
   RemoveIcon,
   ReportIcon,
+  RestartAltIcon,
   RocketLaunchIcon,
   RotateLeftIcon,
   SaveIcon,

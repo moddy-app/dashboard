@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { WelcomeImageCropper } from "@/components/welcome/welcome-image-cropper"
 import { WelcomeImagePreview } from "@/components/welcome/welcome-image-preview"
+import { DEFAULT_CROP } from "@/lib/image-crop"
 import { buildImage, imageFileError, type ImageDraft } from "@/lib/welcome-image"
 import { fetchWelcomeBackground } from "@/services/welcome-image"
 import {
@@ -53,7 +55,7 @@ export function WelcomeImageFields({ draft, onChange, guildId, entryId, disabled
       toast.error(t(`modules.welcome_channel.image.errors.${error}`, { max: WELCOME_IMAGE_MAX_BYTES / (1024 * 1024) }))
       return
     }
-    onChange({ file })
+    onChange({ file, source: file, crop: DEFAULT_CROP })
   }
 
   return (
@@ -122,15 +124,15 @@ export function WelcomeImageFields({ draft, onChange, guildId, entryId, disabled
                   <UploadIcon data-icon="inline-start" />
                   {hasPicture ? t("modules.welcome_channel.image.replace") : t("modules.welcome_channel.image.choose")}
                 </Button>
-                {draft.file && (
+                {draft.source && (
                   <>
-                    <span className="min-w-0 truncate text-sm text-muted-foreground">{draft.file.name}</span>
+                    <span className="min-w-0 truncate text-sm text-muted-foreground">{draft.source.name}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-sm"
                       disabled={disabled}
-                      onClick={() => onChange({ file: null })}
+                      onClick={() => onChange({ file: null, source: null, crop: DEFAULT_CROP })}
                       aria-label={t("modules.welcome_channel.image.cancelPicture")}
                     >
                       <XIcon />
@@ -139,8 +141,19 @@ export function WelcomeImageFields({ draft, onChange, guildId, entryId, disabled
                 )}
                 {!draft.file && loadingStored && <Skeleton className="h-4 w-24" />}
               </div>
+              {draft.source && (
+                <WelcomeImageCropper
+                  key={`${draft.source.name}:${draft.source.size}:${draft.source.lastModified}`}
+                  source={draft.source}
+                  crop={draft.crop}
+                  onCommit={(crop, file) => onChange({ crop, file })}
+                  disabled={disabled}
+                />
+              )}
               <FieldDescription>
-                {t("modules.welcome_channel.image.pictureHint", { max: WELCOME_IMAGE_MAX_BYTES / (1024 * 1024) })}
+                {draft.source
+                  ? t("modules.welcome_channel.image.cropHint")
+                  : t("modules.welcome_channel.image.pictureHint", { max: WELCOME_IMAGE_MAX_BYTES / (1024 * 1024) })}
               </FieldDescription>
             </Field>
           )}

@@ -1126,7 +1126,9 @@ réécriture est un remplacement complet).
 Envoie (ou remplace) l'image de fond d'un message. `multipart/form-data`, champ `file`.
 Le backend relaie les octets au bot (`PUT /welcome/{guild_id}/{entry_id}/background`,
 corps brut, `Content-Type: image/*`, secret interne), qui normalise l'image (recadrage
-1000 × 360, JPEG, métadonnées retirées) et la stocke durablement.
+1000 × 360, JPEG, métadonnées retirées) et la stocke durablement. Le dashboard envoie un
+fichier déjà recadré par la personne (JPEG 1000 × 360, voir `welcome-image-cropper.tsx`) ;
+un format que le navigateur ne décode pas part tel quel et le bot le recadre au centre.
 
 **Le message doit déjà exister dans la config** (sinon `404 unknown_entry`) : le dashboard
 enregistre d'abord un nouveau message, envoie l'image, puis écrit la config qui la référence.

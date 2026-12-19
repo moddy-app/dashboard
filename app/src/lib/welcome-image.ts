@@ -1,4 +1,5 @@
 import { hexToInt, intToHex } from "@/lib/color"
+import { DEFAULT_CROP, type ImageCrop } from "@/lib/image-crop"
 import {
   WELCOME_IMAGE_DEFAULT_PRESET,
   WELCOME_IMAGE_MAX_BYTES,
@@ -101,6 +102,86 @@ export function colorToBackground(hex: string | null): Pick<
   }
 }
 
+// ── Palette Material (miroir de `tools.welcome_image.palette` côté bot) ────────
+
+type Hls = [number, number, number]
+
+/** `colorsys.rgb_to_hls` de Python : composantes et résultat entre 0 et 1. */
+function rgbToHls(r: number, g: number, b: number): Hls {
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const sum = max + min
+  const l = sum / 2
+  if (min === max) return [0, l, 0]
+  const range = max - min
+  const s = l <= 0.5 ? range / sum : range / (2 - max - min)
+  const rc = (max - r) / range
+  const gc = (max - g) / range
+  const bc = (max - b) / range
+  const h = r === max ? bc - gc : g === max ? 2 + rc - bc : 4 + gc - rc
+  return [(((h / 6) % 1) + 1) % 1, l, s]
+}
+
+/** `colorsys.hls_to_rgb` de Python. */
+function hlsToRgb(h: number, l: number, s: number): [number, number, number] {
+  if (s === 0) return [l, l, l]
+  const m2 = l <= 0.5 ? l * (1 + s) : l + s - l * s
+  const m1 = 2 * l - m2
+  const channel = (hue: number) => {
+    const x = ((hue % 1) + 1) % 1
+    if (x < 1 / 6) return m1 + (m2 - m1) * x * 6
+    if (x < 0.5) return m2
+    if (x < 2 / 3) return m1 + (m2 - m1) * (2 / 3 - x) * 6
+    return m1
+  }
+  return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)]
+}
+
+const toHex = (rgb: readonly number[]) =>
+  `#${rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("").toUpperCase()}`
+
+function hexToUnit(hex: string): [number, number, number] {
+  const value = hexToInt(hex)
+  return [((value >> 16) & 0xff) / 255, ((value >> 8) & 0xff) / 255, (value & 0xff) / 255]
+}
+
+/** Les couleurs d'une bannière, toutes dérivées d'une seule teinte (`#RRGGBB`). */
+export interface ImagePalette {
+  primary: string
+  onPrimary: string
+  /** Carte. */
+  container: string
+  /** Nom. */
+  onContainer: string
+  /** Ligne de texte. */
+  onVariant: string
+  /** Autour de la carte et anneau de l'avatar. */
+  surface: string
+  /** Ombre de la carte. */
+  shadow: string
+}
+
+/**
+ * Palette tonale d'une couleur de fond : surface claire, carte douce, encre
+ * foncée. Une teinte presque grise (préréglages `dark` et `grey`) reste neutre.
+ */
+export function imagePalette(seedHex: string): ImagePalette {
+  const [h, lightness, saturation] = rgbToHls(...hexToUnit(seedHex))
+  const neutral = saturation < 0.15
+  const tonal = neutral ? 0.08 : Math.min(Math.max(saturation, 0.45), 0.75)
+  const tone = (l: number, s: number = saturation) => toHex(hlsToRgb(h, l, s))
+  const primary = tone(lightness > 0.5 ? 0.4 : Math.min(lightness, 0.42), neutral ? 0.08 : saturation)
+  return {
+    primary,
+    onPrimary: imageTextColor(primary),
+    container: tone(0.9, tonal),
+    onContainer: tone(0.12, tonal),
+    onVariant: tone(0.3, neutral ? 0.12 : 0.25),
+    surface: tone(0.965, neutral ? 0.1 : 0.35),
+    shadow: tone(0.2, 0.3),
+  }
+}
+
 /** Luminance relative WCAG, 0 (noir) à 1 (blanc). */
 function luminance(hex: string): number {
   const value = hexToInt(hex)
@@ -140,12 +221,24 @@ export interface ImageDraft {
   text: string
   /** Empreinte de l'image déjà stockée pour ce message. */
   storedImage: string | null
-  /** Fichier choisi, pas encore envoyé. */
+  /** Fichier à envoyer, pas encore envoyé : le choix recadré, ou tel quel tant qu'on n'a pas touché au cadrage. */
   file: File | null
+  /** Fichier choisi, avant recadrage : le cadrage repart toujours de lui. */
+  source: File | null
+  crop: ImageCrop
 }
 
 export function emptyImageDraft(): ImageDraft {
-  return { enabled: false, mode: "color", color: null, text: "", storedImage: null, file: null }
+  return {
+    enabled: false,
+    mode: "color",
+    color: null,
+    text: "",
+    storedImage: null,
+    file: null,
+    source: null,
+    crop: DEFAULT_CROP,
+  }
 }
 
 export function imageDraftFromMessage(message: WelcomeMessage): ImageDraft {
@@ -163,6 +256,8 @@ export function imageDraftFromMessage(message: WelcomeMessage): ImageDraft {
     text: image.text,
     storedImage: image.background_image,
     file: null,
+    source: null,
+    crop: DEFAULT_CROP,
   }
 }
 
