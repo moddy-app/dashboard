@@ -28,6 +28,7 @@ import { LogsPage } from "@/pages/modules/LogsPage"
 import { TicketsPage } from "@/pages/modules/TicketsPage"
 import { MemberApplicationsPage } from "@/pages/modules/MemberApplicationsPage"
 import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
+import { TempVoicePage } from "@/pages/modules/TempVoicePage"
 import { TranscriptPage } from "@/pages/TranscriptPage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
       { path: "servers/:guildId/modules/tickets", element: <TicketsPage /> },
       { path: "servers/:guildId/modules/member_applications", element: <MemberApplicationsPage /> },
       { path: "servers/:guildId/modules/bump_reminder", element: <BumpReminderPage /> },
+      { path: "servers/:guildId/modules/temp_voice", element: <TempVoicePage /> },
       { path: "staff", element: <StaffPage /> },
       { path: "premium", element: <PremiumPage /> },
       { path: "billing", element: <BillingRedirectPage /> },

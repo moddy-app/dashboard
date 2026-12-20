@@ -13,6 +13,7 @@ import {
   TicketIcon,
   UserPlusIcon,
   UsersIcon,
+  VolumeUpIcon,
 } from '@/components/icons'
 import type { ModuleState } from '@/types/api'
 import { isWelcomeActive } from '@/lib/welcome'
@@ -23,6 +24,7 @@ import { isLogsActive } from '@/lib/logs'
 import { isTicketsActive } from '@/lib/tickets'
 import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
+import { isTempVoiceActive } from '@/lib/temp-voice'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -120,6 +122,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   def('starboard', 'engagement', StarIcon, (c) => Boolean(asRec(c).channel_id)),
   def('bump_reminder', 'engagement', RocketIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
+  def('temp_voice', 'engagement', VolumeUpIcon, isTempVoiceActive),
 
   def('bot_customization', 'customization', PaletteIcon, (c) => isBotCustomizationActive(c as never), {
     supportsPause: false,
