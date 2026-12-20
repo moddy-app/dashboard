@@ -253,7 +253,7 @@
         "cancelPicture": "Cancel the chosen image",
         "pictureHint": "The image is cropped to the welcome image's shape.",
         "chip": "Welcome",
-        "cropHint": "Drag the picture to frame it. The dashed outline shows the part visible on the card.",
+        "cropHint": "Drag the picture to frame it.",
         "cropLabel": "Picture framing",
         "zoom": "Zoom",
         "cropReset": "Reset framing",

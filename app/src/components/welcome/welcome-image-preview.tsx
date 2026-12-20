@@ -22,8 +22,7 @@ interface WelcomeImagePreviewProps {
 // 10 px de bannière = 1 cqw), pour que l'aperçu garde les proportions de
 // l'image réelle à toutes les tailles. Les valeurs sont celles de
 // `tools/welcome_image.py`.
-const CARD_INSET = 2.4 // marge autour de la carte (24 px)
-const CARD_RADIUS = 2.8 // 28 px
+const CARD_RADIUS = 2.8 // 28 px : la carte remplit toute l'image, seuls ses coins sont transparents
 const AVATAR_CENTER_X = 19 // 190 px
 const AVATAR_SIZE = 20.4 // 204 px
 const AVATAR_RING = 0.8 // 8 px
@@ -77,7 +76,7 @@ function useAverageColor(url: string | null): string | null {
 
 /**
  * Aperçu de l'image de bienvenue avec l'avatar de la personne connectée. Il suit
- * le même dessin Material que le bot (carte arrondie sur une surface teintée,
+ * le même dessin Material que le bot (carte arrondie qui remplit toute l'image,
  * avatar, pastille, nom, texte, fond couleur ou image voilée), à la police près
  * et sans le rétrécissement automatique des textes trop longs.
  */
@@ -112,19 +111,13 @@ export function WelcomeImagePreview({ image, backgroundUrl = null, className }: 
 
   return (
     <div
-      className={cn("@container relative aspect-[1000/360] w-full overflow-hidden rounded-lg border", className)}
-      style={{ backgroundColor: pal.surface }}
+      className={cn("@container relative aspect-[1000/360] w-full", className)}
       role="img"
       aria-label={t("modules.welcome_channel.image.previewLabel", { name: displayName, text })}
     >
       <div
-        className="absolute overflow-hidden"
-        style={{
-          inset: `${CARD_INSET}cqw`,
-          borderRadius: `${CARD_RADIUS}cqw`,
-          backgroundColor: pal.container,
-          boxShadow: `0 0.6cqw 1.6cqw ${rgba(pal.shadow, 0.3)}`,
-        }}
+        className="absolute inset-0 overflow-hidden"
+        style={{ borderRadius: `${CARD_RADIUS}cqw`, backgroundColor: pal.container }}
       >
         {hasPicture ? (
           <>
@@ -136,8 +129,8 @@ export function WelcomeImagePreview({ image, backgroundUrl = null, className }: 
             <span
               className="absolute rounded-full"
               style={{
-                left: `${58 - CARD_INSET}cqw`,
-                top: `${-17 - CARD_INSET}cqw`,
+                left: "58cqw",
+                top: "-17cqw",
                 width: "54cqw",
                 height: "54cqw",
                 backgroundColor: rgba(pal.primary, 46 / 255),
@@ -146,8 +139,8 @@ export function WelcomeImagePreview({ image, backgroundUrl = null, className }: 
             <span
               className="absolute rounded-full"
               style={{
-                left: `${75 - CARD_INSET}cqw`,
-                top: `${19 - CARD_INSET}cqw`,
+                left: "75cqw",
+                top: "19cqw",
                 width: "21cqw",
                 height: "21cqw",
                 backgroundColor: rgba(pal.primary, 30 / 255),

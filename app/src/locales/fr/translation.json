@@ -253,7 +253,7 @@
         "cancelPicture": "Annuler le choix de l'image",
         "pictureHint": "L'image est recadrée au format de l'image de bienvenue.",
         "chip": "Bienvenue",
-        "cropHint": "Faites glisser l'image pour la cadrer. Le contour en pointillés montre la partie visible sur la carte.",
+        "cropHint": "Faites glisser l'image pour la cadrer.",
         "cropLabel": "Cadrage de l'image",
         "zoom": "Zoom",
         "cropReset": "Réinitialiser le cadrage",

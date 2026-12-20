@@ -26,10 +26,6 @@ interface WelcomeImageCropperProps {
   disabled?: boolean
 }
 
-// Contour de la zone visible sur la carte de la bannière : 24 px de marge sur
-// 1000 × 360 (voir `welcome-image-preview.tsx`).
-const GUIDE_INSET = 2.4 // en cqw, sur les quatre côtés
-const GUIDE_RADIUS = 2.8
 const KEY_STEP = 0.03 // part de la taille du cadre par appui sur une flèche
 
 /**
@@ -95,7 +91,7 @@ export function WelcomeImageCropper({ source, crop, onCommit, disabled }: Welcom
   return (
     <div className="flex flex-col gap-3">
       <div
-        className="@container relative aspect-[1000/360] w-full touch-none overflow-hidden rounded-lg border bg-muted select-none"
+        className="relative aspect-[1000/360] w-full touch-none overflow-hidden rounded-lg border bg-muted select-none"
         style={{ cursor: disabled ? "default" : "grab" }}
         role="group"
         tabIndex={disabled ? -1 : 0}
@@ -129,15 +125,6 @@ export function WelcomeImageCropper({ source, crop, onCommit, disabled }: Welcom
         }}
       >
         <canvas ref={canvasRef} width={CROP_WIDTH} height={CROP_HEIGHT} className="size-full" />
-        <div
-          className="pointer-events-none absolute"
-          style={{
-            inset: `${GUIDE_INSET}cqw`,
-            borderRadius: `${GUIDE_RADIUS}cqw`,
-            border: "0.2cqw dashed rgb(255 255 255 / 0.9)",
-            boxShadow: "0 0 0 100cqw rgb(0 0 0 / 0.4)",
-          }}
-        />
       </div>
 
       <div className="flex items-center gap-3">
