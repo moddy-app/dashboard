@@ -1000,11 +1000,32 @@ export interface BlacklistEntry {
   created_at: string
 }
 
-export interface BotStatus {
-  shards: number
+/** Un shard Discord tel que le rapporte l'API interne du bot. */
+export interface BotShardStatus {
+  id: number
+  /** Latence de la passerelle, en millisecondes. */
   latency: number
-  uptime: number
-  memory: number
+  is_closed: boolean
+}
+
+/** Réponse de `GET /staff/bot/status` (relayée telle quelle depuis `/status` du bot). */
+export interface BotStatus {
+  status: string
+  guilds: number
+  users: number
+  shards: BotShardStatus[]
+  latency_ms: number
+  uptime_seconds: number
+  memory_mb: number
+}
+
+/** Une ligne de `GET /staff/guilds` : la liste ne porte pas la config des modules. */
+export interface StaffGuildRow {
+  guild_id: string
+  attributes: Record<string, unknown>
+  created_at: string | null
+  updated_at: string | null
+  modules_count: number
 }
 
 // ─── Stripe / Abonnement ──────────────────────────────────────────────────────

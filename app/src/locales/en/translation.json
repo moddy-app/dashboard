@@ -1945,28 +1945,44 @@
       "totalUsers": "Total Users",
       "premiumUsers": "Premium Users",
       "totalGuilds": "Total Servers",
-      "openCases": "Open Cases"
+      "openCases": "Open Cases",
+      "loadError": "Couldn't load the statistics."
     },
     "bot": {
       "title": "Bot Status",
       "shards": "Shards",
       "latency": "Latency",
       "uptime": "Uptime",
-      "memory": "Memory"
+      "memory": "Memory",
+      "guilds": "Servers",
+      "users": "Users",
+      "unreachable": "The bot can't be reached right now.",
+      "uptimeDays": "{{d}}d {{h}}h {{m}}m",
+      "uptimeHours": "{{h}}h {{m}}m",
+      "state": {
+        "online": "Online",
+        "offline": "Offline"
+      }
     },
     "users": {
-      "searchPlaceholder": "Search by username or ID...",
+      "searchPlaceholder": "Search by ID or e-mail...",
       "id": "User ID",
       "email": "Email",
       "roles": "Staff Roles",
       "cases": "Cases (open/total)",
-      "attributes": "Attributes"
+      "attributes": "Attributes",
+      "empty": "No users found for \"{{query}}\".",
+      "searchError": "Couldn't search users.",
+      "created": "Joined"
     },
     "guilds": {
-      "searchPlaceholder": "Search by name or ID...",
+      "searchPlaceholder": "Search by ID...",
       "id": "Guild ID",
-      "name": "Name",
-      "attributes": "Attributes"
+      "attributes": "Attributes",
+      "createdAt": "Added",
+      "modules": "Modules",
+      "empty": "No servers found.",
+      "loadError": "Couldn't load servers."
     },
     "cases": {
       "id": "Case ID",
@@ -2033,7 +2049,17 @@
         "pending": "Pending",
         "done": "Accepted",
         "rejected": "Rejected"
-      }
+      },
+      "createError": "Couldn't register the form.",
+      "loadError": "Couldn't load the forms.",
+      "submissionsError": "Couldn't load the submissions.",
+      "submissionError": "Couldn't load the submission.",
+      "saveError": "Couldn't save the changes.",
+      "noAnswers": "No answers recorded."
+    },
+    "noTabAccess": {
+      "title": "No section available",
+      "description": "Your staff roles don't give you access to any section of this panel."
     }
   },
   "navUser": {
