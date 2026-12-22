@@ -243,10 +243,12 @@ interface ListPageProps extends BasePageProps {
   search?: { value: string; onChange: (value: string) => void; placeholder: string }
   /** `<Action>` de filtre, à droite de la recherche. */
   filters?: ReactNode
+  /** Page ouverte depuis des réglages : leur brouillon reste signalé. */
+  form?: KitForm
 }
 
 /** Données réelles (tickets, archives, membres…) : pleine largeur, sans carte. */
-export function ListPage({ loading, error, onRetry, search, filters, children, ...heading }: ListPageProps) {
+export function ListPage({ loading, error, onRetry, search, filters, form, children, ...heading }: ListPageProps) {
   return (
     <PageRoot>
       <div className={cn("flex flex-col gap-6", space.pageWide)}>
@@ -265,6 +267,7 @@ export function ListPage({ loading, error, onRetry, search, filters, children, .
           <div className="flex flex-col gap-6">{children}</div>
         )}
       </div>
+      {form && <UnsavedBar isDirty={form.dirty} isSaving={form.saving} onSave={form.onSave} onDiscard={form.onDiscard} />}
     </PageRoot>
   )
 }

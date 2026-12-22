@@ -16,6 +16,7 @@ const KIT_PAGES = [
   'src/pages/GuildSettingsPage.tsx',
   'src/components/tickets/config/**/*.tsx',
   'src/components/automod/*-views.tsx',
+  'src/components/rewards/*-views.tsx',
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
   'src/pages/GuildAppealsPage.tsx',

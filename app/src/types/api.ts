@@ -151,6 +151,8 @@ export type ModuleId =
   | 'member_applications'
   | 'sanction_appeals'
   | 'bump_reminder'
+  | 'levels'
+  | 'economy'
 
 export interface StarboardConfig {
   channel_id: string

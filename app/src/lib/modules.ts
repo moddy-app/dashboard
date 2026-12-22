@@ -3,8 +3,10 @@ import {
   AppealIcon,
   AutomodIcon,
   BumpIcon,
+  EconomyIcon,
   FingerprintIcon,
   GaugeIcon,
+  LevelsIcon,
   LogsIcon,
   MailIcon,
   MessageIcon,
@@ -120,6 +122,9 @@ export const MODULES: readonly ModuleDefinition[] = [
 
   // Configuré = actif : la config minimale `{configured: true}` suffit.
   def('social_notifications', 'engagement', SocialIcon, () => true),
+  // Actifs dès que leur config existe : Moddy a des valeurs par défaut pour tout.
+  def('levels', 'engagement', LevelsIcon, () => true),
+  def('economy', 'engagement', EconomyIcon, () => true),
   def('starboard', 'engagement', StarIcon, (c) => Boolean(asRec(c).channel_id)),
   def('bump_reminder', 'engagement', BumpIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
