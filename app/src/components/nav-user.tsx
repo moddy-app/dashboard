@@ -27,7 +27,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { SettingsDialog } from "@/components/settings-dialog"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { Badge } from "@/components/ui/badge"
 import { LEVEL_TONE } from "@/lib/sanctions"
@@ -43,14 +42,14 @@ interface NavUserProps {
   fullUser?: User | null
   onLogoutRequest?: () => void
   onOpenNotifications?: () => void
+  onOpenSettings?: (section?: string) => void
   unreadNotifications?: number
   onNavigate?: NavigateFunction
 }
 
-export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, unreadNotifications = 0, onNavigate }: NavUserProps) {
+export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, onOpenSettings, unreadNotifications = 0, onNavigate }: NavUserProps) {
   const { isMobile } = useSidebar()
   const { t } = useTranslation()
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [billingLoading, setBillingLoading] = useState(false)
   const { user: sanction } = useSanctions()
 
@@ -118,7 +117,7 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
+                <DropdownMenuItem onClick={() => onOpenSettings?.()}>
                   <SettingsIcon />
                   {t('navUser.settings')}
                 </DropdownMenuItem>
@@ -181,12 +180,6 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
-
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        user={fullUser ?? null}
-      />
     </>
   )
 }

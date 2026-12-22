@@ -44,6 +44,8 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onLogoutRequest?: () => void
   onOpenCommandMenu?: () => void
   onOpenNotifications?: () => void
+  /** Ouvre les paramètres, sur une section si elle est donnée. */
+  onOpenSettings?: (section?: string) => void
   /** Non-lues, pour la pastille du menu utilisateur. */
   unreadNotifications?: number
   onRefreshGuilds?: () => void
@@ -54,6 +56,7 @@ export function AppSidebar({
   onLogoutRequest,
   onOpenCommandMenu,
   onOpenNotifications,
+  onOpenSettings,
   unreadNotifications,
   onRefreshGuilds,
   ...props
@@ -242,7 +245,7 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={hasBilling ? t("sidebar.manageSubscription") : "Moddy Max"}
-              onClick={() => navigate(hasBilling ? "/?openSettings=billing" : "/premium")}
+              onClick={() => (hasBilling ? onOpenSettings?.("billing") : navigate("/premium"))}
               isActive={location.pathname === "/premium"}
             >
               <CrownIcon />
@@ -262,6 +265,7 @@ export function AppSidebar({
           fullUser={user}
           onLogoutRequest={onLogoutRequest}
           onOpenNotifications={onOpenNotifications}
+          onOpenSettings={onOpenSettings}
           unreadNotifications={unreadNotifications}
           onNavigate={navigate}
         />

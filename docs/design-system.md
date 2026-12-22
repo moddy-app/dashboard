@@ -23,6 +23,7 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
+| Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
 | Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
 | Choisir parmi des éléments | `CatalogPage` + `CatalogGrid` / `CatalogCard` |
@@ -131,6 +132,12 @@ réglages suivent dans un encadré blanc (`ModalFields`, avec les lignes habitue
 un complément facultatif (`ModalText secondary`). Pour un simple choix, des
 `ModalOption` dans un `ModalFields`, et pas de bouton. Pas de titre de section, cinq lignes au plus, la page
 floutée derrière. Une confirmation passe par `ConfirmDialog`.
+
+`SettingsWindow` est réservée aux paramètres de la personne connectée, ouverts de partout
+sans quitter sa page : sections à gauche, une seule à droite, chaque choix appliqué tout de
+suite. Elle contient des `ModalFields`, qui peuvent ici porter un titre. Les réglages d'un
+serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
+`ShortcutRow` (touches), `GuildAddRow` (ajouter un de ses serveurs).
 
 ## Une page, un sujet, courte
 

@@ -2265,41 +2265,124 @@
   },
   "settings": {
     "title": "Paramètres",
-    "tabs": {
+    "sections": {
       "account": "Compte",
+      "general": "Général",
       "appearance": "Apparence",
-      "billing": "Facturation"
+      "notifications": "Notifications",
+      "shortcuts": "Raccourcis clavier",
+      "billing": "Abonnement",
+      "privacy": "Confidentialité",
+      "help": "Aide"
     },
     "account": {
-      "connectedWith": "Connecté avec",
-      "connected": "Connecté",
-      "staffBadge": "Rôles staff",
-      "discordBadges": "Badges Discord"
+      "copyId": "Copier l'identifiant",
+      "idCopied": "Identifiant copié",
+      "email": "Adresse e-mail",
+      "servers": "Mes serveurs",
+      "serversHint": "Un serveur manque ? Redemandez la liste à Discord.",
+      "refresh": "Actualiser",
+      "refreshError": "La liste n'a pas pu être actualisée. Réessayez dans un instant.",
+      "casesHint": "Vos dossiers sur les serveurs",
+      "violationsHint": "Le respect des conditions d'utilisation de Moddy",
+      "session": "Session sur ce navigateur"
+    },
+    "general": {
+      "language": "Langue",
+      "languageHint": "Celle du dashboard, pas celle de vos serveurs",
+      "languageAuto": "Automatique",
+      "arrival": "À l'arrivée",
+      "startPage": "Page d'ouverture",
+      "startServers": "Mes serveurs",
+      "startLast": "Dernier serveur ouvert",
+      "sidebar": "Barre latérale",
+      "sidebarOpen": "Ouverte",
+      "sidebarClosed": "Repliée",
+      "sidebarLast": "Comme je l'ai laissée",
+      "welcome": "Message de bienvenue"
+    },
+    "appearance": {
+      "theme": "Thème",
+      "themeAuto": "Automatique",
+      "themeLight": "Clair",
+      "themeDark": "Sombre",
+      "textSize": "Taille du texte",
+      "textNormal": "Normale",
+      "textLarge": "Grande",
+      "textLarger": "Très grande",
+      "motion": "Réduire les animations",
+      "motionHint": "Les fenêtres et les menus apparaissent sans transition."
+    },
+    "notifications": {
+      "badge": "Nombre de messages non lus",
+      "badgeHint": "Affiché dans votre menu, à côté de Notifications",
+      "browser": "Notifications du navigateur",
+      "browserHint": "Tant que le dashboard est ouvert, même dans un onglet caché",
+      "unsupported": "Ce navigateur ne permet pas ces notifications.",
+      "denied": "Votre navigateur les bloque. Autorisez-les dans les réglages de ce site.",
+      "test": "Vous recevrez vos messages ici.",
+      "inbox": "Ouvrir mes notifications"
+    },
+    "brocoli": {
+      "mode": "Mode des nouvelles conversations",
+      "send": "Envoyer un message avec",
+      "newlineShift": "Maj + Entrée passe à la ligne.",
+      "newlineEnter": "Entrée passe à la ligne."
+    },
+    "keys": {
+      "enter": "Entrée",
+      "click": "Clic",
+      "escape": "Échap"
+    },
+    "shortcuts": {
+      "search": "Rechercher une page ou un serveur",
+      "sidebar": "Replier ou ouvrir la barre latérale",
+      "newTab": "Ouvrir un lien dans un nouvel onglet",
+      "close": "Fermer une fenêtre"
+    },
+    "privacy": {
+      "reports": "Envoyer les rapports d'erreur",
+      "reportsHint": "Ils aident à corriger les pannes et contiennent votre adresse IP et la page concernée.",
+      "terms": "Conditions d'utilisation",
+      "clear": "Données de ce navigateur",
+      "clearHint": "Vos paramètres, vos onglets et vos messages lus",
+      "clearAction": "Effacer",
+      "clearTitle": "Effacer les données de ce navigateur ?",
+      "clearDescription": "Vos paramètres reviennent à leur valeur de départ, vos onglets se ferment et vos notifications redeviennent non lues. Votre session reste ouverte."
+    },
+    "help": {
+      "support": "Contacter le support",
+      "supportHint": "Sur le serveur Discord de Moddy",
+      "status": "État des services",
+      "statusHint": "Les pannes et maintenances en cours"
     },
     "billing": {
-      "title": "Abonnement & Facturation",
-      "description": "Gérez votre abonnement Moddy Max.",
       "manageButton": "Gérer l'abonnement",
       "portalError": "Impossible d'ouvrir le portail de facturation. Veuillez réessayer.",
-      "note": "Vous serez redirigé vers Stripe pour gérer votre abonnement.",
-      "activeTitle": "Moddy Max — Actif",
       "renewsAt": "Renouvellement le {{date}}",
       "tier": {
-        "monthly": "Mensuel",
-        "yearly": "Annuel",
-        "free_trial": "Essai gratuit"
+        "monthly": "mensuel",
+        "yearly": "annuel",
+        "free_trial": "essai gratuit"
       },
       "servers": {
         "title": "Serveurs premium",
-        "usage": "{{count}}/{{max}} serveurs utilisés",
-        "empty": "Aucun serveur lié pour l'instant. Ajoutez-en un ci-dessous.",
-        "addPlaceholder": "Sélectionner un serveur à ajouter...",
-        "noAvailable": "Tous vos serveurs sont déjà liés.",
+        "usage": "{{count}} sur {{max}}",
         "addError": "Impossible d'ajouter ce serveur. Veuillez réessayer.",
         "removeError": "Impossible de retirer ce serveur. Veuillez réessayer.",
         "alreadyLinked": "Ce serveur est déjà lié à votre abonnement.",
-        "addForbidden": "Vous devez être administrateur et Moddy doit être présent sur ce serveur."
-      }
+        "addForbidden": "Vous devez être administrateur et Moddy doit être présent sur ce serveur.",
+        "add": "Ajouter un serveur",
+        "remove": "Retirer",
+        "sanctioned": "Sanctionné",
+        "removeTitle": "Retirer {{name}} ?",
+        "removeDescription": "Ce serveur perd les avantages de Moddy Max. Vous pourrez le rajouter plus tard."
+      },
+      "plan": "Moddy Max, {{tier}}",
+      "inactive": "Cet abonnement n'est pas actif.",
+      "none": "Aucun abonnement",
+      "discover": "Découvrir Moddy Max",
+      "loadError": "Votre abonnement n'a pas pu être chargé."
     }
   },
   "kit": {
@@ -2329,7 +2412,8 @@
     "openImage": "Agrandir l'image",
     "previousMatch": "Résultat précédent",
     "nextMatch": "Résultat suivant",
-    "clearSearch": "Effacer la recherche"
+    "clearSearch": "Effacer la recherche",
+    "back": "Retour"
   },
   "common": {
     "yes": "Oui",
@@ -3252,6 +3336,11 @@
       "invalid": "Saisissez un identifiant valide (17 à 20 chiffres).",
       "notFound": "Utilisateur introuvable",
       "clear": "Effacer l'utilisateur"
+    },
+    "guild": {
+      "placeholder": "Choisir un serveur",
+      "search": "Rechercher un serveur",
+      "empty": "Aucun autre serveur"
     }
   },
   "apiDown": {

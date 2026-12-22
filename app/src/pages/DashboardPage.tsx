@@ -19,7 +19,7 @@ import {
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { CommandMenu } from "@/components/command-menu"
 import { NotificationDrawer } from "@/components/notification-drawer"
-import { SettingsDialog } from "@/components/settings-dialog"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,7 +33,9 @@ import {
 import { logout, refreshGuilds } from "@/lib/auth"
 import { openBillingPortal } from "@/services/guilds"
 import type { User } from "@/lib/auth"
+import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { useNotifications } from "@/hooks/useNotifications"
+import { setPreferences, sidebarStartsOpen, usePreference } from "@/lib/preferences"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { DebugModeBadge } from "@/components/debug-error-overlay"
 import { InfoBanner } from "@/components/info-banner"
@@ -74,7 +76,11 @@ function Dashboard({ user }: DashboardPageProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectGuild, guilds } = useGuildContext()
+  const { selectGuild, guilds, selectedGuildId } = useGuildContext()
+  const [sidebarOpen] = useState(sidebarStartsOpen)
+  useEffect(() => {
+    if (selectedGuildId) setPreferences({ lastServer: selectedGuildId })
+  }, [selectedGuildId])
   useViewportHeight()
 
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
@@ -82,8 +88,14 @@ function Dashboard({ user }: DashboardPageProps) {
   const [searchForTab, setSearchForTab] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsDefaultTab, setSettingsDefaultTab] = useState("account")
+  // Fermés, ou ouverts sur une section (`section: null` = la première).
+  const [settings, setSettings] = useState<{ section: string | null } | null>(null)
+  const showWelcome = usePreference("welcomeToast") !== false
+  const showBadge = usePreference("notificationBadge") !== false
+  const browserNotifications = usePreference("browserNotifications") === true
+  const handleOpenNotifications = useCallback(() => {
+    setNotificationDrawerOpen(true)
+  }, [])
   const [dismissedBannerId, setDismissedBannerId] = useState<number | null>(null)
   const [dismissedStatusKey, setDismissedStatusKey] = useState<string | null>(null)
   const welcomeToastShown = useRef(false)
@@ -92,6 +104,7 @@ function Dashboard({ user }: DashboardPageProps) {
   // La boîte de réception est chargée ici plutôt que dans le tiroir : la pastille
   // du menu utilisateur a besoin du compte de non-lues sans qu'on l'ouvre.
   const notifications = useNotifications()
+  useBrowserNotifications(browserNotifications, notifications.receive, handleOpenNotifications)
   // Retour d'installation (`?installed=`, ou repli sur `/install/latest`) —
   // monté ici pour être visible quelle que soit la route d'arrivée.
   const installWelcome = useInstallWelcome()
@@ -104,13 +117,12 @@ function Dashboard({ user }: DashboardPageProps) {
   // resterait à côté du sujet tant que le premier n'est pas résolu.
   const activeBanner = !activeStatusBanner && banner && banner.id !== dismissedBannerId ? banner : null
 
-  // Ouvre les paramètres sur l'onglet ciblé si ?openSettings=<tab> est dans l'URL
+  // Ouvre les paramètres sur la section donnée par ?openSettings=<section> est dans l'URL
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const tab = params.get("openSettings")
     if (tab) {
-      setSettingsDefaultTab(tab)
-      setSettingsOpen(true)
+      setSettings({ section: tab })
       navigate(location.pathname, { replace: true })
     }
   }, [location.search, location.pathname, navigate])
@@ -119,12 +131,13 @@ function Dashboard({ user }: DashboardPageProps) {
   useEffect(() => {
     if (user && !welcomeToastShown.current) {
       welcomeToastShown.current = true
+      if (!showWelcome) return
       toast.success(t("dashboard.toast.connected", { username: user.username }), {
         description: t("dashboard.toast.welcome"),
         duration: 4000,
       })
     }
-  }, [user, t])
+  }, [user, t, showWelcome])
 
   const handleLogout = useCallback(async () => {
     setLogoutDialogOpen(false)
@@ -148,12 +161,8 @@ function Dashboard({ user }: DashboardPageProps) {
     setCommandMenuOpen(true)
   }, [])
 
-  const handleOpenNotifications = useCallback(() => {
-    setNotificationDrawerOpen(true)
-  }, [])
-
-  const handleOpenSettings = useCallback(() => {
-    setSettingsOpen(true)
+  const handleOpenSettings = useCallback((section: string | null = null) => {
+    setSettings({ section })
   }, [])
 
   const handleRefreshGuilds = useCallback(async () => {
@@ -193,13 +202,14 @@ function Dashboard({ user }: DashboardPageProps) {
         <StatusBanner banner={activeStatusBanner} onDismiss={() => setDismissedStatusKey(statusBannerKey)} />
       )}
       {activeBanner && <InfoBanner banner={activeBanner} onDismiss={() => setDismissedBannerId(activeBanner.id)} />}
-      <SidebarProvider className="flex-1 min-h-0">
+      <SidebarProvider defaultOpen={sidebarOpen} className="flex-1 min-h-0">
         <AppSidebar
           user={user}
           onLogoutRequest={handleLogoutRequest}
           onOpenCommandMenu={handleOpenCommandMenu}
           onOpenNotifications={handleOpenNotifications}
-          unreadNotifications={notifications.unreadCount}
+          unreadNotifications={showBadge ? notifications.unreadCount : 0}
+          onOpenSettings={handleOpenSettings}
           onRefreshGuilds={handleRefreshGuilds}
         />
         {/* Un seul cadre : barre latérale et onglets ; la page est une feuille posée dedans. */}
@@ -261,7 +271,7 @@ function Dashboard({ user }: DashboardPageProps) {
           onSelectServer={selectGuild}
           onLogoutRequest={handleLogoutRequest}
           onOpenNotifications={handleOpenNotifications}
-          onOpenSettings={handleOpenSettings}
+          onOpenSettings={() => handleOpenSettings()}
           onOpenBilling={handleOpenBilling}
           onNavigateToStaff={handleNavigateToStaff}
           isStaff={user?.is_staff ?? false}
@@ -276,12 +286,16 @@ function Dashboard({ user }: DashboardPageProps) {
 
         <InstallWelcomeDialog state={installWelcome.state} onDismiss={installWelcome.dismiss} guilds={guilds} />
 
-        <SettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          user={user}
-          defaultTab={settingsDefaultTab}
-        />
+        {settings && user && (
+          <SettingsDialog
+            section={settings.section}
+            onSectionChange={(section) => setSettings({ section })}
+            onClose={() => setSettings(null)}
+            user={user}
+            onLogout={handleLogoutRequest}
+            onOpenInbox={handleOpenNotifications}
+          />
+        )}
 
         {/* Badge debug — visible uniquement si ?debug=true dans l'URL */}
         <DebugModeBadge />

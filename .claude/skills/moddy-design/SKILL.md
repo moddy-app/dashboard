@@ -40,6 +40,7 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
 | Écran de chargement travaillé (logo, phrases) | Un simple `Spinner` centré |
 | Icônes grises, ou venant de plusieurs librairies | Lucide, noires |
+| Paramètres du compte en onglets | `SettingsWindow` : menu à gauche, une section à droite (modèle shadcn `sidebar-13`) |
 | Fil d'Ariane arrêté au module sur une sous-page | `back`, et `back.parent` au-delà d'un niveau |
 
 ## Concevoir une page

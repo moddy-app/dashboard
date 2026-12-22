@@ -150,7 +150,14 @@
     /* Google Sans a deux dessins : « Text » jusqu'à 17 px, « Display » à partir de
        18. Le navigateur choisit d'après la taille du texte. */
     font-optical-sizing: auto;
-    font-size: 106.25%;
+    font-size: calc(106.25% * var(--text-scale, 1));
+    }
+  /* Paramètres → Apparence (`applyDisplay()` dans lib/preferences.ts). */
+  html[data-text-size="large"] {
+    --text-scale: 1.1;
+    }
+  html[data-text-size="larger"] {
+    --text-scale: 1.2;
     }
   /* Clair sur sombre, un trait paraît plus épais : on l'affine sans changer la largeur. */
   .dark body {
@@ -318,4 +325,13 @@ input[type="color"].color-field::-moz-color-swatch {
   .brocoli-word {
     animation: none;
   }
+}
+
+/* Animations réduites, choisies dans les paramètres. Une roue de chargement
+   continue de tourner : arrêtée, elle ferait croire à un blocage. */
+html[data-motion="reduced"] :is(*, *::before, *::after):not(.animate-spin) {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }

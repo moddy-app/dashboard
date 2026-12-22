@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
 import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, MemberPicker, RoleMultiPicker, RolePicker, UserIdPicker } from "@/components/pickers"
+import { GuildPicker, type GuildPickerProps } from "@/components/pickers/guild-picker"
 import type { ChannelKind } from "@/components/pickers/channel-picker"
 import {
   AlertDialog,
@@ -28,6 +29,8 @@ import { OpenRowIcon } from "@/components/kit/icons"
 import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
+import { PersonAvatar } from "@/components/kit/elements"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import type { KitIcon } from "@/components/kit/types"
 import { MessageEditor } from "@/components/message-editor"
 import type { Channel, Role } from "@/types/api"
@@ -423,6 +426,54 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
       <span className="shrink-0 text-base leading-6 font-medium">{label}</span>
       <span className="min-w-0 text-right text-pretty text-muted-foreground">{value}</span>
     </div>
+  )
+}
+
+interface ActionRowProps {
+  label: string
+  description?: string
+  /** Photo de ce dont parle la ligne ; `null` : ses initiales. */
+  image?: string | null
+  /** `<Action>` à droite. */
+  children?: ReactNode
+}
+
+/** Une ligne qui agit au lieu de se régler : un bouton à droite de son nom. */
+export function ActionRow({ label, description, image, children }: ActionRowProps) {
+  return (
+    <div className={cn("flex items-center justify-between gap-6", space.row)}>
+      <div className="flex min-w-0 items-center gap-3">
+        {image !== undefined && <PersonAvatar name={label} image={image} size="large" />}
+        <FieldContent className={cn("min-w-0", space.hint)}>
+          <FieldTitle className="text-base leading-6 font-medium">{label}</FieldTitle>
+          {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+        </FieldContent>
+      </div>
+      {children && <div className="shrink-0">{children}</div>}
+    </div>
+  )
+}
+
+/** Un raccourci clavier, touche par touche. */
+export function ShortcutRow({ label, keys }: { label: string; keys: string[] }) {
+  return (
+    <ActionRow label={label}>
+      <KbdGroup>
+        {keys.map((key) => (
+          <Kbd key={key}>{key}</Kbd>
+        ))}
+      </KbdGroup>
+    </ActionRow>
+  )
+}
+
+/** Ajoute un serveur de la personne connectée à une liste. */
+export function GuildAddRow({ label, ...picker }: { label: string } & Omit<GuildPickerProps, "id">) {
+  const id = useId()
+  return (
+    <FieldRow id={id} label={label} wide>
+      <GuildPicker id={id} {...picker} />
+    </FieldRow>
   )
 }
 

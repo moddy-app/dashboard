@@ -2265,41 +2265,124 @@
   },
   "settings": {
     "title": "Settings",
-    "tabs": {
+    "sections": {
       "account": "Account",
+      "general": "General",
       "appearance": "Appearance",
-      "billing": "Billing"
+      "notifications": "Notifications",
+      "shortcuts": "Keyboard shortcuts",
+      "billing": "Subscription",
+      "privacy": "Privacy",
+      "help": "Help"
     },
     "account": {
-      "connectedWith": "Connected with",
-      "connected": "Connected",
-      "staffBadge": "Staff roles",
-      "discordBadges": "Discord badges"
+      "copyId": "Copy ID",
+      "idCopied": "ID copied",
+      "email": "Email address",
+      "servers": "My servers",
+      "serversHint": "Missing a server? Ask Discord for the list again.",
+      "refresh": "Refresh",
+      "refreshError": "The list could not be refreshed. Try again in a moment.",
+      "casesHint": "Your cases on servers",
+      "violationsHint": "Compliance with Moddy's terms of service",
+      "session": "Session on this browser"
+    },
+    "general": {
+      "language": "Language",
+      "languageHint": "For the dashboard, not for your servers",
+      "languageAuto": "Automatic",
+      "arrival": "On arrival",
+      "startPage": "Opening page",
+      "startServers": "My servers",
+      "startLast": "Last opened server",
+      "sidebar": "Sidebar",
+      "sidebarOpen": "Open",
+      "sidebarClosed": "Collapsed",
+      "sidebarLast": "As I left it",
+      "welcome": "Welcome message"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "themeAuto": "Automatic",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "textSize": "Text size",
+      "textNormal": "Normal",
+      "textLarge": "Large",
+      "textLarger": "Very large",
+      "motion": "Reduce animations",
+      "motionHint": "Windows and menus appear without transitions."
+    },
+    "notifications": {
+      "badge": "Unread message count",
+      "badgeHint": "Shown in your menu, next to Notifications",
+      "browser": "Browser notifications",
+      "browserHint": "While the dashboard is open, even in a hidden tab",
+      "unsupported": "This browser does not allow these notifications.",
+      "denied": "Your browser is blocking them. Allow them in the settings for this site.",
+      "test": "Your messages will show up here.",
+      "inbox": "Open my notifications"
+    },
+    "brocoli": {
+      "mode": "Mode for new conversations",
+      "send": "Send a message with",
+      "newlineShift": "Shift + Enter starts a new line.",
+      "newlineEnter": "Enter starts a new line."
+    },
+    "keys": {
+      "enter": "Enter",
+      "click": "Click",
+      "escape": "Esc"
+    },
+    "shortcuts": {
+      "search": "Search for a page or a server",
+      "sidebar": "Collapse or open the sidebar",
+      "newTab": "Open a link in a new tab",
+      "close": "Close a window"
+    },
+    "privacy": {
+      "reports": "Send error reports",
+      "reportsHint": "They help fix failures and include your IP address and the page involved.",
+      "terms": "Terms of service",
+      "clear": "Data in this browser",
+      "clearHint": "Your settings, tabs and read messages",
+      "clearAction": "Clear",
+      "clearTitle": "Clear the data in this browser?",
+      "clearDescription": "Your settings go back to their defaults, your tabs close and your notifications become unread again. You stay signed in."
+    },
+    "help": {
+      "support": "Contact support",
+      "supportHint": "On Moddy's Discord server",
+      "status": "Service status",
+      "statusHint": "Current outages and maintenance"
     },
     "billing": {
-      "title": "Subscription & Billing",
-      "description": "Manage your Moddy Max subscription.",
       "manageButton": "Manage subscription",
       "portalError": "Could not open billing portal. Please try again.",
-      "note": "You will be redirected to Stripe to manage your subscription.",
-      "activeTitle": "Moddy Max — Active",
       "renewsAt": "Renews on {{date}}",
       "tier": {
-        "monthly": "Monthly",
-        "yearly": "Yearly",
-        "free_trial": "Free trial"
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "free_trial": "free trial"
       },
       "servers": {
         "title": "Premium servers",
-        "usage": "{{count}}/{{max}} servers used",
-        "empty": "No servers linked yet. Add one below.",
-        "addPlaceholder": "Select a server to add...",
-        "noAvailable": "All your servers are already linked.",
+        "usage": "{{count}} of {{max}}",
         "addError": "Could not add this server. Please try again.",
         "removeError": "Could not remove this server. Please try again.",
         "alreadyLinked": "This server is already linked to your subscription.",
-        "addForbidden": "You must be an admin and Moddy must be on this server."
-      }
+        "addForbidden": "You must be an admin and Moddy must be on this server.",
+        "add": "Add a server",
+        "remove": "Remove",
+        "sanctioned": "Sanctioned",
+        "removeTitle": "Remove {{name}}?",
+        "removeDescription": "This server loses its Moddy Max benefits. You can add it again later."
+      },
+      "plan": "Moddy Max, {{tier}}",
+      "inactive": "This subscription is not active.",
+      "none": "No subscription",
+      "discover": "Discover Moddy Max",
+      "loadError": "Your subscription could not be loaded."
     }
   },
   "kit": {
@@ -2329,7 +2412,8 @@
     "openImage": "Enlarge image",
     "previousMatch": "Previous result",
     "nextMatch": "Next result",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "back": "Back"
   },
   "common": {
     "yes": "Yes",
@@ -3252,6 +3336,11 @@
       "invalid": "Enter a valid user ID (17 to 20 digits).",
       "notFound": "User not found",
       "clear": "Clear the user"
+    },
+    "guild": {
+      "placeholder": "Choose a server",
+      "search": "Search for a server",
+      "empty": "No other server"
     }
   },
   "apiDown": {

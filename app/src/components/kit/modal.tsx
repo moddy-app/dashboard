@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { OpenRowIcon } from "@/components/kit/icons"
@@ -116,9 +117,44 @@ export function ModalText({ label, value, onChange, placeholder, maxLength, erro
   )
 }
 
+interface ModalFieldsProps {
+  /** Nom du groupe, seulement quand la fenêtre en a plusieurs. */
+  title?: string
+  /** Précision à droite du nom : « 2 sur 5 ». */
+  note?: string
+  children: ReactNode
+}
+
 /** Encadré d'une fenêtre, comme les cartes d'une page : des lignes de réglage, ou des `<ModalOption>`. */
-export function ModalFields({ children }: { children: ReactNode }) {
-  return <Card className="@container/card shrink-0 gap-0 divide-y rounded-2xl border px-4 py-0 shadow-none ring-0">{children}</Card>
+export function ModalFields({ title, note, children }: ModalFieldsProps) {
+  const card = <Card className="@container/card shrink-0 gap-0 divide-y rounded-2xl border px-4 py-0 shadow-none ring-0">{children}</Card>
+  if (!title) return card
+  return (
+    <section aria-label={title} className="flex shrink-0 flex-col gap-2 pt-2">
+      <div className="flex items-baseline justify-between gap-4 px-4">
+        <h3 className="text-muted-foreground">{title}</h3>
+        {note && <span className="text-xs text-muted-foreground tabular-nums">{note}</span>}
+      </div>
+      {card}
+    </section>
+  )
+}
+
+/** Un encadré qui charge. */
+export function ModalSkeleton() {
+  const { t } = useTranslation()
+  return (
+    <div role="status" aria-label={t("kit.loading")}>
+      <ModalFields>
+        {[0, 1].map((i) => (
+          <div key={i} className="flex h-15 items-center justify-between gap-6">
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="h-9 w-28 rounded-4xl" />
+          </div>
+        ))}
+      </ModalFields>
+    </div>
+  )
 }
 
 interface ModalOptionProps {

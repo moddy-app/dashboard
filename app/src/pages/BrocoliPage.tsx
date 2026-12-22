@@ -40,6 +40,7 @@ import { useAiStatus } from '@/hooks/useAiStatus'
 import { useBrocoli, type BrocoliError } from '@/hooks/useBrocoli'
 import { isActionDecidable } from '@/lib/brocoli'
 import { useGuildContext } from '@/contexts/GuildContext'
+import { usePreference } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
 
 // ─── Encart d'erreur ──────────────────────────────────────────────────────────
@@ -157,7 +158,9 @@ export function BrocoliPage() {
   const mentions = useMentionSource()
 
   const guildId = selectedGuildId ?? ''
-  const defaultMode = status?.default_mode ?? 'ask'
+  const preferredMode = usePreference('brocoliMode')
+  const defaultMode =
+    preferredMode && status?.modes.includes(preferredMode) ? preferredMode : (status?.default_mode ?? 'ask')
 
   const brocoli = useBrocoli({
     guildId,

@@ -19,6 +19,7 @@ const KIT_PAGES = [
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
   'src/pages/TranscriptPage.tsx',
+  'src/components/settings/*.tsx',
   'src/components/cases/case{s-browser,-row,-detail,-activity,-evidence,-forms,-filter}.tsx',
   'src/pages/GuildCasesPage.tsx',
   'src/pages/MyCasesPage.tsx',

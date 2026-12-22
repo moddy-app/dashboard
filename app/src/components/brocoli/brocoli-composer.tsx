@@ -23,6 +23,7 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from '@/components/ui/input-group'
+import { usePreference } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
 import { BrocoliModeSelect } from './brocoli-mode-select'
 import {
@@ -119,6 +120,7 @@ export function BrocoliComposer({
   onModeChange,
 }: BrocoliComposerProps) {
   const { t } = useTranslation()
+  const needsModifier = usePreference('brocoliSend') === 'modifier'
   const [value, setValue] = useState('')
   const [restored, setRestored] = useState<string | null>(null)
   const [caret, setCaret] = useState(0)
@@ -310,10 +312,11 @@ export function BrocoliComposer({
               }
             }
 
-            // Entrée envoie, Maj+Entrée passe à la ligne — la convention d'un
-            // fil de conversation. La composition IME ne doit pas déclencher un
+            // Entrée envoie et Maj+Entrée passe à la ligne, sauf si la personne
+            // a choisi Ctrl/⌘ + Entrée dans ses paramètres. La composition IME ne doit pas déclencher un
             // envoi au milieu d'un caractère.
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+            const sends = needsModifier ? e.ctrlKey || e.metaKey : !e.shiftKey
+            if (e.key === 'Enter' && sends && !e.nativeEvent.isComposing) {
               e.preventDefault()
               submit()
               return

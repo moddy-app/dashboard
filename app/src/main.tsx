@@ -13,12 +13,18 @@ import { DebugPage } from "@/pages/DebugPage"
 import { DesignPage } from "@/pages/design/DesignPage"
 import { DashboardRoot } from "@/pages/DashboardRoot"
 import { TranscriptPage } from "@/pages/TranscriptPage"
+import { applyDisplay, getPreferences } from "@/lib/preferences"
 import { RouteError } from "@/components/route-error"
 
 Sentry.init({
   dsn: "https://68314945d5389aff0aae69966e2e46fb@o4510617959202816.ingest.de.sentry.io/4510875563196496",
   sendDefaultPii: true,
+  // Paramètres → Confidentialité. `beforeSend` couvre un refus donné en cours de session.
+  enabled: getPreferences().errorReports !== false,
+  beforeSend: (event) => (getPreferences().errorReports === false ? null : event),
 })
+
+applyDisplay()
 
 // createBrowserRouter (data router) : requis par useBlocker
 const router = createBrowserRouter([

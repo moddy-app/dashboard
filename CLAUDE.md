@@ -441,6 +441,8 @@ Le système utilise :
 
 - **Châssis des modules et sélecteurs partagés** — voir « Règles UI obligatoires ». `src/lib/modules.ts` (registre `MODULES`, `getModuleStatus()`, `readModuleState()`), `ModulePage` du kit (en-tête, état, pause, réinitialisation), `src/components/module/module-status-dot.tsx` (point de la barre latérale), `src/components/pickers/` (`ChannelPicker`/`ChannelMultiPicker`, `RolePicker`/`RoleMultiPicker`, `MemberPicker`/`MemberMultiPicker` sur `GET /members/search` + `/members/resolve` via `src/services/members.ts`, `EmojiPicker` avec `unicodeOnly`, émojis serveur via `useGuildEmojis`, `ColorPicker` sur `react-colorful`), `src/lib/color.ts`. L'état d'un module s'écrit par `PUT /guilds/{id}/modules/{id}/state` (`setModuleState` du `GuildContext`, repli GET + PUT complet seulement si la route répond 404/405 sur un module configuré).
 
+- **Paramètres du compte** : `SettingsDialog` (`src/components/settings/`), sur `SettingsWindow` du kit (menu à gauche, une section à droite). Une seule instance, dans `DashboardPage` ; on l'ouvre par `onOpenSettings(section?)` ou `?openSettings=<section>` (`billing` = Abonnement). L'API n'a **aucune préférence de compte** : tout vit dans le cookie `moddy_preferences` (`src/lib/preferences.ts`, hook `usePreference(clé)`, clé absente = défaut), donc propre au navigateur. N'ajouter qu'une option qui a un effet réel. Notifications du navigateur : relève toutes les 60 s tant que le dashboard est ouvert, sans push.
+
 - **Onglets du cadre** : la barre du haut fonctionne comme les onglets d'un navigateur. Chaque onglet garde sa page **montée et cachée**, donc son brouillon ; liste dans `sessionStorage` (`moddy_tabs`), logique dans `src/lib/workspace-tabs.ts`, routes des pages dans `dashboard-routes.tsx`. Un seul `useBlocker` central demande confirmation avant de perdre un brouillon. Ce sont les **seuls** onglets du dashboard : jamais d'onglets dans une page. Le fil d'Ariane descend jusqu'à la sous-page : `useTrail()` (`WorkspaceContext`), appelé par l'en-tête du kit, publie `title` et la chaîne `back` → `back.parent`.
 
 - **Recherche et nouvel onglet** : le « + » des onglets ouvre la palette de commandes en mode « nouvel onglet » (`newTab` de `CommandMenu`, `openNew(path)` du `WorkspaceContext`) ; une page déjà ouverte est affichée, jamais dupliquée. ⌘K navigue dans l'onglet en cours. Pages proposées : `src/hooks/useSearchPages.ts`. Barre repliée, `NavMain` ouvre une section en menu (`NavFlyout`).
@@ -556,7 +558,7 @@ La page d'accueil vérifie l'authentification :
 - **Fichier de config** : `src/i18n.ts` (importé dans `main.tsx` avant le render)
 - **Langue de secours** : `en` (anglais)
 - **Détection auto** : détecte la langue du navigateur (`navigator.languages`)
-- **Cookie de préférences** : `moddy_preferences` (JSON, 1 an, contient `language` et `theme`)
+- **Cookie de préférences** : `moddy_preferences` (JSON, 1 an, voir `UserPreferences`)
 - **Interpolation** : `escapeValue: false` (React gère l'échappement)
 
 ### Logique de résolution de la langue
@@ -568,7 +570,7 @@ La page d'accueil vérifie l'authentification :
 - **Format** : JSON encodé (`{ "language": "fr" }`)
 - **Durée** : 1 an (`max-age=31536000`)
 - **Attributs** : `path=/; SameSite=Lax`
-- **Clés** : `language` (langue) et `theme` (`"light"` | `"dark"` | absent = system)
+- **Clés** : `language`, `theme` (`"light"` | `"dark"` | absent = system), et les autres réglages décrits par `UserPreferences`
 - **Mode Auto** : si l'utilisateur choisit "Auto", la clé `language` est supprimée du cookie
 - **Utilitaires** : `src/lib/preferences.ts` (`getPreferences()`, `setPreferences()`, `detectBrowserLanguage()`)
 
@@ -768,4 +770,4 @@ Ce fichier sert de :
 
 ---
 
-*Dernière mise à jour : 2026-12-22 (kit de page, onglets du cadre, modules et modération convertis, Lucide, police variable, accueil et notifications refaits)*
+*Dernière mise à jour : 2026-12-22 (kit de page, onglets du cadre, modules et modération convertis, Lucide, police variable, accueil, notifications et paramètres refaits)*
