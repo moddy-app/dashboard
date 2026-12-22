@@ -230,7 +230,8 @@
       "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue.",
       "preview": "Aperçu",
       "deleteTitle": "Supprimer ce message",
-      "content": "Contenu"
+      "content": "Contenu",
+      "add": "Ajouter"
     },
     "welcome_dm": {
       "name": "Message privé de bienvenue",
@@ -2263,7 +2264,14 @@
     "retry": "Réessayer",
     "loading": "Chargement",
     "errorTitle": "Impossible de charger cette page",
-    "send": "Envoyer"
+    "send": "Envoyer",
+    "unit": "Unité",
+    "units": {
+      "s": "secondes",
+      "min": "minutes",
+      "h": "heures",
+      "d": "jours"
+    }
   },
   "common": {
     "yes": "Oui",

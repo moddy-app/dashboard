@@ -263,7 +263,14 @@ function MessageEditorPage({ source, messages, onPersist, onClose }: MessageEdit
     <SettingsPage
       title={source ? `# ${channelName}` : t("modules.welcome_channel.addTitle")}
       back={{ label: t("modules.welcome_channel.name"), onClick: onClose }}
-      form={{
+      primary={
+        source
+          ? undefined
+          : { label: t("modules.welcome_channel.add"), onClick: () => void handleSave(), pending: saving }
+      }
+      form={
+        source
+          ? {
         dirty,
         saving,
         onSave: handleSave,
@@ -271,7 +278,9 @@ function MessageEditorPage({ source, messages, onPersist, onClose }: MessageEdit
           setDraft(saved)
           setErrors({})
         },
-      }}
+      }
+          : undefined
+      }
     >
       <Section>
         <ChannelRow

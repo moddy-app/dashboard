@@ -10,8 +10,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 // elle-même, seulement assembler des briques.
 const KIT_PAGES = [
   'src/pages/design/samples/**/*.tsx',
-  'src/pages/modules/AltGuardPage.tsx',
-  'src/pages/modules/WelcomeChannelPage.tsx',
+  'src/pages/modules/*.tsx',
+  'src/pages/GuildSettingsPage.tsx',
 ]
 
 export default defineConfig([

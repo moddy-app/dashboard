@@ -230,7 +230,8 @@
       "errorLimit": "You cannot configure more than {{max}} welcome messages.",
       "preview": "Preview",
       "deleteTitle": "Delete this message",
-      "content": "Content"
+      "content": "Content",
+      "add": "Add"
     },
     "welcome_dm": {
       "name": "Welcome DM",
@@ -2263,7 +2264,14 @@
     "retry": "Try again",
     "loading": "Loading",
     "errorTitle": "This page could not be loaded",
-    "send": "Send"
+    "send": "Send",
+    "unit": "Unit",
+    "units": {
+      "s": "seconds",
+      "min": "minutes",
+      "h": "hours",
+      "d": "days"
+    }
   },
   "common": {
     "yes": "Yes",

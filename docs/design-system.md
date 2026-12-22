@@ -57,6 +57,26 @@ La graisse 500 est réservée au titre de page et aux titres de section.
 Dans un dossier, les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 (`Comment` et `TimelineEvent` du kit).
 
+## Choisir la bonne ligne
+
+| Besoin | Brique |
+|---|---|
+| Oui / non | `SwitchRow` |
+| 2 à 5 choix courts | `ChoiceRow` |
+| Plus de choix | `SelectRow` |
+| Texte court, lien | `TextRow` |
+| Nombre, durée (en secondes) | `NumberRow`, `DurationRow` |
+| Émoji, couleur | `EmojiRow`, `ColorRow` |
+| Salon(s), rôle(s) | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow` |
+| Liste de textes courts | `TextListRow` |
+| Cases d'une longue liste | `CheckRow` |
+| Texte long, message Discord | `MessageRow`, `DiscordMessageRow` |
+| Réglage trop grand pour une ligne | `LinkRow` vers sa propre page |
+
+Élément d'une collection : `ItemRow`, qui ouvre sa page (`?item=<id>`). À la
+création, le bouton principal « Ajouter » en haut à droite (`primary`), sans barre
+d'enregistrement. À la modification, `form` (la barre apparaît seule).
+
 ## Garde-fous
 
 Aucune brique n'accepte `className`. Dans les fichiers listés dans `KIT_PAGES`

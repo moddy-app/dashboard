@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field"
@@ -24,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OpenRowIcon } from "@/components/kit/icons"
+import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
 import type { KitIcon } from "@/components/kit/types"
 import { MessageEditor } from "@/components/message-editor"
@@ -66,52 +68,7 @@ export function Section({ title, description, action, children }: SectionProps) 
   )
 }
 
-/* ------------------------------------------------------- ligne de réglage */
-
-interface RowProps {
-  label: string
-  /** Ce que le nom ne dit pas. Rien à ajouter : ne rien mettre. */
-  description?: string
-  error?: string
-  disabled?: boolean
-}
-
-interface FieldRowProps extends RowProps {
-  id: string
-  /** Le contrôle passe sous le texte quand la place manque. */
-  wide?: boolean
-  children: ReactNode
-}
-
-function FieldRow({ id, label, description, error, disabled, wide, children }: FieldRowProps) {
-  return (
-    <Field
-      orientation="horizontal"
-      data-disabled={disabled || undefined}
-      data-invalid={error ? true : undefined}
-      className={cn(
-        "justify-between gap-6 has-[>[data-slot=field-content]]:items-center",
-        space.row,
-        wide &&
-          "@max-[480px]/card:flex-col @max-[480px]/card:gap-2 @max-[480px]/card:has-[>[data-slot=field-content]]:items-stretch"
-      )}
-    >
-      <FieldContent className={cn("min-w-0", space.hint)}>
-        <FieldLabel htmlFor={id} className="leading-5 font-normal text-foreground">
-          {label}
-        </FieldLabel>
-        {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
-        {error && <FieldError>{error}</FieldError>}
-      </FieldContent>
-      <div className={cn("flex shrink-0 justify-end", wide && "w-56 @max-[480px]/card:w-full")}>{children}</div>
-    </Field>
-  )
-}
-
-interface ValueRowProps<T> extends RowProps {
-  value: T
-  onChange: (value: T) => void
-}
+/* ------------------------------------------------------ lignes de réglage */
 
 export function SwitchRow({ value, onChange, ...row }: ValueRowProps<boolean>) {
   const id = useId()
@@ -123,21 +80,23 @@ export function SwitchRow({ value, onChange, ...row }: ValueRowProps<boolean>) {
 }
 
 interface SelectRowProps extends ValueRowProps<string> {
-  options: { value: string; label: string }[]
+  options: { value: string; label: string; icon?: KitIcon; disabled?: boolean }[]
+  placeholder?: string
 }
 
 /** Quelques choix fixes. Une liste Discord passe par `ChannelRow` ou `RoleRow`. */
-export function SelectRow({ value, onChange, options, ...row }: SelectRowProps) {
+export function SelectRow({ value, onChange, options, placeholder, ...row }: SelectRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} {...row}>
       <Select value={value} onValueChange={onChange} disabled={row.disabled}>
         <SelectTrigger id={id} aria-invalid={row.error ? true : undefined}>
-          <SelectValue />
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent position="popper" align="end">
           {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
+            <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
+              {o.icon && <o.icon />}
               {o.label}
             </SelectItem>
           ))}
@@ -150,14 +109,16 @@ export function SelectRow({ value, onChange, options, ...row }: SelectRowProps) 
 interface TextRowProps extends ValueRowProps<string> {
   placeholder?: string
   maxLength?: number
+  type?: "text" | "url"
 }
 
-export function TextRow({ value, onChange, placeholder, maxLength, ...row }: TextRowProps) {
+export function TextRow({ value, onChange, placeholder, maxLength, type, ...row }: TextRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} wide {...row}>
       <Input
         id={id}
+        type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -199,14 +160,25 @@ export function ChannelRow({ value, onChange, types, channels, placeholder, opti
 
 interface ChannelsRowProps extends ValueRowProps<string[]> {
   types?: ChannelKind[]
+  channels?: Channel[]
+  placeholder?: string
   max?: number
 }
 
-export function ChannelsRow({ value, onChange, types, max, ...row }: ChannelsRowProps) {
+export function ChannelsRow({ value, onChange, types, channels, placeholder, max, ...row }: ChannelsRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} wide {...row}>
-      <ChannelMultiPicker id={id} value={value} onChange={onChange} types={types} max={max} disabled={row.disabled} />
+      <ChannelMultiPicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        types={types}
+        channels={channels}
+        placeholder={placeholder}
+        max={max}
+        disabled={row.disabled}
+      />
     </FieldRow>
   )
 }
@@ -239,11 +211,13 @@ export function RoleRow({ value, onChange, roles, placeholder, optional, disable
 }
 
 interface RolesRowProps extends ValueRowProps<string[]> {
+  roles?: Role[]
+  placeholder?: string
   max?: number
   disabledReason?: (role: Role) => string | null
 }
 
-export function RolesRow({ value, onChange, max, disabledReason, ...row }: RolesRowProps) {
+export function RolesRow({ value, onChange, roles, placeholder, max, disabledReason, ...row }: RolesRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} wide {...row}>
@@ -251,6 +225,8 @@ export function RolesRow({ value, onChange, max, disabledReason, ...row }: Roles
         id={id}
         value={value}
         onChange={onChange}
+        roles={roles}
+        placeholder={placeholder}
         max={max}
         disabledReason={disabledReason}
         disabled={row.disabled}
@@ -417,9 +393,13 @@ interface ItemRowProps {
   icon?: KitIcon
   /** Couleur d'accent de l'élément, à la place de l'icône. */
   accent?: string
+  /** Photo ou logo de l'élément ; l'icône prend sa place si elle manque. */
+  image?: string | null
   title: string
   /** Texte, ou aperçu rendu du contenu. */
   description?: ReactNode
+  /** Précision courte à droite : « Hors quota », « 3 salons ». `<Status>` ou `<Tag>` si elle porte un sens. */
+  tag?: ReactNode
   /** Interrupteur de l'élément ; absent si l'élément ne se désactive pas. */
   enabled?: boolean
   onEnabledChange?: (enabled: boolean) => void
@@ -432,8 +412,10 @@ interface ItemRowProps {
 export function ItemRow({
   icon: Icon,
   accent,
+  image,
   title,
   description,
+  tag,
   enabled,
   onEnabledChange,
   pending,
@@ -443,8 +425,13 @@ export function ItemRow({
   return (
     <Item className={cn("flex-nowrap gap-4 rounded-none border-x-0 border-t-0 border-border px-0 last:border-b-0", space.row, OPENABLE)}>
       {Icon && (
-        <ItemMedia className={cn("size-8 translate-y-0! self-center! rounded-lg bg-muted", off && "opacity-50")}>
-          <Icon className="size-4" />
+        <ItemMedia className={cn("translate-y-0! self-center!", off && "opacity-50")}>
+          <Avatar className="size-8">
+            {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
+            <AvatarFallback>
+              <Icon className="size-4" />
+            </AvatarFallback>
+          </Avatar>
         </ItemMedia>
       )}
       {accent && <AccentBar color={accent} />}
@@ -461,7 +448,8 @@ export function ItemRow({
           description
         )}
       </ItemContent>
-      <ItemActions className="gap-3">
+      <ItemActions className="gap-3 text-muted-foreground">
+        {tag}
         {onEnabledChange && (
           <Switch checked={!!enabled} onCheckedChange={onEnabledChange} aria-label={title} disabled={pending} className="relative z-10" />
         )}

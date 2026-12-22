@@ -149,12 +149,14 @@ interface NoticeProps {
   title: string
   /** Plusieurs problèmes : un par ligne. */
   items?: string[]
+  /** Bouton qui règle le problème. */
+  action?: { label: string; onClick: () => void; pending?: boolean }
   onDismiss?: () => void
   children?: ReactNode
 }
 
 /** Encart en haut de page ou de section : il manque quelque chose, ou ça a échoué. */
-export function Notice({ tone = "info", title, items, onDismiss, children }: NoticeProps) {
+export function Notice({ tone = "info", title, items, action, onDismiss, children }: NoticeProps) {
   const { t } = useTranslation()
   const Icon = NOTICE_ICON[tone]
   return (
@@ -169,6 +171,14 @@ export function Notice({ tone = "info", title, items, onDismiss, children }: Not
               <li key={item}>{item}</li>
             ))}
           </ul>
+        </AlertDescription>
+      )}
+      {action && (
+        <AlertDescription>
+          <Button type="button" variant="outline" size="sm" onClick={action.onClick} disabled={action.pending} className="mt-1">
+            {action.pending && <Spinner data-icon="inline-start" />}
+            {action.label}
+          </Button>
         </AlertDescription>
       )}
       {onDismiss && (
