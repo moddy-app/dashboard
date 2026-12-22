@@ -203,16 +203,12 @@
     "welcome_channel": {
       "name": "Welcome Messages",
       "description": "Greet new members with up to 5 messages, one per channel.",
-      "messagesTitle": "Welcome messages",
-      "messagesDescription": "{{used}} of {{max}} messages, one per channel.",
+      "messagesTitle": "Messages",
+      "messagesDescription": "{{used}} of {{max}}, one per channel.",
       "addMessage": "Add a message",
-      "addFirst": "Add a message",
       "empty": "No welcome message yet",
       "emptyDescription": "Add one to greet new members when they join.",
-      "limitReached": "You have reached the limit of {{max}} welcome messages.",
       "addTitle": "New welcome message",
-      "editTitle": "Edit welcome message",
-      "dialogDescription": "Pick a channel, write the message and choose its accent color.",
       "channel": "Channel",
       "duplicateChannelHint": "Another welcome message already targets this channel: both will be sent.",
       "message": "Message",
@@ -220,14 +216,6 @@
       "placeholdersHint": "Placeholders are replaced when the message is sent. Use <t:{timestamp}:R> to show the join time as a relative date.",
       "defaultMessage": "Welcome {user} to **{server}**!\n-# They are the **{member_count}**th member",
       "accentColor": "Accent color",
-      "active": "Active",
-      "activeHint": "Pause to stop sending this message without deleting it.",
-      "paused": "Paused",
-      "pause": "Pause",
-      "resume": "Resume",
-      "add": "Add",
-      "save": "Save",
-      "cancel": "Cancel",
       "delete": "Delete",
       "confirmDeleteTitle": "Delete this welcome message?",
       "confirmDeleteDescription": "It will no longer be sent when a member joins. This cannot be undone.",
@@ -238,8 +226,10 @@
       "errorChannelRequired": "Pick a channel.",
       "errorMessageRequired": "The message cannot be empty.",
       "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
-      "errorColorInvalid": "Invalid color. Use the #RRGGBB format.",
-      "errorLimit": "You cannot configure more than {{max}} welcome messages."
+      "errorLimit": "You cannot configure more than {{max}} welcome messages.",
+      "preview": "Preview",
+      "deleteTitle": "Delete this message",
+      "content": "Content"
     },
     "welcome_dm": {
       "name": "Welcome DM",
@@ -753,7 +743,6 @@
       "name": "AltGuard",
       "description": "Hold every new member behind an anti-alt verification before they can access the server.",
       "configTitle": "Verification gate",
-      "configDescription": "New members only see the verification channel. Once verified, AltGuard replaces the unverified role with the verified role.",
       "channel": "Verification channel",
       "channelDescription": "The only channel unverified members can see. Moddy posts its panel there.",
       "unverifiedRole": "Unverified role",
@@ -763,11 +752,8 @@
       "logChannel": "Log channel",
       "logChannelDescription": "Verdicts and manual decisions are posted here.",
       "noLogChannel": "No log channel",
-      "optional": "optional",
       "selectRole": "Select a role",
-      "noRoles": "No assignable role found",
       "roleAboveBot": "above Moddy",
-      "saveDurationHint": "Saving can take a few seconds: Moddy reposts the panel and locks the channels.",
       "apply": {
         "savedOnly": "Settings saved.",
         "applied": "Settings saved and applied.",
@@ -780,7 +766,10 @@
         "permissionsFailed": "{{count}} channel(s) couldn't be locked (missing “Manage Roles” permission).",
         "hookError": "An error occurred in Discord. The settings are saved.",
         "notCleaned": "Moddy could not find the panel to delete. Remove the message manually in Discord."
-      }
+      },
+      "moreTitle": "Log and language",
+      "language": "Panel language",
+      "languageDescription": "It follows the server language."
     },
     "logs": {
       "name": "Server logs",
@@ -2267,6 +2256,13 @@
         "addForbidden": "You must be an admin and Moddy must be on this server."
       }
     }
+  },
+  "kit": {
+    "more": "More actions",
+    "retry": "Try again",
+    "loading": "Loading",
+    "errorTitle": "This page could not be loaded",
+    "send": "Send"
   },
   "common": {
     "yes": "Yes",

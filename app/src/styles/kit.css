@@ -1,0 +1,55 @@
+/* Kit de page Moddy : voir docs/design-system.md.
+
+   Ce fichier ne redessine aucun composant : boutons, champs, onglets et badges
+   sont ceux de shadcn (style Maia), tels quels. Il ne fait que deux choses :
+   remettre les tailles sur une grille de 4 px, et poser un fond légèrement gris
+   pour que les cartes se détachent sans contour.
+
+   Tout est borné à [data-kit] : une page non migrée ne change pas. Quand tout
+   sera migré, ces valeurs remonteront dans :root. Les menus et fenêtres sont
+   rendus au bout du <body> : la deuxième ligne du sélecteur les couvre aussi. */
+
+[data-kit],
+body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) {
+  /* La racine est à 106,25 % : en rem, un pas de 4 px en fait 4,25 et plus
+     aucun bord ne tombe sur un pixel. */
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --radius: 14px;
+
+  font-size: 14px;
+  line-height: 20px;
+}
+
+:root:not(.dark) [data-kit] {
+  --background: oklch(0.98 0 0);
+  --muted: oklch(0.955 0 0);
+  --accent: oklch(0.955 0 0);
+}
+
+/* Au doigt : cibles plus hautes, et 16 px dans les champs, sinon iOS zoome. */
+@media (pointer: coarse) {
+  [data-kit] :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], button[role="combobox"]) {
+    min-height: 40px;
+  }
+
+  [data-kit] :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group-control"]) {
+    font-size: 16px;
+  }
+}
+
+/* Le kit gère ses marges et son défilement : le cadre du dashboard n'en ajoute pas. */
+div:has(> [data-kit]) {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+div:has(> [data-kit]) > :not([data-kit]) {
+  margin: 16px 16px 0;
+}

@@ -29,7 +29,7 @@ import { logger } from '@/lib/logger'
 
 // ─── Types du contexte ────────────────────────────────────────────────────────
 
-interface GuildContextValue {
+export interface GuildContextValue {
   // Données globales
   guilds: Guild[]
   user: User
@@ -75,7 +75,8 @@ interface GuildContextValue {
   syncModule: (moduleId: string, config: Record<string, unknown> | null) => void
 }
 
-const GuildContext = createContext<GuildContextValue | null>(null)
+// eslint-disable-next-line react-refresh/only-export-components -- fourni en données fictives par la galerie /design
+export const GuildContext = createContext<GuildContextValue | null>(null)
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 

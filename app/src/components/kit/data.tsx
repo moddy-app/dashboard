@@ -1,0 +1,334 @@
+import { useId, type KeyboardEvent, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router-dom"
+
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
+import { Spinner } from "@/components/ui/spinner"
+import { PersonAvatar } from "@/components/kit/elements"
+import { ArrowUpIcon, BackIcon } from "@/components/kit/icons"
+import { PageRoot } from "@/components/kit/page"
+import { space } from "@/components/kit/space"
+import type { KitIcon } from "@/components/kit/types"
+import { cn } from "@/lib/utils"
+
+const ROW =
+  "rounded-2xl text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+
+/* ------------------------------------------------------------------ liste */
+
+export function ListGroup({ label, count, children }: { label?: string; count?: number; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={label ? id : undefined} className="flex flex-col gap-1">
+      {label && (
+        <h2 id={id} className="flex h-8 items-center gap-2 text-sm font-normal text-muted-foreground">
+          {label}
+          {count !== undefined && <span className="tabular-nums">{count}</span>}
+        </h2>
+      )}
+      <div className="flex flex-col">{children}</div>
+    </section>
+  )
+}
+
+interface ListRowProps {
+  /** Numéro ou référence courte, en tête de ligne. */
+  reference?: string
+  title: string
+  /** Colonnes secondaires, dans le même ordre sur toutes les lignes. Masquées si la place manque. */
+  cells?: ReactNode[]
+  /** Date ou durée, à l'extrémité droite. */
+  meta?: string
+  onOpen: () => void
+}
+
+export function ListRow({ reference, title, cells, meta, onOpen }: ListRowProps) {
+  return (
+    <button type="button" onClick={onOpen} className={cn("-mx-3 flex min-h-11 items-center gap-4 px-3 py-2", ROW)}>
+      {reference && <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{reference}</span>}
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {cells?.map((cell, i) => (
+        <span key={i} className="hidden w-32 shrink-0 truncate text-muted-foreground @[800px]/kit:block">
+          {cell}
+        </span>
+      ))}
+      {meta && <span className="w-14 shrink-0 text-right text-muted-foreground tabular-nums">{meta}</span>}
+    </button>
+  )
+}
+
+/* ------------------------------------------------------- liste et dossier */
+
+interface SplitPageProps {
+  title: string
+  /** `<Action iconOnly>` : rechercher, filtrer, créer. */
+  actions?: ReactNode
+  /** Des `<SplitRow>`. */
+  list: ReactNode
+  /** Le `<Detail>` ouvert, ou `null`. */
+  detail: ReactNode | null
+  /** Affiché à droite quand rien n'est ouvert. */
+  placeholder: ReactNode
+  /** Retour à la liste, sur petit écran. */
+  onBack: () => void
+}
+
+/** Liste à gauche, dossier ouvert à droite. Sur petit écran, l'un ou l'autre. */
+export function SplitPage({ title, actions, list, detail, placeholder, onBack }: SplitPageProps) {
+  return (
+    <PageRoot fixed>
+      <div className="grid h-full grid-cols-1 grid-rows-1 @[760px]/kit:grid-cols-[320px_minmax(0,1fr)]">
+        <div
+          className={cn(
+            "min-h-0 flex-col @[760px]/kit:flex @[760px]/kit:border-r",
+            detail ? "hidden" : "flex"
+          )}
+        >
+          <div className="flex h-14 shrink-0 items-center justify-between gap-2 pr-3 pl-5">
+            <h1 className="truncate text-base font-medium">{title}</h1>
+            {actions && <div className="flex items-center">{actions}</div>}
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-6">{list}</div>
+        </div>
+        <div className={cn("min-h-0 overflow-y-auto @[760px]/kit:block", !detail && "hidden")}>
+          {detail ? (
+            <>
+              <div className="px-2 pt-3 @[760px]/kit:hidden">
+                <Button variant="ghost" size="sm" type="button" onClick={onBack} className="text-muted-foreground">
+                  <BackIcon data-icon="inline-start" />
+                  {title}
+                </Button>
+              </div>
+              {detail}
+            </>
+          ) : (
+            <div className="flex h-full items-center">{placeholder}</div>
+          )}
+        </div>
+      </div>
+    </PageRoot>
+  )
+}
+
+interface SplitRowProps {
+  person: { name: string; image?: string | null }
+  title: string
+  description: string
+  /** Icône de la mesure ou de l'état. */
+  icon?: ReactNode
+  meta?: string
+  selected?: boolean
+  /** Dossier clos : la ligne s'efface sans disparaître. */
+  muted?: boolean
+  onOpen: () => void
+}
+
+export function SplitRow({ person, title, description, icon, meta, selected, muted, onOpen }: SplitRowProps) {
+  return (
+    <Item asChild className={cn("flex-nowrap gap-3 border-0 p-3", ROW, selected && "bg-muted hover:bg-muted")}>
+      <button type="button" onClick={onOpen} aria-current={selected || undefined}>
+        <ItemMedia className="translate-y-0! self-center!">
+          <PersonAvatar name={person.name} image={person.image} large />
+        </ItemMedia>
+        <ItemContent className={cn("min-w-0", space.hint)}>
+          <ItemTitle className={cn("block w-full truncate leading-5", muted && "font-normal text-muted-foreground")}>
+            {title}
+          </ItemTitle>
+          <ItemDescription className="line-clamp-1 text-xs leading-4">{description}</ItemDescription>
+        </ItemContent>
+        <ItemActions className="flex-col items-end gap-1 text-xs leading-4 text-muted-foreground">
+          <span className="flex h-5 items-center">{icon}</span>
+          {meta}
+        </ItemActions>
+      </button>
+    </Item>
+  )
+}
+
+interface DetailProps {
+  title: string
+  description?: string
+  /** `<Action>` et `<MoreMenu>`. */
+  actions?: ReactNode
+  /** Des `<Property>`. */
+  properties: ReactNode
+  /** Des `<DetailSection>`. */
+  children: ReactNode
+}
+
+/** Un dossier : le récit au centre, ses propriétés à droite, sans carte autour. */
+export function Detail({ title, description, actions, properties, children }: DetailProps) {
+  return (
+    <article className="@container/detail">
+      <div className="mx-auto grid max-w-[640px] grid-cols-1 gap-x-12 gap-y-8 px-5 pt-4 pb-28 @[640px]/detail:px-8 @[640px]/detail:pt-10 @[760px]/detail:max-w-[980px] @[760px]/detail:grid-cols-[minmax(0,1fr)_180px] @[760px]/detail:grid-rows-[auto_1fr]">
+        <header className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-xl leading-7 font-medium text-balance">{title}</h1>
+            {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+          </div>
+          {description && <p className="text-base leading-6 text-pretty">{description}</p>}
+        </header>
+        <dl className="flex flex-row flex-wrap gap-x-10 gap-y-5 @[760px]/detail:col-start-2 @[760px]/detail:row-span-2 @[760px]/detail:row-start-1 @[760px]/detail:flex-col @[760px]/detail:gap-6">
+          {properties}
+        </dl>
+        <div className="flex min-w-0 flex-col gap-10">{children}</div>
+      </div>
+    </article>
+  )
+}
+
+export function Property({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <dt className="text-xs leading-4 text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 flex-col gap-1.5 leading-5">{children}</dd>
+    </div>
+  )
+}
+
+export function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className={cn("flex flex-col", space.heading)}>
+      <h2 id={id} className="text-base leading-6 font-medium">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+/* --------------------------------------------------------------- activité */
+
+/** Suite d'événements et de commentaires, du plus ancien au plus récent. */
+export function Timeline({ children }: { children: ReactNode }) {
+  return <ol className="flex flex-col gap-3">{children}</ol>
+}
+
+interface TimelineEventProps {
+  person?: { name: string; image?: string | null }
+  icon?: ReactNode
+  meta: string
+  children: ReactNode
+}
+
+export function TimelineEvent({ person, icon, meta, children }: TimelineEventProps) {
+  return (
+    <li className="flex gap-3 text-muted-foreground">
+      {/* 16 px à gauche : l'événement s'aligne sur l'avatar des commentaires. */}
+      <span className="ml-4 flex size-5 shrink-0 items-center justify-center">
+        {person ? <PersonAvatar name={person.name} image={person.image} /> : icon}
+      </span>
+      <p className="min-w-0 text-pretty">
+        {children} <span className="whitespace-nowrap">· {meta}</span>
+      </p>
+    </li>
+  )
+}
+
+interface CommentProps {
+  person: { name: string; image?: string | null }
+  meta: string
+  actions?: ReactNode
+  children: ReactNode
+}
+
+export function Comment({ person, meta, actions, children }: CommentProps) {
+  return (
+    <li className="list-none">
+      <Card className="gap-2 px-4 py-3 shadow-xs ring-0">
+        <div className="flex min-h-5 items-center gap-3">
+          <PersonAvatar name={person.name} image={person.image} />
+          <span className="truncate font-medium">{person.name}</span>
+          <span className="shrink-0 text-muted-foreground">{meta}</span>
+          {actions && <span className="ml-auto">{actions}</span>}
+        </div>
+        <div className="pl-8 text-pretty">{children}</div>
+      </Card>
+    </li>
+  )
+}
+
+interface ComposerProps {
+  value: string
+  onChange: (value: string) => void
+  onSubmit: () => void
+  placeholder: string
+  pending?: boolean
+}
+
+export function Composer({ value, onChange, onSubmit, placeholder, pending }: ComposerProps) {
+  const { t } = useTranslation()
+  const canSend = value.trim().length > 0 && !pending
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && canSend) onSubmit()
+  }
+  return (
+    <InputGroup>
+      <InputGroupTextarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder}
+        aria-label={placeholder}
+      />
+      <InputGroupAddon align="block-end">
+        <InputGroupButton
+          variant="default"
+          size="icon-sm"
+          className="ml-auto"
+          onClick={onSubmit}
+          disabled={!canSend}
+          aria-label={t("kit.send")}
+        >
+          {pending ? <Spinner /> : <ArrowUpIcon />}
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
+  )
+}
+
+/* -------------------------------------------------------------- catalogue */
+
+export function CatalogGrid({ title, children }: { title?: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={title ? id : undefined} className={cn("flex flex-col", space.heading)}>
+      {title && (
+        <h2 id={id} className={cn("text-base leading-6 font-medium", space.inset)}>
+          {title}
+        </h2>
+      )}
+      <div className="grid grid-cols-1 gap-3 @[560px]/kit:grid-cols-2 @[860px]/kit:grid-cols-3">{children}</div>
+    </section>
+  )
+}
+
+interface CatalogCardProps {
+  icon: KitIcon
+  title: string
+  description: string
+  /** `<Status>`. */
+  status?: ReactNode
+  to: string
+}
+
+export function CatalogCard({ icon: Icon, title, description, status, to }: CatalogCardProps) {
+  return (
+    <Link to={to} className="group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+      <Card className="h-full gap-3 p-4 shadow-xs ring-0 transition-colors group-hover:bg-accent/60">
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+            <Icon aria-hidden className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1 font-medium">{title}</span>
+        </div>
+        <p className="flex-1 text-pretty text-muted-foreground">{description}</p>
+        {status && <div>{status}</div>}
+      </Card>
+    </Link>
+  )
+}

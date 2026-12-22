@@ -203,16 +203,12 @@
     "welcome_channel": {
       "name": "Messages de bienvenue",
       "description": "Accueillez les nouveaux membres avec jusqu'à 5 messages, un par salon.",
-      "messagesTitle": "Messages de bienvenue",
-      "messagesDescription": "{{used}} message(s) sur {{max}}, un par salon.",
+      "messagesTitle": "Messages",
+      "messagesDescription": "{{used}} sur {{max}}, un par salon.",
       "addMessage": "Ajouter un message",
-      "addFirst": "Ajouter un message",
       "empty": "Aucun message de bienvenue",
       "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres.",
-      "limitReached": "Vous avez atteint la limite de {{max}} messages de bienvenue.",
       "addTitle": "Nouveau message de bienvenue",
-      "editTitle": "Modifier le message de bienvenue",
-      "dialogDescription": "Choisissez un salon, rédigez le message et sa couleur d'accent.",
       "channel": "Salon",
       "duplicateChannelHint": "Un autre message de bienvenue vise déjà ce salon : les deux seront envoyés.",
       "message": "Message",
@@ -220,14 +216,6 @@
       "placeholdersHint": "Les placeholders sont remplacés à l'envoi. Utilisez <t:{timestamp}:R> pour afficher l'heure d'arrivée en date relative.",
       "defaultMessage": "Bienvenue à {user} sur **{server}** !\n-# Il/elle est le **{member_count}**ᵉ membre",
       "accentColor": "Couleur d'accent",
-      "active": "Actif",
-      "activeHint": "Mettez en pause pour suspendre l'envoi sans supprimer le message.",
-      "paused": "En pause",
-      "pause": "Mettre en pause",
-      "resume": "Reprendre",
-      "add": "Ajouter",
-      "save": "Enregistrer",
-      "cancel": "Annuler",
       "delete": "Supprimer",
       "confirmDeleteTitle": "Supprimer ce message de bienvenue ?",
       "confirmDeleteDescription": "Il ne sera plus envoyé à l'arrivée d'un membre. Cette action est irréversible.",
@@ -238,8 +226,10 @@
       "errorChannelRequired": "Choisissez un salon.",
       "errorMessageRequired": "Le message ne peut pas être vide.",
       "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
-      "errorColorInvalid": "Couleur invalide. Utilisez le format #RRGGBB.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue."
+      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue.",
+      "preview": "Aperçu",
+      "deleteTitle": "Supprimer ce message",
+      "content": "Contenu"
     },
     "welcome_dm": {
       "name": "Message privé de bienvenue",
@@ -753,21 +743,17 @@
       "name": "AltGuard",
       "description": "Retient chaque nouveau membre derrière une vérification anti multi-comptes avant l'accès au serveur.",
       "configTitle": "Vérification à l'entrée",
-      "configDescription": "Les nouveaux membres ne voient que le salon de vérification. Une fois la vérification réussie, AltGuard remplace le rôle non vérifié par le rôle vérifié.",
       "channel": "Salon de vérification",
       "channelDescription": "Seul salon visible par les membres non vérifiés. Moddy y publie son panneau.",
       "unverifiedRole": "Rôle non vérifié",
       "unverifiedRoleDescription": "Donné à l'arrivée. Ce rôle doit bloquer l'accès à tous les autres salons.",
       "verifiedRole": "Rôle vérifié",
-      "verifiedRoleDescription": "Remplace le rôle non vérifié une fois la vérification réussie.",
+      "verifiedRoleDescription": "Le remplace une fois la vérification réussie.",
       "logChannel": "Salon de logs",
       "logChannelDescription": "Les verdicts et les décisions manuelles y sont publiés.",
       "noLogChannel": "Aucun salon de logs",
-      "optional": "facultatif",
       "selectRole": "Choisir un rôle",
-      "noRoles": "Aucun rôle attribuable",
       "roleAboveBot": "au-dessus de Moddy",
-      "saveDurationHint": "L'enregistrement peut prendre quelques secondes : Moddy republie le panneau et verrouille les salons.",
       "apply": {
         "savedOnly": "Configuration enregistrée.",
         "applied": "Configuration enregistrée et appliquée.",
@@ -780,7 +766,10 @@
         "permissionsFailed": "{{count}} salon(s) n'ont pas pu être verrouillés (permission « Gérer les rôles » manquante).",
         "hookError": "Une erreur est survenue dans Discord. La configuration est enregistrée.",
         "notCleaned": "Moddy n'a pas retrouvé le panneau à supprimer. Retirez le message manuellement dans Discord."
-      }
+      },
+      "moreTitle": "Suivi et langue",
+      "language": "Langue du panneau",
+      "languageDescription": "Elle suit la langue du serveur."
     },
     "logs": {
       "name": "Logs du serveur",
@@ -2267,6 +2256,13 @@
         "addForbidden": "Vous devez être administrateur et Moddy doit être présent sur ce serveur."
       }
     }
+  },
+  "kit": {
+    "more": "Plus d'actions",
+    "retry": "Réessayer",
+    "loading": "Chargement",
+    "errorTitle": "Impossible de charger cette page",
+    "send": "Envoyer"
   },
   "common": {
     "yes": "Oui",

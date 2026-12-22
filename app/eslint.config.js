@@ -5,6 +5,15 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// Pages passées sur le kit (src/components/kit, voir docs/design-system.md).
+// Ajouter une page ici dès qu'elle est migrée : elle ne peut plus rien dessiner
+// elle-même, seulement assembler des briques.
+const KIT_PAGES = [
+  'src/pages/design/samples/**/*.tsx',
+  'src/pages/modules/AltGuardPage.tsx',
+  'src/pages/modules/WelcomeChannelPage.tsx',
+]
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -18,6 +27,37 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+  },
+  {
+    files: KIT_PAGES,
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            group: ['@/components/ui/*', '@/components/pickers', '@/components/pickers/*'],
+            message: "Une page n'utilise que les briques de @/components/kit. S'il en manque une, l'ajouter au kit.",
+          },
+          {
+            group: ['@/components/icons', '~icons/*'],
+            message: 'Les icônes viennent de @/components/kit/icons.',
+          },
+          {
+            group: ['@/components/kit/*', '!@/components/kit/icons'],
+            message: 'Importer depuis @/components/kit.',
+          },
+        ],
+      }],
+      'no-restricted-syntax': ['error',
+        {
+          selector: 'JSXAttribute[name.name=/^(className|style)$/]',
+          message: "Pas de style dans une page : c'est le kit qui décide des marges, des tailles et des couleurs.",
+        },
+        {
+          selector: 'JSXOpeningElement > JSXIdentifier[name=/^[a-z]/]',
+          message: 'Pas de balise HTML dans une page : utiliser une brique de @/components/kit.',
+        },
+      ],
     },
   },
 ])
