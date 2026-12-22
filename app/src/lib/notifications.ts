@@ -1,4 +1,4 @@
-import { formatDiscordTimestamps } from '@/lib/welcome-dm'
+import { formatDiscordTimestamps } from '@/lib/discord-timestamps'
 import type { NotificationItem, NotificationSource } from '@/types/notifications'
 
 // L'API sert du contenu déjà résolu (§3 du guide d'intégration dashboard) :

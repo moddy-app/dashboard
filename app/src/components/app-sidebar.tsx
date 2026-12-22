@@ -37,7 +37,7 @@ import { useGuildContext } from "@/contexts/GuildContext"
 import { useSubscription } from "@/hooks/useSubscription"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
-import { MODULES, getModuleStatus } from "@/lib/modules"
+import { MODULES, getModuleStatus, getPageStatus } from "@/lib/modules"
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: User | null
@@ -103,7 +103,7 @@ export function AppSidebar({
     ? MODULES.map((m, i) => ({
         title: t(m.titleKey),
         url: m.path(selectedGuildId),
-        status: getModuleStatus(m.id, modules[m.id]),
+        status: getPageStatus(m, modules),
         group: i === 0 || MODULES[i - 1].group !== m.group ? t(`modules.groups.${m.group}`) : undefined,
       }))
     : []

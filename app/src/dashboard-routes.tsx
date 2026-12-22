@@ -9,8 +9,7 @@ import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
-import { WelcomeChannelPage } from "@/pages/modules/WelcomeChannelPage"
-import { WelcomeDmPage } from "@/pages/modules/WelcomeDmPage"
+import { WelcomePage } from "@/pages/modules/WelcomePage"
 import { AutoRolePage } from "@/pages/modules/AutoRolePage"
 import { AdaptiveSlowmodePage } from "@/pages/modules/AdaptiveSlowmodePage"
 import { SocialNotificationsPage } from "@/pages/modules/SocialNotificationsPage"
@@ -38,8 +37,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
-  { path: "servers/:guildId/modules/welcome_channel", element: <WelcomeChannelPage /> },
-  { path: "servers/:guildId/modules/welcome_dm", element: <WelcomeDmPage /> },
+  { path: "servers/:guildId/modules/welcome_channel", element: <WelcomePage /> },
+  { path: "servers/:guildId/modules/welcome_dm", element: <Navigate to="../welcome_channel" relative="path" replace /> },
   { path: "servers/:guildId/modules/auto_role", element: <AutoRolePage /> },
   // Ancien module `logging`, retiré : les liens existants basculent sur `logs`.
   { path: "servers/:guildId/modules/logging", element: <Navigate to="../logs" relative="path" replace /> },

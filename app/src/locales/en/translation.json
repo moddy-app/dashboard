@@ -205,13 +205,13 @@
       "countRange": "Enter a number between 1 and 100."
     },
     "welcome_channel": {
-      "name": "Welcome Messages",
-      "description": "Greet new members with up to 5 messages, one per channel.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} of {{max}}, one per channel.",
+      "name": "Welcome",
+      "description": "Greet new members in a channel, in a private message, or both.",
       "addMessage": "Add a message",
-      "empty": "No welcome message yet",
-      "emptyDescription": "Add one to greet new members when they join.",
+      "empty": {
+        "channel": "No message in a channel",
+        "dm": "No private message"
+      },
       "addTitle": "New welcome message",
       "channel": "Channel",
       "duplicateChannelHint": "Another welcome message already targets this channel: both will be sent.",
@@ -230,43 +230,58 @@
       "errorChannelRequired": "Pick a channel.",
       "errorMessageRequired": "The message cannot be empty.",
       "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
-      "errorLimit": "You cannot configure more than {{max}} welcome messages.",
       "preview": "Preview",
       "deleteTitle": "Delete this message",
-      "content": "Content",
-      "add": "Add"
+      "add": "Add",
+      "sections": {
+        "channel": "In a channel",
+        "channelHint": "{{used}} of {{max}}, visible to the whole server.",
+        "dm": "In a private message",
+        "dmHint": "Sent directly to the new member."
+      },
+      "withImage": "With image",
+      "dmTitle": "Private message",
+      "defaultDm": "Welcome to **{server}**, {display_name}!\n-# You are the **{member_count}**th member to join us.",
+      "previewServer": "Your server",
+      "image": {
+        "title": "Welcome image",
+        "description": "Avatar, name and one line of text, under the message.",
+        "none": "None",
+        "preview": "Welcome image preview",
+        "enabled": "Attach an image",
+        "enabledHint": "Moddy draws it for each new member.",
+        "style": "Style",
+        "styles": {
+          "glow": "Glow",
+          "simple": "Simple",
+          "centered": "Centered",
+          "portrait": "Portrait"
+        },
+        "background": "Background",
+        "backgrounds": {
+          "color": "Color",
+          "avatar": "Avatar",
+          "image": "Image"
+        },
+        "avatarHint": "The color comes from each member's avatar.",
+        "color": "Background color",
+        "picture": "Background image",
+        "text": "Text under the name",
+        "textHint": "Leave empty to keep this text, translated into the server's language. Variables: {server}, {display_name}, {username}, {member_count}.",
+        "defaultText": "Welcome to {server}",
+        "badge": "Welcome",
+        "addedWithout": "Message added, but without its image",
+        "errors": {
+          "required": "Choose an image.",
+          "tooLarge": "This image is too large.",
+          "unreadable": "This image could not be read. Try a PNG or a JPEG.",
+          "unavailable": "The image could not be sent. Try again in a moment.",
+          "missing": "The background image could not be found. Choose it again."
+        }
+      }
     },
     "welcome_dm": {
-      "name": "Welcome DM",
-      "description": "Greet new members with up to 3 private messages.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} of {{max}}, sent in order.",
-      "addMessage": "Add a message",
-      "empty": "No welcome DM yet",
-      "emptyDescription": "Add one to greet new members privately when they join.",
-      "addTitle": "New welcome DM",
-      "messageNumber": "Message {{index}}",
-      "message": "Message",
-      "messagePlaceholder": "Welcome to {server}, {display_name}!",
-      "placeholdersHint": "Placeholders are replaced when the message is sent. Use <t:{timestamp}:R> to show the join time as a relative date.",
-      "defaultMessage": "Welcome to **{server}**, {display_name}!\n-# You are the **{member_count}**th member to join us.",
-      "previewServer": "Your server",
-      "accentColor": "Accent color",
-      "add": "Add",
-      "delete": "Delete",
-      "confirmDeleteTitle": "Delete this welcome DM?",
-      "confirmDeleteDescription": "It will no longer be sent when a member joins. This cannot be undone.",
-      "addedSuccess": "Welcome DM added.",
-      "removedSuccess": "Welcome DM deleted.",
-      "pausedSuccess": "Welcome DM paused.",
-      "resumedSuccess": "Welcome DM resumed.",
-      "errorMessageRequired": "The message cannot be empty.",
-      "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
-      "errorColorInvalid": "Invalid color. Use the #RRGGBB format.",
-      "errorLimit": "You cannot configure more than {{max}} welcome DMs.",
-      "content": "Content",
-      "preview": "Preview",
-      "deleteTitle": "Delete this message"
+      "name": "Welcome DM"
     },
     "auto_role": {
       "name": "Auto Role",
@@ -2760,7 +2775,13 @@
     "image": {
       "choose": "Choose",
       "replace": "Replace",
-      "remove": "Remove: {{name}}"
+      "remove": "Remove: {{name}}",
+      "cropTitle": "Crop the image",
+      "cropHint": "Drag the image to position it.",
+      "cropDone": "Use this image",
+      "cropFrame": "Image frame, move it with the arrow keys",
+      "zoom": "Zoom",
+      "unreadable": "This image could not be read. Try a PNG or a JPEG."
     },
     "closeSelection": "Exit selection",
     "removeFilter": "Remove filter: {{name}}",

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
+import { getModuleDefinition } from "@/lib/modules"
 import { violationsPath } from "@/lib/sanctions"
 
 /** Pourquoi une sanction bloque ce module, ou `null` s'il reste modifiable. */
@@ -16,7 +17,8 @@ export function useSanctionLock(moduleId: string) {
   // Automod suit le serveur, jamais la personne. Pour le reste, seul un module
   // encore jamais configuré est bloqué.
   const automod = moduleId === "automod_ai" && !gates.canWriteAutomod
-  if (!automod && (gates.canEnableNewModule || modules[moduleId])) return null
+  const configured = (getModuleDefinition(moduleId)?.modules ?? [moduleId]).some((id) => modules[id])
+  if (!automod && (gates.canEnableNewModule || configured)) return null
 
   const key = automod ? "automodBlocked" : "newModuleBlocked"
   return {
