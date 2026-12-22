@@ -71,6 +71,7 @@ page sans la dominer :
 - au zoom à deux doigts, le cadre ne se recalcule pas (`useViewportHeight`) ;
 - les modules n'ont pas d'icône dans la barre, et un point n'apparaît que pour
   un état à signaler (en pause, simulation, à compléter) ;
+- la liste se termine en fondu au-dessus du pied, sans trait ;
 - le pied ne garde que Moddy Max et la recherche. Aide et documentation sont dans
   le menu du compte, l'actualisation dans le menu des serveurs.
 

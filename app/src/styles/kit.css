@@ -180,3 +180,10 @@ div:has(> [data-kit]) > :not([data-kit]) {
     animation-duration: 1ms;
   }
 }
+
+/* La liste s'efface avant le pied (Moddy Max, recherche). La marge du bas a la
+   hauteur du fondu : une fois au bout, la dernière entrée reste nette. */
+[data-slot="sidebar-content"] {
+  padding-bottom: 40px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
