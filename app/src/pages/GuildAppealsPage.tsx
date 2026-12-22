@@ -45,12 +45,28 @@ function GuildAppeals({ guildId }: { guildId: string }) {
     <Action label={t("appeals.configure")} icon={SettingsIcon} to={`/servers/${guildId}/modules/sanction_appeals`} />
   )
 
+  const settings = (
+    <Action iconOnly label={t("appeals.configure")} icon={SettingsIcon} to={`/servers/${guildId}/modules/sanction_appeals`} />
+  )
+
+  // Aucun appel du tout : pas de colonnes, la barre ne séparerait rien.
+  if (!loading && !error && !status && !openId && items.length === 0) {
+    return (
+      <ListPage title={t("appeals.title")} actions={settings}>
+        <EmptyState
+          icon={AppealIcon}
+          title={t("appeals.emptyTitle")}
+          description={t("appeals.emptyDescription")}
+          action={configure}
+        />
+      </ListPage>
+    )
+  }
+
   return (
     <SplitPage
       title={t("appeals.title")}
-      actions={
-        <Action iconOnly label={t("appeals.configure")} icon={SettingsIcon} to={`/servers/${guildId}/modules/sanction_appeals`} />
-      }
+      actions={settings}
       filter={
         <FilterSelect
           label={t("appeals.detail.status")}
