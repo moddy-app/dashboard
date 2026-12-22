@@ -631,12 +631,11 @@ export type SanctionErrorCode = (typeof SANCTION_ERROR_CODES)[number]
 /**
  * Clé i18n (sous `modules.automod_ai.errors.`) d'une erreur Automod connue :
  * code de barème extrait du message `Barème personnalisé invalide (<code>)`,
- * `module_state_invalid` (422), `automod_ai_blocked` (403, serveur sous
- * sanction globale) ou, avec `opts.check`, `check_unavailable` (503 du contrôle
- * anti-injection d'une infraction : l'appelant avertit sans bloquer).
+ * `module_state_invalid` (422) ou `automod_ai_blocked` (403, serveur sous
+ * sanction globale).
  * `null` si rien n'est reconnu — l'appelant retombe alors sur son message.
  */
-export function automodErrorKey(error: ApiError, opts: { check?: boolean } = {}): string | null {
+export function automodErrorKey(error: ApiError): string | null {
   const info = readAutomodErrorInfo(error)
   const body = error.body as { error?: unknown; code?: unknown } | null | undefined
   const known = new Set<string>([...SANCTION_ERROR_CODES, 'module_state_invalid', 'automod_ai_blocked'])
@@ -652,7 +651,6 @@ export function automodErrorKey(error: ApiError, opts: { check?: boolean } = {})
       if (text.includes(code)) return code
     }
   }
-  if (opts.check && error.status === 503) return 'check_unavailable'
   return null
 }
 

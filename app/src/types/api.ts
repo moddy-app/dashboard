@@ -483,13 +483,6 @@ export interface AutomodAiStatus {
   blocked_by_global_sanction?: boolean
 }
 
-/** Réponse du contrôle d'une infraction personnalisée (`POST .../infractions/check`). */
-export interface AutomodInfractionCheck {
-  ok: boolean
-  reason?: string
-  code?: string
-}
-
 /** Libellé multilingue : clés `fr`, `en-US`, `es-ES`, `pt-BR`, `de` (toujours complètes, sauf mention). */
 export type AutomodLocalized = Record<string, string>
 

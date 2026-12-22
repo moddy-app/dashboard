@@ -185,7 +185,8 @@ export function Notice({ tone = "info", title, items, action, onDismiss, childre
         </AlertDescription>
       )}
       {action && (
-        <AlertDescription>
+        // Sous le texte : dans la première colonne, le bouton élargirait celle de l'icône.
+        <AlertDescription className="col-start-2">
           <Button type="button" variant="outline" size="sm" onClick={action.onClick} disabled={action.pending} className="mt-1">
             {action.pending && <Spinner data-icon="inline-start" />}
             {action.label}

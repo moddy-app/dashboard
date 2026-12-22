@@ -13,8 +13,6 @@ import type {
   AutomodAiStatus,
   AutomodBudget,
   AutomodCatalog,
-  AutomodCustomInfraction,
-  AutomodInfractionCheck,
   AutomodGravityPlan,
   AutomodPolicy,
 } from '@/types/api'
@@ -135,20 +133,6 @@ export function getAutomodCatalog(guildId: string | number): Promise<AutomodCata
   })
   catalogCache.set(key, promise)
   return promise
-}
-
-/**
- * Contrôle d'une infraction personnalisée, sans rien sauvegarder (rejoué au
- * PUT). Un 503 (bot injoignable) est propagé.
- */
-export async function checkCustomInfraction(
-  guildId: string | number,
-  infraction: AutomodCustomInfraction
-): Promise<AutomodInfractionCheck> {
-  return (await api(`${BASE(guildId)}/infractions/check`, {
-    method: 'POST',
-    body: JSON.stringify({ infraction }),
-  })) as AutomodInfractionCheck
 }
 
 // ─── Politiques effectives et sanctions en attente ────────────────────────────

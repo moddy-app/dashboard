@@ -396,6 +396,16 @@ export function LinkRow({ label, description, value, error, to, onClick }: LinkR
   )
 }
 
+/** Information qui ne se règle pas ici : un nom, une valeur. */
+export function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-6", space.row)}>
+      <span className="shrink-0">{label}</span>
+      <span className="min-w-0 text-right text-pretty text-muted-foreground">{value}</span>
+    </div>
+  )
+}
+
 interface ItemRowProps {
   icon?: KitIcon
   /** Émoji de l'élément, à la place de l'icône. */
