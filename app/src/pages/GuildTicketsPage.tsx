@@ -69,10 +69,16 @@ function GuildTickets({ guildId }: { guildId: string }) {
   const requested = params.get("tab")
   const tab: TicketTab = requested && requested in VIEWS ? (requested as TicketTab) : "open"
   const View = VIEWS[tab]
+  // Les MP se filtrent comme un panneau, dès qu'ils servent ou ont servi.
+  const { modmail } = config
+  const panels =
+    modmail.enabled || modmail.categories.length > 0
+      ? [...config.panels, { ...modmail, name: t("modules.tickets.modmail.name") }]
+      : config.panels
   return (
     <View
       guildId={guildId}
-      panels={config.panels}
+      panels={panels}
       settings={config.settings}
       tab={tab}
       onTab={(v) => setParams(v === "open" ? {} : { tab: v })}

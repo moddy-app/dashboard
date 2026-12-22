@@ -304,6 +304,7 @@ function normalizeMeta(raw: Record<string, unknown>) {
     channel_id: str(raw.channel_id),
     ticket_number: Number(raw.ticket_number ?? 0),
     panel_id: str(raw.panel_id),
+    source: raw.source === 'modmail' ? ('modmail' as const) : ('panel' as const),
     category_id: str(raw.category_id),
     category_name: str(raw.category_name),
     owner_id: String(raw.owner_id ?? ''),
@@ -365,10 +366,11 @@ export function normalizeTranscriptDetail(raw: Record<string, unknown>): Transcr
   // La clé est **absente** pour un lecteur non-staff : on ne la matérialise pas
   // en tableau vide, sans quoi « il n'y a rien dedans » et « je n'y ai pas
   // droit » deviendraient indiscernables à l'affichage.
-  if (Array.isArray(raw.staff_thread)) {
-    detail.staff_thread = raw.staff_thread.map((m) =>
-      normalizeMessage((m ?? {}) as Record<string, unknown>)
-    )
+  for (const key of ['staff_thread', 'internal'] as const) {
+    const messages = raw[key]
+    if (Array.isArray(messages)) {
+      detail[key] = messages.map((m) => normalizeMessage((m ?? {}) as Record<string, unknown>))
+    }
   }
 
   return detail

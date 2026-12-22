@@ -1259,8 +1259,20 @@ export const TICKET_RETENTION_RANGE = { min: 0, max: 3650 } as const
 /** Durées proposées dans l'UI. `0` = illimité, et reste le défaut. */
 export const TICKET_RETENTION_PRESETS = [0, 7, 30, 90, 180, 365, 730] as const
 
+/**
+ * Les tickets par MP : un panneau unique, à id réservé côté bot. Même forme qu'un
+ * panneau, mais éteint par défaut, `channel_id` facultatif (salon du message de
+ * contact) et `name` / `style` / `placeholder` figés.
+ */
+export const MODMAIL_PANEL_ID = 'modmail'
+
+/** Par où un ticket a été ouvert : un panneau, ou un message privé à Moddy. */
+export type TicketSource = 'panel' | 'modmail'
+
 export interface TicketsConfig {
   panels: TicketPanel[]
+  /** À renvoyer à chaque écriture, comme le reste du document. */
+  modmail: TicketPanel
   settings: TicketsSettings
   /** Calculé côté serveur : lecture seule, jamais envoyé. */
   enabled?: boolean
@@ -1321,6 +1333,7 @@ export interface Ticket {
   /** Le numéro que citent les humains — à afficher plutôt que le snowflake. */
   number: number
   owner_id: string
+  source: TicketSource
   status: TicketStatus
   escalated: boolean
   claimed_by: string | null

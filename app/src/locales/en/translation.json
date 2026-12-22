@@ -1303,7 +1303,9 @@
         "notADiscordCategory": "This destination is not a Discord category.",
         "tooManyCategories": "'{{name}}' has too many categories ({{count}}/{{max}}).",
         "maxOpenRange": "Between {{min}} and {{max}}.",
-        "retentionRange": "Between {{min}} and {{max}} days."
+        "retentionRange": "Between {{min}} and {{max}} days.",
+        "modmailNoCategory": "Add an active category before turning them on.",
+        "modmailNoDestination": "Choose where to create the channels to turn on tickets by DM."
       },
       "apply": {
         "savedOnly": "Settings saved.",
@@ -1407,7 +1409,7 @@
         "separatorHint": "A line with only --- draws a divider.",
         "customizeButtons": "Buttons shown",
         "customizeButtonsDescription": "Off, Moddy uses its default buttons. On, you choose which buttons are shown.",
-        "noButtonsWarning": "No buttons: you will need to use the /ticket commands.",
+        "noButtonsWarning": "No button: every action will be in the ticket's \"…\" menu.",
         "buttonsOrderHint": "The order of the buttons cannot be changed.",
         "done": "Done",
         "openTickets_one": "{{count}} open ticket",
@@ -1415,7 +1417,7 @@
         "noOpenTickets": "No open ticket",
         "delete": "Delete",
         "confirmDeleteTitle": "Delete '{{name}}'?",
-        "confirmDeleteDescription": "It will disappear from the panel when you save.",
+        "confirmDeleteDescription": "Your members can no longer pick it once you save.",
         "confirmDeleteOpen_one": "{{count}} open ticket uses this category. It will stay open but become unusable. Move it first with /ticket move in its channel.",
         "confirmDeleteOpen_other": "{{count}} open tickets use this category. They will stay open but become unusable. Move them first with /ticket move in their channels.",
         "button": "Button",
@@ -1578,7 +1580,7 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Tickets are not set up",
-        "notConfiguredDescription": "Create a panel so members can open them.",
+        "notConfiguredDescription": "First choose how your members can open them.",
         "state": "State",
         "openOnly": "Open tickets",
         "closedOnly": "Closed tickets"
@@ -1672,7 +1674,8 @@
           "opened": "Opened",
           "closed": "Closed",
           "duration": "Duration",
-          "others": "Also took part"
+          "others": "Also took part",
+          "source": "Origin"
         },
         "system": {
           "unknown": "{{user}}: system event ({{type}})",
@@ -1708,7 +1711,9 @@
         "loadingEarlier_one": "Loading the earlier block…",
         "loadingEarlier_other": "Loading {{count}} earlier blocks…",
         "linkCopied": "Link copied",
-        "staffThreadHint": "{{ticket}} · only visible to the team"
+        "staffThreadHint": "{{ticket}} · only visible to the team",
+        "internal": "Internal messages",
+        "internalHint": "{{ticket}} · team notes and Moddy messages the member did not receive"
       },
       "ratings": {
         "title": "Feedback",
@@ -1785,7 +1790,29 @@
       "panelQuota_one": "{{count}} of {{max}} panels",
       "panelQuota_other": "{{count}} of {{max}} panels",
       "closingTitle": "Settings",
-      "configCrumb": "Tickets (settings)"
+      "configCrumb": "Tickets (settings)",
+      "modmail": {
+        "name": "Tickets by DM",
+        "description": "A member writes to Moddy by direct message, your team answers from a channel of the server.",
+        "linkDescription": "Your members write to Moddy by direct message",
+        "off": "Off",
+        "enable": "Turn on tickets by DM",
+        "turningOff": "Conversations already open go on",
+        "contact": "Contact message",
+        "contactDescription": "A button in a channel to write to the team",
+        "noContact": "None",
+        "channelDescription": "Pick a channel to post a button that starts the conversation",
+        "categoriesDescription": "The topic a member picks before writing to the team.",
+        "noCategories": "Add one so your members can write to the team.",
+        "topic": "Topic",
+        "openMessageHint": "The member receives it by direct message",
+        "default_open_message": "Explain your request here, with screenshots if they help. The team answers you in this conversation.",
+        "default_title": "Contact the team",
+        "default_description": "Write to the team by direct message, through Moddy. You can also message Moddy directly.",
+        "default_button": "Message the team",
+        "badge": "DM",
+        "source": "Direct message"
+      }
     },
     "member_applications": {
       "name": "Applications",
