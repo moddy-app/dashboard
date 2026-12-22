@@ -75,7 +75,7 @@ function GuildTickets({ guildId }: { guildId: string }) {
       panels={config.panels}
       settings={config.settings}
       tab={tab}
-      onTab={(v) => setParams(v === "open" ? {} : { tab: v }, { replace: true })}
+      onTab={(v) => setParams(v === "open" ? {} : { tab: v })}
     />
   )
 }

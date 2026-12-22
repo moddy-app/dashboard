@@ -10,6 +10,7 @@ import {
   Detail,
   DetailSection,
   EmptyState,
+  FilterSelect,
   ListGroup,
   ListPage,
   ListRow,
@@ -57,7 +58,7 @@ const TICKETS = [
 
 /** Données réelles : pleine largeur, sans carte, et un simple lien vers la configuration. */
 export function ListSample() {
-  const [tab, setTab] = useState("open")
+  const [state, setState] = useState("open")
   const [query, setQuery] = useState("")
   const shown = TICKETS.filter((t) => `${t.ref} ${t.title} ${t.by}`.toLowerCase().includes(query.toLowerCase()))
   const groups = [
@@ -69,23 +70,24 @@ export function ListSample() {
     <ListPage
       title="Tickets"
       actions={<Action label="Configurer" icon={SettingsIcon} />}
-      tabs={{
-        value: tab,
-        onChange: setTab,
-        items: [
-          { value: "open", label: "Ouverts", count: 6 },
-          { value: "archives", label: "Archives" },
-          { value: "ratings", label: "Avis" },
-        ],
-      }}
       search={{ value: query, onChange: setQuery, placeholder: "Rechercher un ticket" }}
-      filters={<Action label="Filtrer" icon={FilterIcon} />}
+      filters={
+        <FilterSelect
+          label="État"
+          value={state}
+          onChange={setState}
+          options={[
+            { value: "open", label: "Tickets ouverts" },
+            { value: "closed", label: "Tickets fermés" },
+          ]}
+        />
+      }
     >
-      {tab !== "open" || groups.length === 0 ? (
+      {state !== "open" || groups.length === 0 ? (
         <EmptyState
           icon={MessageIcon}
-          title={tab === "open" ? "Aucun ticket trouvé" : "Rien ici pour le moment"}
-          description={tab === "open" ? "Essayez un autre mot ou un numéro." : "Les tickets fermés apparaîtront ici."}
+          title={state === "open" ? "Aucun ticket trouvé" : "Rien ici pour le moment"}
+          description={state === "open" ? "Essayez un autre mot ou un numéro." : "Les tickets fermés apparaîtront ici."}
         />
       ) : (
         groups.map((g) => (

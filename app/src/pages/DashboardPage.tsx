@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from "react"
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
+import { useCrumbs } from "@/hooks/useCrumbs"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useViewportHeight } from "@/hooks/useViewportHeight"
 import { OpenRowIcon } from "@/components/kit/icons"
@@ -37,13 +38,14 @@ import { openBillingPortal } from "@/services/guilds"
 import type { User } from "@/lib/auth"
 import { useNotifications } from "@/hooks/useNotifications"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { useSanctions } from "@/contexts/SanctionContext"
 import { DebugModeBadge } from "@/components/debug-error-overlay"
 import { InfoBanner } from "@/components/info-banner"
 import { useBanner } from "@/hooks/useBanner"
 import { StatusBanner } from "@/components/status-banner"
 import { useStatusBanner } from "@/hooks/useStatusBanner"
-import { DashboardSanctionBanner } from "@/components/violations/sanction-banner"
+import { Panes } from "@/components/workspace/panes"
+import { NewTabButton, TabStrip } from "@/components/workspace/tab-strip"
+import { WorkspaceProvider } from "@/components/workspace/workspace-provider"
 import { InstallWelcomeDialog } from "@/components/install/install-welcome-dialog"
 import { useInstallWelcome } from "@/hooks/useInstallWelcome"
 
@@ -51,13 +53,19 @@ interface DashboardPageProps {
   user: User | null
 }
 
-export function DashboardPage({ user }: DashboardPageProps) {
+export function DashboardPage(props: DashboardPageProps) {
+  return (
+    <WorkspaceProvider>
+      <Dashboard {...props} />
+    </WorkspaceProvider>
+  )
+}
+
+function Dashboard({ user }: DashboardPageProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectGuild, guilds, guildDetail, selectedGuildId } = useGuildContext()
-  const { groups: sanctionGroups } = useSanctions()
-  usePageTitle(t('pageTitle.dashboard'))
+  const { selectGuild, guilds } = useGuildContext()
   useViewportHeight()
 
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
@@ -153,127 +161,9 @@ export function DashboardPage({ user }: DashboardPageProps) {
     }
   }, [t])
 
-  // Détermine le breadcrumb (liste de segments) selon la route courante.
-  // Chaque segment : { label, href? }. Le dernier segment est la page courante.
-  // `badge` : étiquette d'état (« Beta »…) posée après le segment. Elle n'est
-  // rendue que sur le dernier segment — c'est la page où l'on se trouve.
-  type Crumb = { label: string; href?: string | null; badge?: string }
-  const getBreadcrumb = (): Crumb[] => {
-    const path = location.pathname
-    // Case ouverte (?case=REF) → segment final partagé par les 3 vues.
-    const caseRef = new URLSearchParams(location.search).get('case')
-
-    // /cases — mes sanctions (vue personnelle)
-    if (path === '/cases') {
-      const items: Crumb[] = [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: t('cases.my.title'), href: caseRef ? '/cases' : null },
-      ]
-      if (caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /violations — infractions & sanctions globales
-    if (path === '/violations') {
-      const groupId = new URLSearchParams(location.search).get('group')
-      const items: Crumb[] = [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: t('violations.title'), href: groupId ? '/violations' : null },
-      ]
-      if (groupId) {
-        // La référence (KEZK6T), pas un libellé générique — comme /cases
-        // affiche directement sa référence puisqu'elle vit déjà dans l'URL.
-        // Ici l'URL porte le group_id (UUID) : on relit la référence depuis
-        // la liste déjà chargée par SanctionProvider, sans appel réseau de plus.
-        const references = sanctionGroups.find((g) => g.group_id === groupId)?.references
-        items.push({ label: references?.join(', ') || t('violations.detail.breadcrumb') })
-      }
-      return items
-    }
-
-    // /servers/:guildId/cases — modération du serveur
-    if (path.match(/^\/servers\/\d+\/cases$/) && guildDetail) {
-      const items: Crumb[] = [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('cases.guild.navTitle'), href: caseRef ? `/servers/${selectedGuildId}/cases` : null },
-      ]
-      if (caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /servers/:guildId/brocoli — assistant IA
-    if (path.match(/^\/servers\/\d+\/brocoli$/) && guildDetail) {
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('brocoli.title'), badge: t('brocoli.beta') },
-      ]
-    }
-
-    // /servers/:guildId/tickets — les vrais tickets
-    if (path.match(/^\/servers\/\d+\/tickets$/) && guildDetail) {
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('modules.tickets.name') },
-      ]
-    }
-
-    // /servers/:guildId/settings — réglages du serveur
-    if (path.match(/^\/servers\/\d+\/settings$/) && guildDetail) {
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('guildSettings.title') },
-      ]
-    }
-
-    // /servers/:guildId/modules/:moduleId
-    const moduleMatch = path.match(/^\/servers\/\d+\/modules\/(.+)$/)
-    if (moduleMatch && guildDetail) {
-      const moduleId = moduleMatch[1]
-      const moduleName = t(`modules.${moduleId}.name`, { defaultValue: moduleId })
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: moduleName },
-      ]
-    }
-
-    // /servers/:guildId
-    if (path.match(/^\/servers\/\d+/) && guildDetail) {
-      return [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: guildDetail.name },
-      ]
-    }
-
-    // /staff — Panel Staff > onglet actif (> case)
-    if (path === '/staff') {
-      const staffTab = new URLSearchParams(location.search).get('tab') ?? 'stats'
-      const items: Crumb[] = [
-        { label: t('staff.title'), href: '/staff' },
-        {
-          label: t(`staff.tabs.${staffTab}`),
-          href: staffTab === 'cases' && caseRef ? '/staff?tab=cases' : null,
-        },
-      ]
-      if (staffTab === 'cases' && caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /premium
-    if (path === '/premium') {
-      return [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: 'Moddy Max' },
-      ]
-    }
-
-    // /
-    return [
-      { label: t('dashboard.breadcrumb.app') },
-      { label: t('dashboard.breadcrumb.overview') },
-    ]
-  }
-
-  const breadcrumbItems = getBreadcrumb()
+  const crumbs = useCrumbs()
+  const breadcrumbItems = crumbs(location)
+  usePageTitle(breadcrumbItems[breadcrumbItems.length - 1].label)
 
   // Prépare la liste des serveurs pour le command menu (avec icône)
   const servers = guilds.map((g) => ({ name: g.name, id: String(g.id), icon: g.icon ?? null }))
@@ -307,6 +197,7 @@ export function DashboardPage({ user }: DashboardPageProps) {
         onRefreshGuilds={handleRefreshGuilds}
       />
       <SidebarInset className="overflow-hidden">
+        <TabStrip />
         <header data-frame className="z-10 flex h-11 shrink-0 items-center border-b bg-background">
           <div className="flex min-w-0 items-center gap-2 px-3">
             <SidebarTrigger />
@@ -341,14 +232,9 @@ export function DashboardPage({ user }: DashboardPageProps) {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
+          <NewTabButton className="mr-2 ml-auto" />
         </header>
-        {/* Contenu de la route courante via Outlet */}
-        <div className="flex flex-1 flex-col gap-6 p-6 overflow-y-auto">
-          {/* Sanctions globales — le bandeau décide seul s'il a quelque chose
-              à dire selon la route (serveur suspendu, module non activable…). */}
-          <DashboardSanctionBanner />
-          <Outlet />
-        </div>
+        <Panes />
       </SidebarInset>
 
       <CommandMenu

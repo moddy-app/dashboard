@@ -215,7 +215,7 @@
       "duplicateChannelHint": "Un autre message de bienvenue vise déjà ce salon : les deux seront envoyés.",
       "message": "Message",
       "messagePlaceholder": "Bienvenue {user} sur {server} !",
-      "placeholdersHint": "Les placeholders sont remplacés à l'envoi. Utilisez <t:{timestamp}:R> pour afficher l'heure d'arrivée en date relative.",
+      "placeholdersHint": "Les variables sont remplacées à l'envoi du message. Utilisez <t:{timestamp}:R> pour afficher l'heure d'arrivée en date relative.",
       "defaultMessage": "Bienvenue à {user} sur **{server}** !\n-# Il/elle est le **{member_count}**ᵉ membre",
       "accentColor": "Couleur d'accent",
       "delete": "Supprimer",
@@ -749,13 +749,10 @@
     },
     "logs": {
       "name": "Logs du serveur",
-      "description": "Envoie les événements Discord vers vos salons de logs, catégorie par catégorie.",
+      "description": "Ce qui se passe sur votre serveur, dans les salons de votre choix.",
       "savedButInactive": "Enregistré, mais aucune catégorie n'a de salon. Rien ne sera logué.",
       "errorsTitle": "Configuration refusée",
-      "categoriesTitle": "Catégories",
-      "categoriesDescription": "{{categories}} catégories, {{events}} événements. Décochez ceux que vous ne souhaitez pas enregistrer.",
-      "duplicateChannelHint": "Un bannissement relève à la fois des catégories serveur et modération. Si elles pointent vers le même salon, un seul message est envoyé.",
-      "requiredPermissions": "Moddy a besoin de {{permissions}} dans chaque salon de logs.",
+      "categoriesTitle": "Événements enregistrés",
       "permissions": {
         "view_channel": "Voir le salon",
         "send_messages": "Envoyer des messages",
@@ -763,32 +760,21 @@
         "embed_links": "Intégrer des liens",
         "manage_webhooks": "Gérer les webhooks"
       },
-      "eventCount": "{{active}}/{{total}} événements",
-      "categoryChannels": "Salons de logs",
-      "categoryChannelsHint": "Les fils sont acceptés tant qu'ils sont actifs. Un fil archivé n'est plus utilisable.",
-      "addChannel": "Ajouter un salon",
+      "eventCount": "{{active}} événements sur {{total}}",
       "checkAll": "Tout cocher",
       "uncheckAll": "Tout décocher",
-      "eventsHint": "Les nouveaux événements ajoutés à cette catégorie sont activés par défaut.",
+      "eventsHint": "Un événement ajouté plus tard par Moddy sera coché d'office.",
       "soon": "bientôt",
       "partial": "partiel",
-      "filtersTitle": "Filtres",
-      "filtersDescription": "Ce qui n'est jamais logué, quelle que soit la catégorie.",
-      "ignoredChannels": "Salons ignorés",
-      "ignoredChannelsHint": "Tous les types de salons sont acceptés.",
-      "ignoredRoles": "Rôles ignorés",
-      "ignoredRolesHint": "Les membres portant l'un de ces rôles ne produisent aucun log.",
-      "addRole": "Ajouter un rôle",
-      "ignoreBots": "Ignorer les bots",
-      "ignoreBotsHint": "Ne logue rien de ce que font les comptes de bots.",
-      "outputTitle": "Rendu des logs",
-      "outputDescription": "La façon dont les messages sont envoyés.",
-      "attachTranscripts": "Joindre les transcriptions",
-      "attachTranscriptsHint": "Joint les fichiers .txt (transcriptions, contenus débordants). Désactivé, ils sont retirés avant l'envoi.",
+      "filtersTitle": "Ne jamais enregistrer",
+      "ignoredChannels": "Salons",
+      "ignoredRoles": "Membres avec ces rôles",
+      "ignoreBots": "Actions des bots",
+      "outputTitle": "Envoi",
+      "attachTranscripts": "Joindre les textes longs",
+      "attachTranscriptsHint": "En fichier .txt, par exemple les messages d'une suppression en masse",
       "mergeDuplicates": "Fusionner les doublons",
-      "mergeDuplicatesHint": "Regroupe les logs d'une même action en un seul message, avec un léger délai.",
-      "unlinkAll": "Retirer tous les salons",
-      "unlinkAllHint": "Retirer les salons met le module en pause en conservant vos réglages. Réinitialiser efface tout.",
+      "mergeDuplicatesHint": "Un seul message quand une action relève de plusieurs catégories, comme un bannissement",
       "orphanWebhookTitle": "Webhook conservé",
       "orphanWebhookDescription": "Le webhook « Moddy Logs » reste dans {{channels}}. Il n'est jamais réutilisé, mais vous pouvez le supprimer dans Paramètres du salon → Intégrations.",
       "validation": {
@@ -799,15 +785,11 @@
         "tooManyIgnoredRoles": "Rôles ignorés : {{max}} maximum."
       },
       "diagnostics": {
-        "deletedTitle": "Salon supprimé",
         "deleted": "{{channel}} n'existe plus. Choisissez un autre salon : ses logs ne sont envoyés nulle part.",
-        "unsupportedTypeTitle": "Type de salon incompatible",
         "unsupportedType": "{{channel}} n'est ni un salon texte, ni un salon d'annonces, ni un fil. Rien ne peut y être logué.",
-        "missingPermissionsTitle": "Moddy ne peut pas écrire ici",
         "missingPermissions": "Manque dans {{channel}} : {{permissions}}. Rien n'y sera logué tant que ce n'est pas accordé.",
-        "manageWebhooksTitle": "Permission « Gérer les webhooks » manquante",
         "manageWebhooks": "Moddy n'a pas la permission Gérer les webhooks dans {{channel}}. Les logs seront envoyés, mais plus lentement pendant les pics d'activité (raid, purge de messages).",
-        "affectedCategories": "Catégories routées vers ce salon : {{categories}}."
+        "title": "Des logs ne partent pas comme prévu"
       },
       "categories": {
         "server": {
@@ -1288,7 +1270,23 @@
       },
       "channelCount_one": "{{count}} salon",
       "channelCount_other": "{{count}} salons",
-      "noChannel": "Aucun salon"
+      "noChannel": "Aucun salon",
+      "sendTo": "Envoyer dans",
+      "settingsTab": "Réglages",
+      "toFix": "À corriger",
+      "oneByOne": "Ou une catégorie à la fois",
+      "quickTitle": "Pour commencer",
+      "quickHint": "Vous pourrez ensuite séparer les catégories ou décocher des événements.",
+      "quickLabel": "Tout envoyer dans un salon",
+      "addCategory": "Ajouter une catégorie",
+      "choose": "Choisissez",
+      "noRole": "Aucun rôle",
+      "language": "Langue",
+      "languageHint": "Celle du serveur",
+      "roleCount_one": "{{count}} rôle",
+      "roleCount_other": "{{count}} rôles",
+      "bots": "Bots",
+      "nothingIgnored": "Rien"
     },
     "tickets": {
       "name": "Tickets",
@@ -1612,7 +1610,10 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Les tickets ne sont pas configurés",
-        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir."
+        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir.",
+        "state": "État",
+        "openOnly": "Tickets ouverts",
+        "closedOnly": "Tickets fermés"
       },
       "channel": {
         "default_open_message": "### {icon} Ticket #{number}\nMerci d'avoir ouvert un ticket. Décrivez votre demande le plus précisément possible — l'équipe vous répondra ici.\n-# Ouvert par · {user} · `{category}`",
@@ -1650,7 +1651,9 @@
         "retentionCustomLabel": "Nombre de jours",
         "days": "jours",
         "retentionWarning_one": "Les conversations fermées depuis plus de {{count}} jour seront supprimées définitivement.",
-        "retentionWarning_other": "Les conversations fermées depuis plus de {{count}} jours seront supprimées définitivement."
+        "retentionWarning_other": "Les conversations fermées depuis plus de {{count}} jours seront supprimées définitivement.",
+        "ratingOff": "Aucun avis demandé",
+        "archivesOff": "Désactivées"
       },
       "transcripts": {
         "disabledTitle": "L'archivage est désactivé",
@@ -1821,7 +1824,9 @@
         "lowSample": "Trop peu d'avis"
       },
       "panelQuota_one": "{{count}} panneau sur {{max}}",
-      "panelQuota_other": "{{count}} panneaux sur {{max}}"
+      "panelQuota_other": "{{count}} panneaux sur {{max}}",
+      "closingTitle": "Réglages",
+      "configCrumb": "Configuration des tickets"
     },
     "member_applications": {
       "name": "Candidatures",
@@ -1887,7 +1892,8 @@
       "emptyDescription": "Ajoutez un annuaire et le salon où vous bumpez.",
       "saved": "Rappels de bump enregistrés.",
       "overQuotaTitle": "Trop de rappels pour votre offre",
-      "overQuota": "{{directories}} : {{max}} rappel(s) par annuaire sur ce serveur. Retirez ceux en trop pour pouvoir enregistrer.",
+      "overQuota_one": "{{directories}} : {{count}} rappel par annuaire sur ce serveur. Retirez ceux en trop pour pouvoir enregistrer.",
+      "overQuota_other": "{{directories}} : {{count}} rappels par annuaire sur ce serveur. Retirez ceux en trop pour pouvoir enregistrer.",
       "overQuotaBadge": "Hors quota",
       "pingModes": {
         "auto": {
@@ -1938,7 +1944,8 @@
         "everyoneRole": "@everyone ne peut pas être mentionné ici.",
         "intervalRange": "Entre {{min}} et {{max}}.",
         "duplicateTarget": "Cet annuaire a déjà un rappel dans ce salon.",
-        "quota": "{{max}} rappel(s) au maximum pour cet annuaire."
+        "quota_one": "{{count}} rappel au maximum pour cet annuaire.",
+        "quota_other": "{{count}} rappels au maximum pour cet annuaire."
       },
       "submit": "Ajouter",
       "toFix": "À corriger",
@@ -3286,5 +3293,14 @@
   },
   "apiDown": {
     "title": "Moddy est indisponible"
+  },
+  "workspace": {
+    "new": "Nouvel onglet",
+    "close": "Fermer {{name}}",
+    "list": "Onglets ouverts",
+    "unsaved": "Non enregistré",
+    "confirmTitle": "Fermer sans enregistrer ?",
+    "confirmDescription": "Les modifications de « {{name}} » seront perdues.",
+    "confirmAction": "Fermer l'onglet"
   }
 }

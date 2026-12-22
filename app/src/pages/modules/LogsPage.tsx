@@ -1,37 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { AlertCircleIcon, ChevronRightIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@/components/icons"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { ServerLanguageNote } from "@/components/server-language-note"
+
+import {
+  Action,
+  ChannelRow,
+  ChannelsRow,
+  ChecksRow,
+  LinkRow,
+  ModulePage,
+  Notice,
+  RolesRow,
+  Section,
+  SelectRow,
+  SettingsPage,
+  SwitchRow,
+} from "@/components/kit"
+import { useGuildContext } from "@/contexts/GuildContext"
+import { useSanctionGates } from "@/contexts/SanctionContext"
 import { ApiError } from "@/lib/auth"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
-import { sanctionBlockedError } from "@/lib/sanctions"
-import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ChannelMultiPicker, RoleMultiPicker } from "@/components/pickers"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { Switch } from "@/components/ui/switch"
-import { useGuildContext } from "@/contexts/GuildContext"
-import { useSanctionGates } from "@/contexts/SanctionContext"
 import {
   buildLogsBody,
   categoryDescription,
@@ -46,38 +36,26 @@ import {
   mapLogsError,
   validateLogsBody,
 } from "@/lib/logs"
-import type { LogsDiagnosticNotice, LogsErrors, LogsIssue } from "@/lib/logs"
-import {
-  deleteLogsConfig,
-  getLogsCatalog,
-  getLogsConfig,
-  getLogsDiagnostics,
-  saveLogsConfig,
-} from "@/services/logs"
-import type {
-  Channel,
-  LogCategoryConfig,
-  LogsCatalog,
-  LogsConfig,
-  LogsDiagnostics,
-} from "@/types/api"
+import type { LogsErrors, LogsIssue } from "@/lib/logs"
+import { sanctionBlockedError } from "@/lib/sanctions"
+import { deleteLogsConfig, getLogsCatalog, getLogsConfig, getLogsDiagnostics, saveLogsConfig } from "@/services/logs"
+import type { LogCategoryConfig, LogsCatalog, LogsConfig, LogsDiagnostics } from "@/types/api"
 
-/**
- * Garde de chargement : le formulaire attend les salons et les rôles du serveur.
- * Sans ça, une arrivée directe sur l'URL monte des sélecteurs vides.
- */
+const MODULE_ID = "logs"
+const DESTINATIONS = ["text", "announcement", "thread"] as const
+
+/** Le formulaire attend les salons et les rôles du serveur. */
 export function LogsPage() {
-  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
+  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData, selectedGuildId } = useGuildContext()
 
-  if (guildError || isLoadingGuild || !isGuildReady) {
+  if (guildError || isLoadingGuild || !isGuildReady || !selectedGuildId) {
     return (
-      <ModulePage moduleId="logs" loading={!guildError} error={guildError} onRetry={refreshGuildData}>
+      <ModulePage moduleId={MODULE_ID} loading={!guildError} error={guildError} onRetry={refreshGuildData}>
         {null}
       </ModulePage>
     )
   }
-
-  return <LogsForm />
+  return <LogsForm key={selectedGuildId} />
 }
 
 const NO_ERRORS: LogsErrors = {
@@ -88,6 +66,8 @@ const NO_ERRORS: LogsErrors = {
 }
 
 function LogsForm() {
+  const [params, setParams] = useSearchParams()
+  const [attempt, setAttempt] = useState(0)
   const { t } = useTranslation()
   const { selectedGuildId, channels, roles, syncModule } = useGuildContext()
   const gates = useSanctionGates(selectedGuildId)
@@ -111,10 +91,6 @@ function LogsForm() {
   const [orphanWebhooks, setOrphanWebhooks] = useState<string[]>([])
 
   const destinations = useMemo(() => logsDestinationChannels(channels), [channels])
-  const channelById = useMemo(
-    () => new Map(channels.map((c) => [c.id, c] as const)),
-    [channels]
-  )
   const ignorableRoles = useMemo(
     () => roles.filter((r) => r.id !== selectedGuildId && r.name !== "@everyone"),
     [roles, selectedGuildId]
@@ -165,7 +141,7 @@ function LogsForm() {
     return () => {
       cancelled = true
     }
-  }, [selectedGuildId, refreshDiagnostics])
+  }, [selectedGuildId, refreshDiagnostics, attempt])
 
   // ── Mutations du brouillon ────────────────────────────────────────────────
 
@@ -256,7 +232,7 @@ function LogsForm() {
         const mapped = mapLogsError(e, catalog)
         setErrors(mapped)
         toast.error(t("modules.saveError"), {
-          description: mapped.global[0] ?? e.message,
+          description: mapped.global[0] ?? [...mapped.byPath.values()][0]?.[0] ?? e.message,
         })
         return
       }
@@ -284,21 +260,6 @@ function LogsForm() {
     setClientIssues([])
   }, [savedConfig])
 
-  /**
-   * Mise en pause : on retire les salons, les exclusions restent. Ce n'est
-   * qu'une mutation du brouillon — l'admin voit ce qui va partir et enregistre
-   * lui-même, comme pour n'importe quelle autre modification.
-   */
-  const handleUnlinkAll = useCallback(() => {
-    if (!draft) return
-    logger.event("module:logs", "Unlink all channels")
-    const categories: Record<string, LogCategoryConfig> = {}
-    for (const [id, category] of Object.entries(draft.categories)) {
-      categories[id] = { ...category, channel_ids: [] }
-    }
-    patch({ categories })
-  }, [draft, patch])
-
   /** Réinitialisation : `DELETE`, donc perte des exclusions et des ignorés. */
   const handleReset = useCallback(async () => {
     if (!selectedGuildId || !savedConfig) return
@@ -319,523 +280,254 @@ function LogsForm() {
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
-  const notices = diagnosticNotices(diagnostics)
-  const draftLinked = draft ? linkedChannelIds(draft) : []
-
   const ready = !isLoading && draft && catalog && savedConfig
+  if (!ready) {
+    return (
+      <ModulePage moduleId={MODULE_ID} loading={!loadError} error={loadError} onRetry={() => setAttempt((n) => n + 1)}>
+        {null}
+      </ModulePage>
+    )
+  }
 
-  return (
-    <ModulePage
-      moduleId="logs"
-      loading={!ready}
-      error={loadError}
-      onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId="logs" onReset={handleReset} />}
-    >
-      {ready && (
-        <>
-      {/* Erreurs sans champ d'ancrage (`loc: []`) et validation locale : sans cet
-          emplacement global, ces messages n'auraient nulle part où s'afficher. */}
-      {(errors.global.length > 0 || clientIssues.length > 0) && (
-        <Notice level="error" title={t("modules.logs.errorsTitle")}>
-          <ul className="list-disc pl-4">
-            {clientIssues.map((issue) => (
-              <li key={`${issue.key}${JSON.stringify(issue.params ?? {})}`}>
-                {t(issue.key, issue.params)}
-              </li>
-            ))}
-            {errors.global.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
+  const channelName = (id: string) => `#${channels.find((c) => c.id === id)?.name ?? id}`
+  const diagnosed = diagnosticNotices(diagnostics)
+  const refused = [...clientIssues.map((i) => t(i.key, i.params)), ...errors.global]
+  const form = { dirty: isDirty, saving: isSaving, onSave: handleSave, onDiscard: handleDiscard }
 
-      {/* Diagnostic de la config en base. `checked: false` ne produit rien. */}
-      {notices.map((notice) => (
-        <DiagnosticNotice
-          key={`${notice.key}:${notice.channelId}`}
-          notice={notice}
-          channel={channelById.get(notice.channelId)}
-        />
-      ))}
+  const notice =
+    refused.length > 0 ? (
+      <Notice tone="danger" title={t("modules.logs.errorsTitle")} items={refused} />
+    ) : diagnosed.length > 0 ? (
+      <Notice
+        tone={diagnosed.some((n) => n.level === "error") ? "danger" : "warning"}
+        title={t("modules.logs.diagnostics.title")}
+        items={diagnosed.map((n) => t(n.key, { ...n.params, channel: channelName(n.channelId) }))}
+      />
+    ) : orphanWebhooks.length > 0 ? (
+      <Notice title={t("modules.logs.orphanWebhookTitle")} onDismiss={() => setOrphanWebhooks([])}>
+        {t("modules.logs.orphanWebhookDescription", { channels: orphanWebhooks.map(channelName).join(", ") })}
+      </Notice>
+    ) : undefined
 
-      {/* Webhooks laissés derrière par un salon délié. */}
-      {orphanWebhooks.length > 0 && (
-        <Notice
-          level="info"
-          title={t("modules.logs.orphanWebhookTitle")}
-          onDismiss={() => setOrphanWebhooks([])}
+  const ids = Object.keys(catalog.categories)
+  const { limits } = catalog
+  const go = (next: Record<string, string>, replace = false) => setParams(next, { replace })
+
+  /* ---------------------------------------------------------- une catégorie */
+
+  const open = params.get("category")
+  if (open && catalog.categories[open]) {
+    const category = categoryOf(draft, open)
+    const { events, unimplemented } = catalog.categories[open]
+    const disabled = new Set(category.disabled_events)
+    const allOn = disabled.size === 0
+    const error = [
+      ...(errors.byPath.get(`categories.${open}.channel_ids`) ?? []),
+      ...(errors.byPath.get(`categories.${open}.disabled_events`) ?? []),
+    ].join(" ")
+
+    return (
+      <SettingsPage
+        key={open}
+        title={categoryLabel(open)}
+        description={categoryDescription(open) ?? undefined}
+        back={{ label: t("modules.logs.name"), onClick: () => go({}) }}
+        form={form}
+        notice={notice}
+      >
+        <Section>
+          <ChannelsRow
+            label={t("modules.logs.sendTo")}
+            value={category.channel_ids}
+            onChange={(channel_ids) => patchCategory(open, { channel_ids })}
+            channels={destinations}
+            types={[...DESTINATIONS]}
+            max={limits.channels_per_category}
+            placeholder={t("modules.logs.noChannel")}
+            error={error || undefined}
+          />
+        </Section>
+        <Section
+          title={t("modules.logs.eventsLabel")}
+          description={t("modules.logs.eventsHint")}
+          action={
+            <Action
+              label={t(`modules.logs.${allOn ? "uncheckAll" : "checkAll"}`)}
+              // On n'enregistre que les exclusions : un événement ajouté plus
+              // tard par Moddy démarre donc coché.
+              onClick={() => patchCategory(open, { disabled_events: allOn ? [...events] : [] })}
+            />
+          }
         >
-          {t("modules.logs.orphanWebhookDescription", {
-            channels: orphanWebhooks
-              .map((id) => `#${channelById.get(id)?.name ?? id}`)
-              .join(", "),
-          })}
-        </Notice>
-      )}
+          <ChecksRow
+            label={t("modules.logs.eventsLabel")}
+            options={events.map((event) => ({
+              value: event,
+              label: eventLabel(catalog, open, event),
+              // `case_update` marche pour une partie des sanctions seulement.
+              tag: !unimplemented.includes(event)
+                ? undefined
+                : t(`modules.logs.${open === "moderation" && event === "case_update" ? "partial" : "soon"}`),
+            }))}
+            value={events.filter((e) => !disabled.has(e))}
+            onChange={(on) => patchCategory(open, { disabled_events: events.filter((e) => !on.includes(e)) })}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
 
-      {/* Catégories */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.logs.categoriesTitle")}</CardTitle>
-          <CardDescription>
-            {t("modules.logs.categoriesDescription", {
-              categories: catalog.category_count,
-              events: catalog.event_count,
-            })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <InfoIcon className="size-3.5 mt-0.5 shrink-0" />
-            {t("modules.logs.duplicateChannelHint")}
-          </p>
+  /* --------------------------------------------------------------- réglages */
 
-          {Object.keys(catalog.categories).map((categoryId) => (
-            <CategoryCard
-              key={categoryId}
-              categoryId={categoryId}
-              catalog={catalog}
-              category={categoryOf(draft, categoryId)}
-              channels={destinations}
-              errorMessages={[
-                ...(errors.byPath.get(`categories.${categoryId}.channel_ids`) ?? []),
-                ...(errors.byPath.get(`categories.${categoryId}.disabled_events`) ?? []),
-              ]}
-              hasError={errors.categories.has(categoryId)}
-              flaggedChannels={errors.channels}
-              diagnostics={notices}
-              onChange={(changes) => patchCategory(categoryId, changes)}
-            />
-          ))}
-
-          {catalog.required_channel_permissions.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t("modules.logs.requiredPermissions", {
-                permissions: catalog.required_channel_permissions
-                  .map((p) => t(`modules.logs.permissions.${p}`, { defaultValue: p }))
-                  .join(", "),
-              })}
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Filtres */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.logs.filtersTitle")}</CardTitle>
-          <CardDescription>{t("modules.logs.filtersDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <PickerField
+  const back = { label: t("modules.logs.name"), onClick: () => go({}) }
+  const view = params.get("view")
+  if (view === "ignored") {
+    return (
+      <SettingsPage key={view} title={t("modules.logs.filtersTitle")} back={back} form={form} notice={notice}>
+        <Section>
+          <ChannelsRow
             label={t("modules.logs.ignoredChannels")}
-            hint={t("modules.logs.ignoredChannelsHint")}
-            max={catalog.limits.ignored_channels}
-            count={draft.ignored_channel_ids.length}
+            value={draft.ignored_channel_ids}
+            onChange={(ignored_channel_ids) => patch({ ignored_channel_ids })}
+            channels={channels}
+            // Une exclusion, pas une destination : tous les types conviennent.
+            types={["text", "announcement", "thread", "voice", "stage", "forum"]}
+            max={limits.ignored_channels}
+            placeholder={t("modules.logs.noChannel")}
             error={errors.byPath.get("ignored_channel_ids")?.join(" ")}
-          >
-            {/* Tous les types de salons sont acceptés : liste d'exclusion, pas une destination. */}
-            <ChannelMultiPicker
-              value={draft.ignored_channel_ids}
-              onChange={(ignored_channel_ids) => patch({ ignored_channel_ids })}
-              channels={channels}
-              types={["text", "announcement", "thread", "voice", "stage", "forum"]}
-              max={catalog.limits.ignored_channels}
-              placeholder={t("modules.logs.addChannel")}
-            />
-          </PickerField>
-
-          <PickerField
+          />
+          <RolesRow
             label={t("modules.logs.ignoredRoles")}
-            hint={t("modules.logs.ignoredRolesHint")}
-            max={catalog.limits.ignored_roles}
-            count={draft.ignored_role_ids.length}
+            value={draft.ignored_role_ids}
+            onChange={(ignored_role_ids) => patch({ ignored_role_ids })}
+            roles={ignorableRoles}
+            includeManaged
+            max={limits.ignored_roles}
+            placeholder={t("modules.logs.noRole")}
             error={errors.byPath.get("ignored_role_ids")?.join(" ")}
-          >
-            <RoleMultiPicker
-              value={draft.ignored_role_ids}
-              onChange={(ignored_role_ids) => patch({ ignored_role_ids })}
-              roles={ignorableRoles}
-              includeManaged
-              max={catalog.limits.ignored_roles}
-              placeholder={t("modules.logs.addRole")}
-            />
-          </PickerField>
-
-          <ToggleRow
+          />
+          <SwitchRow
             label={t("modules.logs.ignoreBots")}
-            hint={t("modules.logs.ignoreBotsHint")}
-            checked={draft.ignore_bots}
+            value={draft.ignore_bots}
             onChange={(ignore_bots) => patch({ ignore_bots })}
           />
-        </CardContent>
-      </Card>
-
-      {/* Rendu des logs */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.logs.outputTitle")}</CardTitle>
-          <CardDescription>{t("modules.logs.outputDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <ToggleRow
-            label={t("modules.logs.attachTranscripts")}
-            hint={t("modules.logs.attachTranscriptsHint")}
-            checked={draft.attach_transcripts}
-            onChange={(attach_transcripts) => patch({ attach_transcripts })}
-          />
-          <ToggleRow
+        </Section>
+      </SettingsPage>
+    )
+  }
+  if (view === "output") {
+    return (
+      <SettingsPage key={view} title={t("modules.logs.outputTitle")} back={back} form={form} notice={notice}>
+        <Section>
+          <SwitchRow
             label={t("modules.logs.mergeDuplicates")}
-            hint={t("modules.logs.mergeDuplicatesHint")}
-            checked={draft.merge_duplicates}
+            description={t("modules.logs.mergeDuplicatesHint")}
+            value={draft.merge_duplicates}
             onChange={(merge_duplicates) => patch({ merge_duplicates })}
           />
-
-          {/* La langue des logs suit celle du serveur — un seul réglage, plus
-              de sélecteur par module. */}
-          <ServerLanguageNote guildId={selectedGuildId} />
-        </CardContent>
-      </Card>
-
-      {/* Arrêt du module — il n'y a pas d'interrupteur : soit on retire les
-          salons (les décochages restent), soit on efface tout. */}
-      <div className="flex flex-wrap items-center gap-3">
-        {draftLinked.length > 0 && (
-          <Button type="button" variant="outline" onClick={handleUnlinkAll}>
-            {t("modules.logs.unlinkAll")}
-          </Button>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground -mt-3">{t("modules.logs.unlinkAllHint")}</p>
-
-      <UnsavedBar
-        isDirty={isDirty}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-      />
-        </>
-      )}
-    </ModulePage>
-  )
-}
-
-// ─── Catégorie ────────────────────────────────────────────────────────────────
-
-interface CategoryCardProps {
-  categoryId: string
-  catalog: LogsCatalog
-  category: LogCategoryConfig
-  channels: Channel[]
-  errorMessages: string[]
-  hasError: boolean
-  flaggedChannels: Set<string>
-  diagnostics: LogsDiagnosticNotice[]
-  onChange: (changes: Partial<LogCategoryConfig>) => void
-}
-
-/**
- * Une catégorie = une destination. Les cases sont **cochées par défaut** :
- * `disabled_events` ne contient que les décochées, si bien qu'un événement
- * ajouté plus tard au registre du bot démarre allumé.
- */
-function CategoryCard({
-  categoryId,
-  catalog,
-  category,
-  channels,
-  errorMessages,
-  hasError,
-  flaggedChannels,
-  diagnostics,
-  onChange,
-}: CategoryCardProps) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-
-  const description = categoryDescription(categoryId)
-  const events = catalog.categories[categoryId].events
-  const unimplemented = new Set(catalog.categories[categoryId].unimplemented)
-  const disabled = new Set(category.disabled_events)
-  const activeCount = events.filter((e) => !disabled.has(e)).length
-  const limit = catalog.limits.channels_per_category
-
-  const problem =
-    hasError ||
-    category.channel_ids.some(
-      (id) =>
-        flaggedChannels.has(id) ||
-        diagnostics.some((n) => n.level === "error" && n.channelId === id)
+          <SwitchRow
+            label={t("modules.logs.attachTranscripts")}
+            description={t("modules.logs.attachTranscriptsHint")}
+            value={draft.attach_transcripts}
+            onChange={(attach_transcripts) => patch({ attach_transcripts })}
+          />
+          <LinkRow
+            label={t("modules.logs.language")}
+            description={t("modules.logs.languageHint")}
+            to={`/servers/${selectedGuildId}/settings`}
+          />
+        </Section>
+      </SettingsPage>
     )
+  }
 
-  const toggleEvent = (event: string) => {
-    const next = disabled.has(event)
-      ? category.disabled_events.filter((e) => e !== event)
-      : [...category.disabled_events, event]
-    onChange({ disabled_events: next })
+  /* ----------------------------------------------------------------- racine */
+
+  const ignoredSummary =
+    [
+      draft.ignored_channel_ids.length > 0 &&
+        t("modules.logs.channelCount", { count: draft.ignored_channel_ids.length }),
+      draft.ignored_role_ids.length > 0 && t("modules.logs.roleCount", { count: draft.ignored_role_ids.length }),
+      draft.ignore_bots && t("modules.logs.bots"),
+    ]
+      .filter(Boolean)
+      .join(", ") || t("modules.logs.nothingIgnored")
+
+  const used = ids.filter((id) => {
+    const c = categoryOf(draft, id)
+    return c.channel_ids.length > 0 || c.disabled_events.length > 0
+  })
+  const unused = ids.filter((id) => !used.includes(id))
+  const problem = (id: string) =>
+    errors.categories.has(id) ||
+    categoryOf(draft, id).channel_ids.some(
+      (c) => errors.channels.has(c) || diagnosed.some((n) => n.level === "error" && n.channelId === c)
+    )
+  const summary = (id: string) => {
+    const { channel_ids } = categoryOf(draft, id)
+    if (channel_ids.length === 0) return t("modules.logs.noChannel")
+    return channel_ids.length === 1 ? channelName(channel_ids[0]) : t("modules.logs.channelCount", { count: channel_ids.length })
   }
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <div
-        className={cn(
-          "rounded-lg border",
-          problem && "border-destructive/50",
-          category.channel_ids.length > 0 && !problem && "border-foreground/20"
-        )}
-      >
-        <CollapsibleTrigger className="flex w-full items-center gap-3 p-3.5 text-left max-sm:flex-wrap">
-          <ChevronRightIcon
-            className={cn(
-              "size-4 shrink-0 text-muted-foreground transition-transform",
-              open && "rotate-90"
-            )}
+    <ModulePage
+      moduleId={MODULE_ID}
+      onReset={handleReset}
+      form={form}
+      notice={notice}
+    >
+      {used.length === 0 && (
+        <Section title={t("modules.logs.quickTitle")} description={t("modules.logs.quickHint")}>
+          <ChannelRow
+            label={t("modules.logs.quickLabel")}
+            value={null}
+            onChange={(id) =>
+              id &&
+              patch({ categories: Object.fromEntries(ids.map((c) => [c, { channel_ids: [id], disabled_events: [] }])) })
+            }
+            channels={destinations}
+            types={[...DESTINATIONS]}
           />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{categoryLabel(categoryId)}</p>
-            {/* Ce que la catégorie couvre, dans les mots du bot. Les salons
-                choisis se lisent juste à droite, et en détail une fois ouvert.
-                Rien à afficher si la description manque — pas de texte de
-                remplissage. */}
-            {description && (
-              <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
-            )}
-          </div>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:basis-full max-sm:pl-7">
-            {category.channel_ids.length > 0
-              ? t("modules.logs.channelCount", { count: category.channel_ids.length })
-              : t("modules.logs.noChannel")}
-            {" · "}
-            {t("modules.logs.eventCount", { active: activeCount, total: events.length })}
-          </span>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent>
-          <div className="flex flex-col gap-4 border-t p-3.5">
-            <PickerField
-              label={t("modules.logs.categoryChannels")}
-              hint={t("modules.logs.categoryChannelsHint")}
-              max={limit}
-              count={category.channel_ids.length}
-              error={errorMessages.join(" ") || undefined}
-            >
-              <ChannelMultiPicker
-                value={category.channel_ids}
-                onChange={(channel_ids) => onChange({ channel_ids })}
-                channels={channels}
-                types={["text", "announcement", "thread"]}
-                max={limit}
-                placeholder={t("modules.logs.addChannel")}
-                aria-invalid={errorMessages.length > 0 || undefined}
-              />
-            </PickerField>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <label className="text-sm font-medium">{t("modules.logs.eventsLabel")}</label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => onChange({ disabled_events: [] })}
-                  >
-                    {t("modules.logs.checkAll")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => onChange({ disabled_events: [...events] })}
-                  >
-                    {t("modules.logs.uncheckAll")}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-                {events.map((event) => (
-                  <EventRow
-                    key={event}
-                    categoryId={categoryId}
-                    event={event}
-                    catalog={catalog}
-                    checked={!disabled.has(event)}
-                    unimplemented={unimplemented.has(event)}
-                    onToggle={() => toggleEvent(event)}
-                  />
-                ))}
-              </div>
-
-              <p className="text-xs text-muted-foreground">{t("modules.logs.eventsHint")}</p>
-            </div>
-          </div>
-        </CollapsibleContent>
-      </div>
-    </Collapsible>
-  )
-}
-
-/**
- * Un événement non implémenté est **grisé, jamais masqué** : il est
- * configurable et s'allumera tout seul le jour où une source l'émettra.
- * `moderation.case_update` est un cas mixte (il marche pour `restrict` et
- * `revoke_access`) — d'où « partiel » plutôt que « bientôt ».
- */
-function EventRow({
-  categoryId,
-  event,
-  catalog,
-  checked,
-  unimplemented,
-  onToggle,
-}: {
-  categoryId: string
-  event: string
-  catalog: LogsCatalog
-  checked: boolean
-  unimplemented: boolean
-  onToggle: () => void
-}) {
-  const { t } = useTranslation()
-  const label = eventLabel(catalog, categoryId, event)
-  const isPartial = categoryId === "moderation" && event === "case_update"
-  const inputId = `logs-${categoryId}-${event}`
-
-  const name = (
-    <label
-      htmlFor={inputId}
-      className={cn("cursor-pointer text-sm truncate", unimplemented && "text-muted-foreground")}
-    >
-      {label}
-    </label>
-  )
-
-  return (
-    <div className="flex items-center gap-2">
-      <Checkbox id={inputId} checked={checked} onCheckedChange={onToggle} />
-      {name}
-      {unimplemented && (
-        <Badge variant="secondary" className="shrink-0">
-          {isPartial ? t("modules.logs.partial") : t("modules.logs.soon")}
-        </Badge>
+        </Section>
       )}
-    </div>
-  )
-}
-
-// ─── Champs partagés ──────────────────────────────────────────────────────────
-
-interface PickerFieldProps {
-  label: string
-  hint: string
-  max: number
-  count: number
-  error?: string
-  children: React.ReactNode
-}
-
-/** Champ de sélection bornée : libellé + compteur, picker, aide ou erreur. */
-function PickerField({ label, hint, max, count, error, children }: PickerFieldProps) {
-  return (
-    <Field data-invalid={error ? true : undefined}>
-      <FieldLabel>
-        {label}
-        <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
-          {count} / {max}
-        </span>
-      </FieldLabel>
-      {children}
-      {error ? <FieldError>{error}</FieldError> : <FieldDescription>{hint}</FieldDescription>}
-    </Field>
-  )
-}
-
-function ToggleRow({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string
-  hint: string
-  checked: boolean
-  onChange: (value: boolean) => void
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{hint}</p>
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} className="mt-0.5 shrink-0" />
-    </div>
-  )
-}
-
-// ─── Encarts ──────────────────────────────────────────────────────────────────
-
-type NoticeLevel = "info" | "warning" | "error"
-
-const NOTICE_ICONS = { info: InfoIcon, warning: TriangleAlertIcon, error: AlertCircleIcon } as const
-
-function Notice({
-  level,
-  title,
-  children,
-  onDismiss,
-}: {
-  level: NoticeLevel
-  title: string
-  children?: React.ReactNode
-  onDismiss?: () => void
-}) {
-  const Icon = NOTICE_ICONS[level]
-  return (
-    <Alert variant={level === "error" ? "destructive" : "default"}>
-      <Icon />
-      <AlertTitle>{title}</AlertTitle>
-      {children && <AlertDescription>{children}</AlertDescription>}
-      {onDismiss && (
-        <AlertAction>
-          <Button type="button" variant="ghost" size="icon-xs" onClick={onDismiss}>
-            <XIcon />
-          </Button>
-        </AlertAction>
-      )}
-    </Alert>
-  )
-}
-
-/**
- * Problème remonté par `/diagnostics`. Un `manage_webhooks` manquant reste un
- * avertissement : la config est parfaitement valide, les logs partiront — plus
- * lentement pendant les pics.
- */
-function DiagnosticNotice({
-  notice,
-  channel,
-}: {
-  notice: LogsDiagnosticNotice
-  channel: Channel | undefined
-}) {
-  const { t } = useTranslation()
-  const name = channel ? `#${channel.name}` : notice.channelId
-  return (
-    <Notice
-      level={notice.level}
-      title={t(`${notice.key}Title`, { channel: name })}
-    >
-      <p>{t(notice.key, { ...notice.params, channel: name })}</p>
-      {notice.categories.length > 0 && (
-        <p className="mt-1">
-          {t("modules.logs.diagnostics.affectedCategories", {
-            categories: notice.categories.map((id) => categoryLabel(id)).join(", "),
-          })}
-        </p>
-      )}
-    </Notice>
+      <Section title={t(`modules.logs.${used.length === 0 ? "oneByOne" : "categoriesTitle"}`)}>
+        {used.map((id) => {
+          const total = catalog.categories[id].events.length
+          const off = categoryOf(draft, id).disabled_events.length
+          return (
+            <LinkRow
+              key={id}
+              label={categoryLabel(id)}
+              description={off > 0 ? t("modules.logs.eventCount", { active: total - off, total }) : undefined}
+              value={summary(id)}
+              error={problem(id) ? t("modules.logs.toFix") : undefined}
+              onClick={() => go({ category: id })}
+            />
+          )
+        })}
+        {unused.length > 0 && (
+          <SelectRow
+            label={t("modules.logs.addCategory")}
+            value=""
+            onChange={(id) => go({ category: id })}
+            options={unused.map((id) => ({ value: id, label: categoryLabel(id) }))}
+            placeholder={t("modules.logs.choose")}
+          />
+        )}
+      </Section>
+      <Section title={t("modules.logs.settingsTab")}>
+        <LinkRow
+          label={t("modules.logs.filtersTitle")}
+          value={ignoredSummary}
+          error={
+            errors.byPath.has("ignored_channel_ids") || errors.byPath.has("ignored_role_ids")
+              ? t("modules.logs.toFix")
+              : undefined
+          }
+          onClick={() => go({ view: "ignored" })}
+        />
+        <LinkRow label={t("modules.logs.outputTitle")} onClick={() => go({ view: "output" })} />
+      </Section>
+    </ModulePage>
   )
 }

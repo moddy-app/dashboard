@@ -7,6 +7,7 @@ import {
   ConfirmDialog,
   EmptyState,
   ItemRow,
+  LinkRow,
   ModulePage,
   Notice,
   Section,
@@ -213,9 +214,26 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
       )
     }
 
+    if (!config.loading && !config.loadError && (view === "archives" || view === "closing")) {
+      return (
+        <SettingsPage key={view} title={t(`modules.tickets.settings.${view}`)} back={root} {...page}>
+          {view === "archives" ? (
+            <ArchiveSettings config={config} channels={channels} />
+          ) : (
+            <ClosingSettings config={config} />
+          )}
+        </SettingsPage>
+      )
+    }
+
     const canAdd = canAddPanel(draft.panels, limits)
     const add = () => go({ panel: config.addPanel() })
-    const tab = view === "archives" || view === "closing" ? view : "panels"
+    const { transcripts_enabled, transcript_retention_days: days } = draft.settings
+    const archiveSummary = !transcripts_enabled
+      ? t("modules.tickets.settings.archivesOff")
+      : days === 0
+        ? t("modules.tickets.settings.retentionUnlimited")
+        : t("modules.tickets.settings.retentionDays", { count: days })
     const hasSettingsError = Object.keys(errors).some((k) => k.startsWith("settings."))
 
     return (
@@ -225,32 +243,9 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         error={config.loadError}
         onRetry={config.retry}
         link={{ label: t("modules.tickets.seeTickets"), to: `/servers/${guildId}/tickets`, icon: TicketIcon }}
-        // Sans panneau, rien d'autre à régler : l'écran ne propose que d'en créer un.
-        tabs={
-          draft.panels.length > 0
-            ? {
-                value: tab,
-                onChange: (v) => go(v === "panels" ? {} : { view: v }, true),
-                items: [
-                  { value: "panels", label: t("modules.tickets.tabs.settings") },
-                  {
-                    value: "archives",
-                    label: t("modules.tickets.settings.archives"),
-                    alert: hasSettingsError ? t("modules.tickets.toFix") : undefined,
-                  },
-                  { value: "closing", label: t("modules.tickets.settings.closing") },
-                ],
-              }
-            : undefined
-        }
         onReset={config.disable}
         {...page}
       >
-        {tab === "archives" ? (
-          <ArchiveSettings config={config} channels={channels} />
-        ) : tab === "closing" ? (
-          <ClosingSettings config={config} />
-        ) : (
         <Section
           title={
             limits && draft.panels.length > 0
@@ -291,6 +286,21 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
               )
             })
           )}
+        </Section>
+        {/* Sans panneau, rien d'autre à régler : la page ne propose que d'en créer un. */}
+        {draft.panels.length > 0 && (
+          <Section title={t("modules.tickets.closingTitle")}>
+            <LinkRow
+              label={t("modules.tickets.settings.archives")}
+              value={archiveSummary}
+              error={hasSettingsError ? t("modules.tickets.toFix") : undefined}
+              onClick={() => go({ view: "archives" })}
+            />
+            <LinkRow
+              label={t("modules.tickets.settings.closing")}
+              value={t(`modules.tickets.settings.rating${draft.settings.rating_enabled ? "On" : "Off"}`)}
+              onClick={() => go({ view: "closing" })}
+            />
           </Section>
         )}
       </ModulePage>

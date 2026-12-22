@@ -749,13 +749,10 @@
     },
     "logs": {
       "name": "Server logs",
-      "description": "Sends Discord events to your log channels, category by category.",
+      "description": "What happens on your server, in the channels you choose.",
       "savedButInactive": "Saved, but no category has a channel. Nothing will be logged.",
       "errorsTitle": "Settings refused",
-      "categoriesTitle": "Categories",
-      "categoriesDescription": "{{categories}} categories, {{events}} events. Uncheck the ones you do not want to log.",
-      "duplicateChannelHint": "A ban belongs to both the server and moderation categories. If they point to the same channel, only one message is sent.",
-      "requiredPermissions": "Moddy needs {{permissions}} in every log channel.",
+      "categoriesTitle": "Logged events",
       "permissions": {
         "view_channel": "View channel",
         "send_messages": "Send messages",
@@ -763,32 +760,21 @@
         "embed_links": "Embed links",
         "manage_webhooks": "Manage webhooks"
       },
-      "eventCount": "{{active}}/{{total}} events",
-      "categoryChannels": "Log channels",
-      "categoryChannelsHint": "Threads are accepted while they are active. An archived thread can no longer be used.",
-      "addChannel": "Add a channel",
+      "eventCount": "{{active}} of {{total}} events",
       "checkAll": "Check all",
       "uncheckAll": "Uncheck all",
-      "eventsHint": "New events added to this category are enabled by default.",
+      "eventsHint": "Events Moddy adds later will be checked automatically.",
       "soon": "soon",
       "partial": "partial",
-      "filtersTitle": "Filters",
-      "filtersDescription": "What never gets logged, whatever the category.",
-      "ignoredChannels": "Ignored channels",
-      "ignoredChannelsHint": "Every channel type is accepted.",
-      "ignoredRoles": "Ignored roles",
-      "ignoredRolesHint": "Members carrying one of these roles produce no log.",
-      "addRole": "Add a role",
-      "ignoreBots": "Ignore bots",
-      "ignoreBotsHint": "Skip everything done by a bot account.",
-      "outputTitle": "Log rendering",
-      "outputDescription": "How the messages themselves are sent.",
-      "attachTranscripts": "Attach transcripts",
-      "attachTranscriptsHint": "Attach the .txt files (transcripts, overflowing content). Turn it off to strip them before sending.",
+      "filtersTitle": "Never log",
+      "ignoredChannels": "Channels",
+      "ignoredRoles": "Members with these roles",
+      "ignoreBots": "Bot actions",
+      "outputTitle": "Sending",
+      "attachTranscripts": "Attach long texts",
+      "attachTranscriptsHint": "As a .txt file, such as the messages from a bulk deletion",
       "mergeDuplicates": "Merge duplicates",
-      "mergeDuplicatesHint": "Groups the logs of a single action into one message, with a slight delay.",
-      "unlinkAll": "Unlink every channel",
-      "unlinkAllHint": "Removing the channels pauses the module and keeps your settings. Resetting erases everything.",
+      "mergeDuplicatesHint": "A single message when an action belongs to several categories, such as a ban",
       "orphanWebhookTitle": "Webhook kept",
       "orphanWebhookDescription": "The “Moddy Logs” webhook stays in {{channels}}. It is never reused, but you can delete it in Channel Settings → Integrations.",
       "validation": {
@@ -799,15 +785,11 @@
         "tooManyIgnoredRoles": "Ignored roles: {{max}} max."
       },
       "diagnostics": {
-        "deletedTitle": "Channel deleted",
         "deleted": "{{channel}} no longer exists. Pick another channel: its logs are not being sent anywhere.",
-        "unsupportedTypeTitle": "Unsupported channel",
         "unsupportedType": "{{channel}} is not a text channel, an announcement channel or a thread. Nothing can be logged there.",
-        "missingPermissionsTitle": "Moddy cannot write here",
         "missingPermissions": "Missing in {{channel}}: {{permissions}}. Nothing will be logged until it is granted.",
-        "manageWebhooksTitle": "Missing “Manage webhooks”",
         "manageWebhooks": "Moddy does not have the Manage Webhooks permission in {{channel}}. Logs will still be sent, but more slowly during activity spikes (raid, message purge).",
-        "affectedCategories": "Categories routed here: {{categories}}."
+        "title": "Some logs are not being sent as expected"
       },
       "categories": {
         "server": {
@@ -1288,7 +1270,23 @@
       },
       "channelCount_one": "{{count}} channel",
       "channelCount_other": "{{count}} channels",
-      "noChannel": "No channel"
+      "noChannel": "No channel",
+      "sendTo": "Send to",
+      "settingsTab": "Settings",
+      "toFix": "Needs fixing",
+      "oneByOne": "Or one category at a time",
+      "quickTitle": "Getting started",
+      "quickHint": "You can then split categories or uncheck events.",
+      "quickLabel": "Send everything to one channel",
+      "addCategory": "Add a category",
+      "choose": "Choose",
+      "noRole": "No role",
+      "language": "Language",
+      "languageHint": "The server language",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles",
+      "bots": "Bots",
+      "nothingIgnored": "Nothing"
     },
     "tickets": {
       "name": "Tickets",
@@ -1612,7 +1610,10 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Tickets are not set up",
-        "notConfiguredDescription": "Create a panel so members can open them."
+        "notConfiguredDescription": "Create a panel so members can open them.",
+        "state": "State",
+        "openOnly": "Open tickets",
+        "closedOnly": "Closed tickets"
       },
       "channel": {
         "default_open_message": "### {icon} Ticket #{number}\nThanks for opening a ticket. Describe your request as precisely as you can — the team will answer you here.\n-# Opened by · {user} · `{category}`",
@@ -1650,7 +1651,9 @@
         "retentionCustomLabel": "Number of days",
         "days": "days",
         "retentionWarning_one": "Conversations closed more than {{count}} day ago will be permanently deleted.",
-        "retentionWarning_other": "Conversations closed more than {{count}} days ago will be permanently deleted."
+        "retentionWarning_other": "Conversations closed more than {{count}} days ago will be permanently deleted.",
+        "ratingOff": "No rating requested",
+        "archivesOff": "Off"
       },
       "transcripts": {
         "disabledTitle": "Archiving is off",
@@ -1821,7 +1824,9 @@
         "lowSample": "Too few ratings"
       },
       "panelQuota_one": "{{count}} of {{max}} panels",
-      "panelQuota_other": "{{count}} of {{max}} panels"
+      "panelQuota_other": "{{count}} of {{max}} panels",
+      "closingTitle": "Settings",
+      "configCrumb": "Tickets setup"
     },
     "member_applications": {
       "name": "Applications",
@@ -1887,7 +1892,8 @@
       "emptyDescription": "Add a listing site and the channel where you bump.",
       "saved": "Bump reminders saved.",
       "overQuotaTitle": "Too many reminders for your plan",
-      "overQuota": "{{directories}}: {{max}} reminder(s) per listing site on this server. Remove the extra ones to save again.",
+      "overQuota_one": "{{directories}}: {{count}} reminder per listing site on this server. Remove the extra ones to save again.",
+      "overQuota_other": "{{directories}}: {{count}} reminders per listing site on this server. Remove the extra ones to save again.",
       "overQuotaBadge": "Over quota",
       "pingModes": {
         "auto": {
@@ -1938,7 +1944,8 @@
         "everyoneRole": "@everyone can't be mentioned here.",
         "intervalRange": "Between {{min}} and {{max}}.",
         "duplicateTarget": "This listing site already has a reminder in this channel.",
-        "quota": "{{max}} reminder(s) at most for this listing site."
+        "quota_one": "At most {{count}} reminder for this listing site.",
+        "quota_other": "At most {{count}} reminders for this listing site."
       },
       "submit": "Add",
       "toFix": "Needs fixing",
@@ -3286,5 +3293,14 @@
   },
   "apiDown": {
     "title": "Moddy is unavailable"
+  },
+  "workspace": {
+    "new": "New tab",
+    "close": "Close {{name}}",
+    "list": "Open tabs",
+    "unsaved": "Not saved",
+    "confirmTitle": "Close without saving?",
+    "confirmDescription": "Your changes to \"{{name}}\" will be lost.",
+    "confirmAction": "Close tab"
   }
 }

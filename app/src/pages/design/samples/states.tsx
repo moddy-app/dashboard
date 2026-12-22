@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { Action, EmptyState, Notice, Section, SettingsPage, SwitchRow } from "@/components/kit"
+import { Action, EmptyState, FilterSelect, Notice, Section, SettingsPage, SwitchRow } from "@/components/kit"
 import { AddIcon, WelcomeIcon } from "@/components/kit/icons"
 
 /** États : ils sont portés par la page, un module n'a rien à dessiner. */
@@ -10,17 +10,20 @@ export function StatesSample() {
     <SettingsPage
       title="États"
       description="Vide, alerte, verrouillé, chargement et erreur."
-      tabs={{
-        value: state,
-        onChange: setState,
-        items: [
-          { value: "empty", label: "Vide" },
-          { value: "notice", label: "Alerte" },
-          { value: "locked", label: "Verrouillé" },
-          { value: "loading", label: "Chargement" },
-          { value: "error", label: "Erreur" },
-        ],
-      }}
+      actions={
+        <FilterSelect
+          label="État"
+          value={state}
+          onChange={setState}
+          options={[
+            { value: "empty", label: "Vide" },
+            { value: "notice", label: "Alerte" },
+            { value: "locked", label: "Verrouillé" },
+            { value: "loading", label: "Chargement" },
+            { value: "error", label: "Erreur" },
+          ]}
+        />
+      }
       loading={state === "loading"}
       error={state === "error" ? "Discord ne répond pas. Réessayez dans un instant." : null}
       onRetry={() => setState("empty")}

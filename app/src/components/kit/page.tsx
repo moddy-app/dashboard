@@ -13,12 +13,11 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UnsavedBar } from "@/components/unsaved-bar"
 import { Notice } from "@/components/kit/elements"
 import { BackIcon, ErrorIcon, SearchIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
-import type { KitForm, KitIcon, KitPrimaryAction, KitTabs } from "@/components/kit/types"
+import type { KitForm, KitIcon, KitPrimaryAction } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
 
 /* ------------------------------------------------------------------ cadre */
@@ -91,22 +90,6 @@ function Heading({ title, description, status, actions, primary, back }: Heading
       </div>
       {description && <p className="max-w-prose text-pretty text-muted-foreground">{description}</p>}
     </header>
-  )
-}
-
-function PageTabs({ value, onChange, items }: KitTabs) {
-  return (
-    <Tabs value={value} onValueChange={onChange}>
-      <TabsList>
-        {items.map((item) => (
-          <TabsTrigger key={item.value} value={item.value}>
-            {item.label}
-            {item.count !== undefined && <span className="text-muted-foreground">{item.count}</span>}
-            {item.alert && <span role="img" aria-label={item.alert} className="size-1.5 rounded-full bg-destructive" />}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
   )
 }
 
@@ -198,7 +181,6 @@ interface BasePageProps extends HeadingProps {
   loading?: boolean
   error?: string | null
   onRetry?: () => void
-  tabs?: KitTabs
   children?: ReactNode
 }
 
@@ -211,13 +193,12 @@ export interface SettingsPageProps extends BasePageProps {
 }
 
 /** Réglages, collection ou édition d'un élément : une colonne de `<Section>`. */
-export function SettingsPage({ loading, error, onRetry, tabs, form, locked, notice, children, ...heading }: SettingsPageProps) {
+export function SettingsPage({ loading, error, onRetry, form, locked, notice, children, ...heading }: SettingsPageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[688px] flex-col", space.page, space.header)}>
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
-          {tabs && <PageTabs {...tabs} />}
         </div>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />
@@ -247,12 +228,11 @@ interface ListPageProps extends BasePageProps {
 }
 
 /** Données réelles (tickets, archives, membres…) : pleine largeur, sans carte. */
-export function ListPage({ loading, error, onRetry, tabs, search, filters, children, ...heading }: ListPageProps) {
+export function ListPage({ loading, error, onRetry, search, filters, children, ...heading }: ListPageProps) {
   return (
     <PageRoot>
       <div className={cn("flex flex-col gap-6", space.pageWide)}>
         <Heading {...heading} />
-        {tabs && <PageTabs {...tabs} />}
         {(search || filters) && (
           <div className={cn("flex flex-wrap items-center", space.group)}>
             {search && <SearchField {...search} />}
@@ -272,13 +252,12 @@ export function ListPage({ loading, error, onRetry, tabs, search, filters, child
 }
 
 /** Choix parmi des éléments (modules, serveurs…) : une grille de `<CatalogCard>`. */
-export function CatalogPage({ loading, error, onRetry, tabs, children, ...heading }: BasePageProps) {
+export function CatalogPage({ loading, error, onRetry, children, ...heading }: BasePageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[1008px] flex-col", space.page, space.header)}>
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
-          {tabs && <PageTabs {...tabs} />}
         </div>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />

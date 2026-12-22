@@ -277,21 +277,20 @@ export function SocialNotificationsPage() {
       loading={loading}
       error={guildError ?? loadError}
       onRetry={guildError ? refreshGuildData : loadSubscriptions}
-      primary={
-        ready && list.length > 0
-          ? {
-              label: t("modules.social_notifications.add"),
-              icon: AddIcon,
-              onClick: () => open(NEW),
-              disabled: !canAddAny,
-            }
-          : undefined
-      }
       notice={!isPremium && !canAddAny && list.length > 0 && quotaNotice}
     >
       <Section
         title={t("modules.social_notifications.subscriptionsTitle")}
-        description={t("modules.social_notifications.subscriptionsDescription", { limit })}
+        description={t("modules.social_notifications.subscriptionsDescription", { limit })}        action={
+          list.length > 0 && (
+            <Action
+              label={t("modules.social_notifications.add")}
+              icon={AddIcon}
+              onClick={() => open(NEW)}
+              disabled={!canAddAny}
+            />
+          )
+        }
       >
         {list.length === 0 ? (
           <EmptyState

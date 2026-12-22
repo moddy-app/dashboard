@@ -2,9 +2,9 @@ import { Spinner } from '@/components/ui/spinner'
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
-import { useBlocker, type Location } from "react-router-dom"
 import { SaveIcon, UndoIcon, TriangleAlertIcon } from '@/components/icons'
 import { Button } from "@/components/ui/button"
+import { useDraftGuard } from "@/contexts/WorkspaceContext"
 import { logger } from "@/lib/logger"
 
 interface UnsavedBarProps {
@@ -12,17 +12,6 @@ interface UnsavedBarProps {
   isSaving?: boolean
   onSave: () => Promise<void> | void
   onDiscard: () => void
-}
-
-/** Paramètres d'URL qui désignent l'élément édité : en changer abandonne le brouillon. */
-const DRAFT_PARAMS = ["item", "message"]
-
-/** Une sous-page ou un onglet du même brouillon : rien n'est perdu, on laisse passer. */
-function keepsDraft(from: Location, to: Location): boolean {
-  if (from.pathname !== to.pathname) return false
-  const a = new URLSearchParams(from.search)
-  const b = new URLSearchParams(to.search)
-  return DRAFT_PARAMS.every((key) => a.get(key) === b.get(key))
 }
 
 function shakePageRoot() {
@@ -42,12 +31,12 @@ function highlightBar(el: HTMLElement) {
 
 export function UnsavedBar({ isDirty, isSaving = false, onSave, onDiscard }: UnsavedBarProps) {
   const { t } = useTranslation()
+  const handledAlert = useRef(0)
   const barRef = useRef<HTMLDivElement>(null)
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => isDirty && !isSaving && !keepsDraft(currentLocation, nextLocation)
-  )
+  // Les onglets du dashboard retiennent la navigation qui perdrait ce brouillon.
+  const { visible, alert } = useDraftGuard(isDirty && !isSaving)
 
   // Browser-level guard for tab close / page refresh
   useEffect(() => {
@@ -63,7 +52,8 @@ export function UnsavedBar({ isDirty, isSaving = false, onSave, onDiscard }: Uns
 
   // Shake la page + highlight la barre à chaque navigation bloquée
   useEffect(() => {
-    if (blocker.state !== "blocked") return
+    if (alert === handledAlert.current || !visible) return
+    handledAlert.current = alert
     logger.warn("unsaved-bar", "Navigation blocked — shaking page")
 
     shakePageRoot()
@@ -75,7 +65,7 @@ export function UnsavedBar({ isDirty, isSaving = false, onSave, onDiscard }: Uns
         barRef.current?.classList.remove("bar-highlight")
       }, 1400)
     }
-  }, [blocker.state, blocker.location])
+  }, [alert, visible])
 
   useEffect(() => {
     return () => {
@@ -85,21 +75,15 @@ export function UnsavedBar({ isDirty, isSaving = false, onSave, onDiscard }: Uns
 
   const handleSave = async () => {
     logger.event("unsaved-bar", "Save clicked")
-    if (blocker.state === "blocked") blocker.reset()
     await onSave()
   }
 
   const handleDiscard = () => {
     logger.event("unsaved-bar", "Discard clicked")
-    // Reset blocker FIRST to cancel the pending navigation, then discard changes.
-    // If we discard first, isDirty becomes false and React Router may auto-proceed.
-    if (blocker.state === "blocked") blocker.reset()
     onDiscard()
   }
 
-  const isVisible = isDirty || blocker.state === "blocked"
-
-  if (!isVisible) return null
+  if (!isDirty || !visible) return null
 
   const bar = (
     <div

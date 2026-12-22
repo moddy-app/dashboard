@@ -98,10 +98,13 @@ export function WelcomeChannelPage() {
 
   const loading = isLoadingGuild || !isGuildReady
   const canAdd = canAddWelcomeMessage(messages)
+  // La limite se juge sur la liste enregistrée : pendant l'ajout du dernier
+  // message, la page doit rester ouverte pour garder la saisie si l'écriture échoue.
+  const stored = readWelcomeConfig(config)
   const openId = searchParams.get("message")
   const source = messages.find((m) => m.id === openId) ?? null
 
-  if (!loading && !guildError && (source || (openId === NEW && canAdd))) {
+  if (!loading && !guildError && (source || (openId === NEW && canAddWelcomeMessage(stored)))) {
     return (
       <MessageEditorPage key={openId} source={source} messages={messages} onPersist={persist} onClose={() => open(null)} />
     )
@@ -271,14 +274,14 @@ function MessageEditorPage({ source, messages, onPersist, onClose }: MessageEdit
       form={
         source
           ? {
-        dirty,
-        saving,
-        onSave: handleSave,
-        onDiscard: () => {
-          setDraft(saved)
-          setErrors({})
-        },
-      }
+              dirty,
+              saving,
+              onSave: handleSave,
+              onDiscard: () => {
+                setDraft(saved)
+                setErrors({})
+              },
+            }
           : undefined
       }
     >
@@ -290,12 +293,6 @@ function MessageEditorPage({ source, messages, onPersist, onClose }: MessageEdit
           value={draft.channel_id}
           onChange={(channel_id) => patch({ channel_id })}
           placeholder={t("modules.selectChannel")}
-        />
-        <ColorRow
-          label={t("modules.welcome_channel.accentColor")}
-          value={draft.accent_color}
-          onChange={(accent_color) => patch({ accent_color })}
-          defaultColor={DEFAULT_ACCENT_HEX}
         />
       </Section>
       <Section title={t("modules.welcome_channel.content")}>
@@ -309,6 +306,12 @@ function MessageEditorPage({ source, messages, onPersist, onClose }: MessageEdit
           maxLength={MESSAGE_MAX}
           variables={[...WELCOME_PLACEHOLDERS]}
           guildId={selectedGuildId ?? undefined}
+        />
+        <ColorRow
+          label={t("modules.welcome_channel.accentColor")}
+          value={draft.accent_color}
+          onChange={(accent_color) => patch({ accent_color })}
+          defaultColor={DEFAULT_ACCENT_HEX}
         />
       </Section>
       <Section title={t("modules.welcome_channel.preview")}>

@@ -1,13 +1,11 @@
 import { useTranslation } from "react-i18next"
 import { ScaleIcon } from '@/components/icons'
-import { usePageTitle } from "@/hooks/usePageTitle"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { CasesBrowser } from "@/components/cases/cases-browser"
 
 export function MyCasesPage() {
   const { t } = useTranslation()
   const { user } = useGuildContext()
-  usePageTitle(t("cases.my.title"))
 
   const header = (
     <div className="flex items-center gap-4">

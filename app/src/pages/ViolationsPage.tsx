@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { RefreshCwIcon } from '@/components/icons'
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { usePageTitle } from "@/hooks/usePageTitle"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { cn } from "@/lib/utils"
@@ -24,7 +23,6 @@ export function ViolationsPage() {
   const { selectedGuildId } = useGuildContext()
   const [searchParams, setSearchParams] = useSearchParams()
   const [refreshing, setRefreshing] = useState(false)
-  usePageTitle(t("violations.title"))
 
   // L'infraction ouverte vit dans l'URL (?group=<uuid>) : partageable et
   // reprise telle quelle par le fil d'Ariane — même mécanique que ?case=REF.

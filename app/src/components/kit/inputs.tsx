@@ -202,6 +202,34 @@ export function CheckRow({ label, description, disabled, value, onChange, tag }:
 
 /* -------------------------------------------------------- liste de textes */
 
+interface ChecksRowProps {
+  /** Nom accessible du groupe ; le titre visible est celui de la section. */
+  label: string
+  options: { value: string; label: string; tag?: string }[]
+  value: string[]
+  onChange: (value: string[]) => void
+}
+
+/** Beaucoup de cases d'un même sujet : sur deux colonnes, pour rester courtes. */
+export function ChecksRow({ label, options, value, onChange }: ChecksRowProps) {
+  const id = useId()
+  return (
+    <div role="group" aria-label={label} className="grid gap-x-6 py-2 @[560px]/kit:grid-cols-2">
+      {options.map((o) => (
+        <label key={o.value} htmlFor={`${id}-${o.value}`} className="flex min-h-9 min-w-0 items-center gap-3 py-1.5">
+          <Checkbox
+            id={`${id}-${o.value}`}
+            checked={value.includes(o.value)}
+            onCheckedChange={(on) => onChange(on === true ? [...value, o.value] : value.filter((v) => v !== o.value))}
+          />
+          <span className="min-w-0">{o.label}</span>
+          {o.tag && <span className="shrink-0 text-xs text-muted-foreground">{o.tag}</span>}
+        </label>
+      ))}
+    </div>
+  )
+}
+
 interface TextListRowProps extends RowProps {
   value: string[]
   onChange: (value: string[]) => void
@@ -233,7 +261,7 @@ export function TextListRow({
   invalid,
 }: TextListRowProps) {
   return (
-    <Field data-disabled={disabled || undefined} data-invalid={error ? true : undefined} className="gap-2 py-4">
+    <Field data-disabled={disabled || undefined} className="gap-2 py-4">
       <div className={cn("flex flex-col", space.hint)}>
         <FieldTitle className="font-normal text-foreground">{label}</FieldTitle>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}

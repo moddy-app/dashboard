@@ -162,9 +162,11 @@ function SlowmodeView({ guildId }: { guildId: string }) {
       moduleId={MODULE_ID}
       loading={!configs}
       onReset={reset}
-      primary={used.length > 0 ? { label: addLabel, icon: AddIcon, onClick: add, disabled: full } : undefined}
     >
-      <Section title={t(`${K}.listTitle`)}>
+      <Section
+        title={t(`${K}.listTitle`)}
+        action={used.length > 0 && <Action label={addLabel} icon={AddIcon} onClick={add} disabled={full} />}
+      >
         {used.length === 0 ? (
           <EmptyState
             icon={GaugeIcon}

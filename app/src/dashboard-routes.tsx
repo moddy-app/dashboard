@@ -1,0 +1,57 @@
+import { Navigate, type RouteObject } from "react-router-dom"
+
+import { GuildSelectionView } from "@/pages/GuildSelectionView"
+import { MyCasesPage } from "@/pages/MyCasesPage"
+import { ViolationsPage } from "@/pages/ViolationsPage"
+import { GuildOverviewPage } from "@/pages/GuildOverviewPage"
+import { GuildCasesPage } from "@/pages/GuildCasesPage"
+import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
+import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
+import { BrocoliPage } from "@/pages/BrocoliPage"
+import { StarboardPage } from "@/pages/modules/StarboardPage"
+import { WelcomeChannelPage } from "@/pages/modules/WelcomeChannelPage"
+import { WelcomeDmPage } from "@/pages/modules/WelcomeDmPage"
+import { AutoRolePage } from "@/pages/modules/AutoRolePage"
+import { AdaptiveSlowmodePage } from "@/pages/modules/AdaptiveSlowmodePage"
+import { SocialNotificationsPage } from "@/pages/modules/SocialNotificationsPage"
+import { AutomodAiPage } from "@/pages/modules/AutomodAiPage"
+import { BotCustomizationPage } from "@/pages/modules/BotCustomizationPage"
+import { AltGuardPage } from "@/pages/modules/AltGuardPage"
+import { LogsPage } from "@/pages/modules/LogsPage"
+import { TicketsPage } from "@/pages/modules/TicketsPage"
+import { MemberApplicationsPage } from "@/pages/modules/MemberApplicationsPage"
+import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
+import { StaffPage } from "@/pages/StaffPage"
+import { PremiumPage } from "@/pages/PremiumPage"
+import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
+
+/** Pages affichées dans le cadre du dashboard (barre latérale, fil d'Ariane, onglets). */
+export const dashboardRoutes: RouteObject[] = [
+  { index: true, element: <GuildSelectionView /> },
+  { path: "cases", element: <MyCasesPage /> },
+  { path: "violations", element: <ViolationsPage /> },
+  { path: "servers/:guildId", element: <GuildOverviewPage /> },
+  { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
+  { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
+  { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
+  { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
+  { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
+  { path: "servers/:guildId/modules/welcome_channel", element: <WelcomeChannelPage /> },
+  { path: "servers/:guildId/modules/welcome_dm", element: <WelcomeDmPage /> },
+  { path: "servers/:guildId/modules/auto_role", element: <AutoRolePage /> },
+  // Ancien module `logging`, retiré : les liens existants basculent sur `logs`.
+  { path: "servers/:guildId/modules/logging", element: <Navigate to="../logs" relative="path" replace /> },
+  { path: "servers/:guildId/modules/adaptive_slowmode", element: <AdaptiveSlowmodePage /> },
+  { path: "servers/:guildId/modules/social_notifications", element: <SocialNotificationsPage /> },
+  { path: "servers/:guildId/modules/automod_ai", element: <AutomodAiPage /> },
+  { path: "servers/:guildId/modules/bot_customization", element: <BotCustomizationPage /> },
+  { path: "servers/:guildId/modules/altguard", element: <AltGuardPage /> },
+  { path: "servers/:guildId/modules/logs", element: <LogsPage /> },
+  { path: "servers/:guildId/modules/tickets", element: <TicketsPage /> },
+  { path: "servers/:guildId/modules/member_applications", element: <MemberApplicationsPage /> },
+  { path: "servers/:guildId/modules/bump_reminder", element: <BumpReminderPage /> },
+  { path: "staff", element: <StaffPage /> },
+  { path: "premium", element: <PremiumPage /> },
+  { path: "billing", element: <BillingRedirectPage /> },
+  { path: "select-premium-servers", element: <Navigate to="/?openSettings=billing" replace /> },
+]

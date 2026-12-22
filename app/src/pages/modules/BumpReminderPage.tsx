@@ -210,7 +210,7 @@ function BumpReminderView({ guildId }: { guildId: string }) {
     <>
       {overQuota.length > 0 && (
         <Notice tone="danger" title={t(`${K}.overQuotaTitle`)}>
-          {t(`${K}.overQuota`, { directories: overQuota.map(directoryName).join(", "), max: limits.per_directory })}
+          {t(`${K}.overQuota`, { directories: overQuota.map(directoryName).join(", "), count: limits.per_directory })}
         </Notice>
       )}
       {serverError && (
@@ -254,11 +254,15 @@ function BumpReminderView({ guildId }: { guildId: string }) {
       moduleId={MODULE_ID}
       onReset={reset}
       notice={banners}
-      primary={reminders.length > 0 ? { label: t(`${K}.add`), icon: AddIcon, onClick: add, disabled: !canAdd } : undefined}
     >
       <Section
         title={t(`${K}.remindersTitle`)}
         description={premiumHint && !gates.canSubscribe ? `${quota} ${premiumHint}` : quota}
+        action={
+          reminders.length > 0 && (
+            <Action label={t(`${K}.add`)} icon={AddIcon} onClick={add} disabled={!canAdd} />
+          )
+        }
       >
         {reminders.length === 0 ? (
           <EmptyState
@@ -406,7 +410,7 @@ function ReminderEditorPage({
     }
     if (hasDuplicateTarget(candidate, all)) found.channel_id ??= t(`${K}.errors.duplicateTarget`)
     if (candidate.bot && isFull(candidate.bot) && (!source || candidate.bot !== saved.bot)) {
-      found.bot ??= t(`${K}.errors.quota`, { max: limits.per_directory })
+      found.bot ??= t(`${K}.errors.quota`, { count: limits.per_directory })
     }
     setErrors(found)
     if (Object.keys(found).length > 0) {

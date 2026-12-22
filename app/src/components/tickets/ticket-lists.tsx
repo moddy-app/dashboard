@@ -10,11 +10,12 @@ import {
   ListGroup,
   ListPage,
   ListRow,
+  MoreMenu,
   Notice,
   Pager,
   Status,
 } from "@/components/kit"
-import { SettingsIcon, TicketIcon } from "@/components/kit/icons"
+import { SettingsIcon, StarIcon, TicketIcon, UsersIcon } from "@/components/kit/icons"
 import { TicketFilterChips } from "@/components/tickets/ticket-filter-bar"
 import {
   ticketFilterValuesToApi,
@@ -85,29 +86,56 @@ function useList<T>(key: string, load: () => Promise<T>) {
   }
 }
 
-/** En-tête commun aux quatre onglets. */
+/** En-tête commun : la liste des tickets, puis les avis, puis l'équipe. */
 function usePageProps({ guildId, tab, onTab }: TicketListProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  if (tab === "ratings") {
+    return {
+      title: t("modules.tickets.views.ratings"),
+      back: { label: t("modules.tickets.name"), onClick: () => onTab("open") },
+      actions: <Action label={t("modules.tickets.views.team")} icon={UsersIcon} onClick={() => onTab("team")} />,
+    }
+  }
+  if (tab === "team") {
+    return {
+      title: t("modules.tickets.views.team"),
+      back: { label: t("modules.tickets.views.ratings"), onClick: () => onTab("ratings") },
+    }
+  }
   return {
     title: t("modules.tickets.name"),
     actions: (
-      <Action
-        label={t("modules.tickets.configure")}
-        icon={SettingsIcon}
-        iconOnly
-        onClick={() => navigate(`/servers/${guildId}/modules/tickets`)}
-      />
+      <>
+        <Action label={t("modules.tickets.views.ratings")} icon={StarIcon} onClick={() => onTab("ratings")} />
+        <MoreMenu
+          items={[
+            {
+              label: t("modules.tickets.configure"),
+              icon: SettingsIcon,
+              onSelect: () => navigate(`/servers/${guildId}/modules/tickets`),
+            },
+          ]}
+        />
+      </>
     ),
-    tabs: {
-      value: tab,
-      onChange: (v: string) => onTab(v as TicketTab),
-      items: (["open", "closed", "ratings", "team"] as const).map((v) => ({
-        value: v,
-        label: t(`modules.tickets.views.${v}`),
-      })),
-    },
   }
+}
+
+/** Ouverts ou fermés : le premier filtre de la liste. */
+function StateFilter({ tab, onTab }: TicketListProps) {
+  const { t } = useTranslation()
+  return (
+    <FilterSelect
+      label={t("modules.tickets.list.state")}
+      value={tab}
+      onChange={(v) => onTab(v as TicketTab)}
+      options={[
+        { value: "open", label: t("modules.tickets.list.openOnly") },
+        { value: "closed", label: t("modules.tickets.list.closedOnly") },
+      ]}
+    />
+  )
 }
 
 function useFilters({ guildId, panels }: TicketListProps, available: TicketFilterKey[]) {
@@ -174,7 +202,12 @@ export function OpenTickets(props: TicketListProps) {
   const tickets = list.data?.tickets ?? []
 
   return (
-    <ListPage {...page} filters={filters.chips} loading={list.loading} error={list.error} onRetry={list.retry}>
+    <ListPage {...page} filters={
+        <>
+          <StateFilter {...props} />
+          {filters.chips}
+        </>
+      } loading={list.loading} error={list.error} onRetry={list.retry}>
       {stats && (
         <Figures
           items={[
@@ -273,7 +306,12 @@ export function ClosedTickets(props: TicketListProps) {
         onChange: (v) => filters.change({ number: v.replace(/\D/g, "") || undefined }),
         placeholder: t("modules.tickets.filters.number"),
       }}
-      filters={filters.chips}
+      filters={
+        <>
+          <StateFilter {...props} />
+          {filters.chips}
+        </>
+      }
       loading={list.loading}
       error={list.error}
       onRetry={list.retry}
