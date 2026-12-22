@@ -28,10 +28,19 @@
 ## Problèmes rencontrés
 - La racine à 106,25 % décale tous les espacements en rem : corrigé dans le périmètre du kit seulement.
 
+## Suite de la session : tout le dashboard
+- **Modules** : tous convertis au kit. Automod, Tickets, Logs et Bot Customization découpés en sous-pages courtes, sans onglets.
+- **Vue d'ensemble** refaite ; `/servers/:guildId/tickets` sépare les tickets réels de leur configuration.
+- **Onglets du cadre** façon navigateur, avec brouillon conservé par onglet.
+- **Modération** : liste et dossier côte à côte pour les vues serveur, personnelle et staff ; mesures en carte, contestation, preuves, échanges.
+- **Fil d'Ariane** complet dans les sous-pages, cliquable, sans perdre le brouillon.
+- **Fenêtres** (`Modal`) pour les actions courtes : nouveau dossier, mesure, motif, choix d'un modèle d'infraction.
+- **Compétence** `.claude/skills/moddy-design/` : goûts arrêtés, choix refusés, méthode.
+- Supprimés : anciens composants de `cases/` (liste, fil, filtres, fenêtres), `ResponsiveDialog`, `ModuleStatusBadge`, clés de traduction mortes.
+
 ## Vérifications
-Build passé. Parcours joués dans Chromium avec une API simulée : ajout, modification, pause, suppression, erreur de saisie, sortie avec modifications, enregistrement AltGuard avec permission manquante. Jamais testé contre la vraie API.
+Build passé. Lint propre sur les pages converties ; il reste 18 erreurs dans des fichiers non convertis (`ui/*`, contextes, `HomePage`, `DashboardPage`). Parcours joués dans Chromium avec une API simulée : modules, tickets, logs, automod, onglets, modération (commentaire, mesure, levée, fermeture, création, filtres, sélection, erreurs), en clair, sombre et mobile. Jamais testé contre la vraie API.
 
 ## Prochaines étapes
-- Faire valider les deux pages et les icônes Phosphor, puis convertir les autres modules.
-- Cases : reprendre la vue « Liste et dossier » de la galerie.
-- Tickets : séparer la configuration des tickets, archives et avis.
+- Essayer avec un vrai serveur, surtout l'écriture des dossiers et des tickets.
+- Pages encore à l'ancien design : `/violations`, les autres vues du staff, Brocoli, compte et abonnement, archive de ticket.

@@ -549,7 +549,7 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
     return (
       <SettingsPage
         title={t("modules.social_notifications.message")}
-        back={{ label: t("modules.social_notifications.addTitle"), onClick: () => messageView.setOpen(false) }}
+        back={{ label: t("modules.social_notifications.addTitle"), onClick: () => messageView.setOpen(false), parent: { label: t("modules.social_notifications.name"), onClick: onClose } }}
         actions={<HelpAction />}
       >
         <MessageSections platform={platform} draft={draft} onChange={patch} withRoles />
@@ -661,7 +661,7 @@ function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptio
     return (
       <SettingsPage
         title={t("modules.social_notifications.message")}
-        back={{ label: name, onClick: () => messageView.setOpen(false) }}
+        back={{ label: name, onClick: () => messageView.setOpen(false), parent: { label: t("modules.social_notifications.name"), onClick: onClose } }}
         actions={<HelpAction />}
         form={form}
       >

@@ -1,40 +1,15 @@
 import { useTranslation } from "react-i18next"
 import { LockIcon } from '@/components/icons'
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import {
   actionAppearance,
   actionLabelKey,
-  CASE_TYPE_TONE,
-  ACTION_TONE,
 } from "@/lib/cases"
 import type {
   SanctionAction,
   CaseType,
   CaseStatus,
-  SanctionStatus,
 } from "@/types/cases"
-
-// ─── Référence (code public 6 caractères) ────────────────────────────────────
-
-export function CaseReference({
-  reference,
-  className,
-}: {
-  reference: string
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        "font-mono text-xs font-medium tracking-wide text-muted-foreground tabular-nums",
-        className
-      )}
-    >
-      {reference}
-    </span>
-  )
-}
 
 // ─── Statut de case ───────────────────────────────────────────────────────────
 
@@ -72,30 +47,6 @@ export function CaseStatusPill({
 }
 
 // ─── Type de case ─────────────────────────────────────────────────────────────
-
-export function CaseTypeBadge({
-  type,
-  className,
-}: {
-  type: CaseType
-  className?: string
-}) {
-  const { t } = useTranslation()
-  const tone = ACTION_TONE[CASE_TYPE_TONE[type]]
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
-        tone.border,
-        tone.softBg,
-        tone.text,
-        className
-      )}
-    >
-      {t(`cases.type.${type}`)}
-    </span>
-  )
-}
 
 // ─── Action de sanction (chip avec icône) ─────────────────────────────────────
 
@@ -140,23 +91,3 @@ export function ActionChip({
 
 // ─── Statut de sanction ───────────────────────────────────────────────────────
 
-export function SanctionStatusBadge({ status }: { status: SanctionStatus }) {
-  const { t } = useTranslation()
-  if (status === "active")
-    return (
-      <Badge className="text-[10px] px-1.5 py-0 bg-success/10 text-success border-success/30">
-        {t("cases.sanctionStatus.active")}
-      </Badge>
-    )
-  if (status === "expired")
-    return (
-      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-        {t("cases.sanctionStatus.expired")}
-      </Badge>
-    )
-  return (
-    <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-muted-foreground line-through decoration-1">
-      {t("cases.sanctionStatus.revoked")}
-    </Badge>
-  )
-}

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -12,6 +13,7 @@ import {
   ItemRow,
   LinkRow,
   MessageRow,
+  Modal,
   Notice,
   Section,
   SelectRow,
@@ -20,6 +22,7 @@ import {
   SwitchRow,
   TextListRow,
   TextRow,
+  type KitBack,
 } from "@/components/kit"
 import { AddIcon, InfractionIcon } from "@/components/kit/icons"
 import { isFaulty, type AutomodViewProps } from "@/components/automod/use-automod-config"
@@ -55,9 +58,22 @@ type CatalogViewProps = AutomodViewProps & { catalog: AutomodCatalog }
 const actionRules = (catalog: AutomodCatalog) =>
   catalog.action_rules?.length ? catalog.action_rules : FALLBACK_ACTION_RULES
 
+/** Retour vers une famille d'infractions, puis vers l'accueil du module. */
+const familyBack = (family: string, catalog: AutomodCatalog, lang: string, t: TFunction, go: AutomodViewProps["go"]): KitBack => ({
+  label: familyLabel(family, catalog, lang, t),
+  onClick: () => go({ family }),
+  parent: { label: t("modules.automod_ai.name"), onClick: () => go({}) },
+})
+
 /* --------------------------------------------------- infractions d'une famille */
 
-export function FamilyView({ config, go, page, catalog, family }: CatalogViewProps & { family: string }) {
+interface FamilyViewProps extends CatalogViewProps {
+  family: string
+  /** Fenêtre de création ouverte. */
+  creating: boolean
+}
+
+export function FamilyView({ config, go, page, catalog, family, creating }: FamilyViewProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const { draft, policies, faulty, updateDraft } = config
@@ -65,11 +81,19 @@ export function FamilyView({ config, go, page, catalog, family }: CatalogViewPro
   const custom = family === "custom"
   const max = catalog.limits.infractions_perso
 
+  const used = new Set((draft.infractions_perso ?? []).map((i) => i.modele))
+  const templates = catalog.templates.filter((m) => !used.has(m.id))
+  const create = (infraction: AutomodCustomInfraction) => {
+    updateDraft((cfg) => upsertCustomInfraction(cfg, infraction))
+    go({ family: "custom", rule: customSanctionKey(infraction.id) })
+  }
+
   const add = (
     <Action
       label={t("modules.automod_ai.sanctions.add")}
       icon={AddIcon}
-      onClick={() => go({ family, new: "1" })}
+      // Plus aucun modèle à proposer : il n'y a rien à choisir.
+      onClick={() => (templates.length > 0 ? go({ family, new: "1" }) : create(blankInfraction(config.newInfractionId())))}
       disabled={config.readOnly || rules.length >= max}
     />
   )
@@ -129,29 +153,26 @@ export function FamilyView({ config, go, page, catalog, family }: CatalogViewPro
           })
         )}
       </Section>
+      {custom && creating && !config.readOnly && rules.length < max && (
+        <NewRuleModal config={config} go={go} templates={templates} onCreate={create} />
+      )}
     </SettingsPage>
   )
 }
 
 /* -------------------------------------------------------- nouvelle infraction */
 
-export function NewRuleView({ config, go, page, catalog }: CatalogViewProps) {
+interface NewRuleModalProps extends Pick<CatalogViewProps, "config" | "go"> {
+  templates: AutomodCatalog["templates"]
+  onCreate: (infraction: AutomodCustomInfraction) => void
+}
+
+function NewRuleModal({ config, go, templates, onCreate: create }: NewRuleModalProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const used = new Set((config.draft.infractions_perso ?? []).map((i) => i.modele))
-  const templates = catalog.templates.filter((m) => !used.has(m.id))
-
-  const create = (infraction: AutomodCustomInfraction) => {
-    config.updateDraft((cfg) => upsertCustomInfraction(cfg, infraction))
-    go({ family: "custom", rule: customSanctionKey(infraction.id) })
-  }
 
   return (
-    <SettingsPage
-      title={t("modules.automod_ai.sanctions.addTitle")}
-      back={{ label: familyLabel("custom", catalog, lang, t), onClick: () => go({ family: "custom" }) }}
-      {...page}
-    >
+    <Modal title={t("modules.automod_ai.sanctions.addTitle")} onClose={() => go({ family: "custom" })}>
       <Section>
         <LinkRow
           label={t("modules.automod_ai.custom.fromScratch")}
@@ -170,7 +191,7 @@ export function NewRuleView({ config, go, page, catalog }: CatalogViewProps) {
           ))}
         </Section>
       )}
-    </SettingsPage>
+    </Modal>
   )
 }
 
@@ -210,7 +231,7 @@ function ContentView({
   return (
     <SettingsPage
       title={rule.name}
-      back={{ label: familyLabel("custom", catalog, lang, t), onClick: () => go({ family: "custom" }) }}
+      back={familyBack(rule.family, catalog, lang, t, go)}
       {...page}
       notice={
         refused && !refused.field ? (
@@ -400,11 +421,12 @@ function SanctionView({ config, go, page, catalog, rule }: CatalogViewProps & { 
       status={rule.banOnSight && <Status plain tone="danger" label={t("modules.automod_ai.scale.banOnSight")} />}
       back={
         rule.custom
-          ? { label: rule.name, onClick: () => go({ family: rule.family, rule: rule.key }) }
-          : {
-              label: familyLabel(rule.family, catalog, lang, t),
-              onClick: () => go({ family: rule.family }),
+          ? {
+              label: rule.name,
+              onClick: () => go({ family: rule.family, rule: rule.key }),
+              parent: familyBack(rule.family, catalog, lang, t, go),
             }
+          : familyBack(rule.family, catalog, lang, t, go)
       }
       {...page}
     >

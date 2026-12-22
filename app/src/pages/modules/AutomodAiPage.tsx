@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
 
 import { ChannelRow, ChoiceRow, LinkRow, ModulePage, Notice, Section } from "@/components/kit"
-import { FamilyView, NewRuleView, RuleView } from "@/components/automod/rule-views"
+import { FamilyView, RuleView } from "@/components/automod/rule-views"
 import { ExemptionsView, MonitoringView, StrictnessView } from "@/components/automod/settings-views"
 import { isFaulty, useAutomodConfig, type AutomodViewProps } from "@/components/automod/use-automod-config"
 import { useGuildContext } from "@/contexts/GuildContext"
@@ -74,8 +74,7 @@ export function AutomodAiPage() {
   if (catalog && family) {
     const rule = rules.find((r) => r.key === params.get("rule"))
     if (rule) return <RuleView key={rule.key} {...view} catalog={catalog} rule={rule} edit={params.get("edit")} />
-    if (params.has("new")) return <NewRuleView {...view} catalog={catalog} />
-    return <FamilyView key={family} {...view} catalog={catalog} family={family} />
+    return <FamilyView key={family} {...view} catalog={catalog} family={family} creating={params.has("new")} />
   }
 
   /* ----------------------------------------------------------------- accueil */

@@ -17,7 +17,8 @@ import { UnsavedBar } from "@/components/unsaved-bar"
 import { Notice, PersonAvatar } from "@/components/kit/elements"
 import { BackIcon, ErrorIcon, SearchIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
-import type { KitForm, KitIcon, KitPrimaryAction } from "@/components/kit/types"
+import type { KitBack, KitForm, KitIcon, KitPrimaryAction } from "@/components/kit/types"
+import { useTrail } from "@/contexts/WorkspaceContext"
 import { cn } from "@/lib/utils"
 
 /* ------------------------------------------------------------------ cadre */
@@ -48,12 +49,13 @@ interface HeadingProps {
   /** `<Action>` et `<MoreMenu>`. */
   actions?: ReactNode
   primary?: KitPrimaryAction
-  /** Page parente d'une page d'édition. */
-  back?: { label: string; onClick: () => void }
+  /** Page parente d'une sous-page. Alimente aussi le fil d'Ariane. */
+  back?: KitBack
 }
 
 function Heading({ title, image, description, status, actions, primary, back }: HeadingProps) {
   const PrimaryIcon = primary?.icon
+  useTrail(title, back)
   return (
     <header className="flex flex-col gap-1">
       {back && (

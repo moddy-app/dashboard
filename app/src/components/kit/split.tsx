@@ -16,7 +16,7 @@ import { ArrowUpIcon, BackIcon, CloseIcon, SearchIcon, TickIcon } from "@/compon
 import { ErrorState, PageRoot } from "@/components/kit/page"
 import { QuietActions } from "@/components/kit/quiet"
 import { space } from "@/components/kit/space"
-import type { KitIcon, KitPerson, KitPrimaryAction } from "@/components/kit/types"
+import type { KitIcon, KitPerson } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
 
 const ROW =
@@ -36,7 +36,7 @@ interface SplitPageProps {
   onRetry?: () => void
   /** Des `<SplitRow>`, puis `<LoadMore>`. */
   list: ReactNode
-  /** Le `<Detail>` ou le `<PaneForm>` ouvert, ou `null`. */
+  /** Le `<Detail>` ouvert, ou `null`. */
   detail: ReactNode | null
   /** Affiché à droite quand rien n'est ouvert. */
   placeholder: ReactNode
@@ -256,44 +256,6 @@ export function SelectionBar({ label, actions, onClose }: SelectionBarProps) {
         <CloseIcon />
       </Button>
     </div>
-  )
-}
-
-interface PaneFormProps {
-  title: string
-  description?: string
-  onCancel: () => void
-  submit: KitPrimaryAction
-  /** Des `<Section>`. */
-  children: ReactNode
-}
-
-/** Petit formulaire à la place du dossier : en créer un, lui ajouter une mesure. */
-export function PaneForm({ title, description, onCancel, submit, children }: PaneFormProps) {
-  const { t } = useTranslation()
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (!submit.disabled && !submit.pending) submit.onClick()
-      }}
-      className={cn("mx-auto flex max-w-[600px] flex-col px-3 pt-4 pb-28 @[1000px]/kit:pt-10", space.header)}
-    >
-      <header className={cn("flex flex-col gap-1", space.inset)}>
-        <h1 className="text-xl leading-7 font-medium">{title}</h1>
-        {description && <p className="text-pretty text-muted-foreground">{description}</p>}
-      </header>
-      {children}
-      <div className={cn("flex justify-end", space.group)}>
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={submit.pending}>
-          {t("common.cancel")}
-        </Button>
-        <Button type="submit" disabled={submit.disabled || submit.pending}>
-          {submit.pending && <Spinner data-icon="inline-start" />}
-          {submit.label}
-        </Button>
-      </div>
-    </form>
   )
 }
 

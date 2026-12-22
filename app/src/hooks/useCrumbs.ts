@@ -23,6 +23,8 @@ import { getModuleDefinition } from "@/lib/modules"
 export interface Crumb {
   label: string
   href?: string | null
+  /** Page parente ouverte par la page elle-même : son brouillon est conservé. */
+  onClick?: () => void
   badge?: string
 }
 

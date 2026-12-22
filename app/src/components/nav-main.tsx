@@ -1,6 +1,6 @@
 import type { IconComponent } from "@/components/icons"
 import { OpenRowIcon } from "@/components/kit/icons"
-import { ModuleStatusDot } from "@/components/module/module-status-badge"
+import { ModuleStatusDot } from "@/components/module/module-status-dot"
 import type { ModuleStatus } from "@/lib/modules"
 import { Link, useLocation } from "react-router-dom"
 

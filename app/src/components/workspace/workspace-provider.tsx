@@ -24,6 +24,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [stored, setState] = useState(() => restoreTabs(location))
   const [dirty, setDirtySet] = useState<ReadonlySet<string>>(new Set())
+  const [trails, setTrails] = useState<Workspace["trails"]>({})
   const [alert, setAlert] = useState<Workspace["alert"]>(null)
 
   // Suit le routeur pendant le rendu : l'onglet n'a jamais une page de retard.
@@ -74,6 +75,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const setTrail = useCallback<Workspace["setTrail"]>((id, trail) => {
+    setTrails((prev) => {
+      const next = { ...prev }
+      if (trail) next[id] = trail
+      else delete next[id]
+      return next
+    })
+  }, [])
+
   const openInBackground = useCallback((path: string) => setState((s) => addTab(s, path)), [])
 
   const value = useMemo<Workspace>(
@@ -83,6 +93,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dirty,
       alert,
       setDirty,
+      trails,
+      setTrail,
       openInBackground,
       canOpen: tabs.length < MAX_TABS,
       activate: (id) => {
@@ -122,7 +134,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           }))
         ),
     }),
-    [tabs, activeId, dirty, alert, setDirty, openInBackground, scope, go]
+    [tabs, activeId, dirty, alert, setDirty, trails, setTrail, openInBackground, scope, go]
   )
 
   // Ctrl, ⌘ ou clic molette sur un lien du dashboard : un onglet du dashboard.

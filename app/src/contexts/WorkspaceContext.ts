@@ -1,5 +1,18 @@
-import { createContext, useContext, useEffect } from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react"
 import type { WorkspaceTab } from "@/lib/workspace-tabs"
+
+/** Page au-dessus d'une sous-page, et celle au-dessus encore. */
+export interface TrailLink {
+  label: string
+  onClick: () => void
+  parent?: TrailLink
+}
+
+/** Chemin d'une sous-page depuis l'accueil de sa page, titre courant compris. */
+export interface Trail {
+  labels: string[]
+  open: (index: number) => void
+}
 
 export interface Workspace {
   /** Onglets du serveur affiché. */
@@ -16,6 +29,9 @@ export interface Workspace {
   openInBackground: (path: string) => void
   move: (id: string, overId: string) => void
   setDirty: (id: string, dirty: boolean) => void
+  /** Sous-page affichée dans chaque onglet. */
+  trails: Readonly<Record<string, Trail>>
+  setTrail: (id: string, trail: Trail | null) => void
   /** Navigation retenue par un brouillon : `n` augmente à chaque fois. */
   alert: { id: string; n: number } | null
   navigateHidden: (id: string, path: string) => void
@@ -47,4 +63,22 @@ export function useDraftGuard(dirty: boolean): { visible: boolean; alert: number
     visible: pane?.active ?? true,
     alert: workspace?.alert && workspace.alert.id === id ? workspace.alert.n : 0,
   }
+}
+
+/** Donne au fil d'Ariane le chemin d'une sous-page : elle seule connaît le nom de ce qu'elle montre. */
+export function useTrail(title: string, back: TrailLink | undefined) {
+  const id = useContext(PaneContext)?.id
+  const setTrail = useContext(WorkspaceContext)?.setTrail
+  const links: TrailLink[] = []
+  for (let link = back; link; link = link.parent) links.unshift(link)
+  const latest = useRef(links)
+  useLayoutEffect(() => {
+    latest.current = links
+  })
+  const path = back ? JSON.stringify([...links.map((l) => l.label), title]) : null
+  useLayoutEffect(() => {
+    if (!id || !setTrail || !path) return
+    setTrail(id, { labels: JSON.parse(path) as string[], open: (i) => latest.current[i]?.onClick() })
+    return () => setTrail(id, null)
+  }, [id, setTrail, path])
 }

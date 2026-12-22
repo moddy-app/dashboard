@@ -4,13 +4,14 @@ Une page est un assemblage de briques de `@/components/kit`. Le design (marges,
 tailles, titres, mobile, chargement, erreurs) est écrit une seule fois, dans le
 kit. Une page ne contient que ses données et ses textes.
 
-Galerie en direct, sans connexion : `/design`. Pages réelles converties :
-`AltGuardPage` (réglages) et `WelcomeChannelPage` (collection et édition).
+Galerie en direct, sans connexion : `/design`. Pages converties : la liste
+`KIT_PAGES` de `app/eslint.config.js` (tous les modules, la vue d'ensemble, les
+réglages du serveur, les tickets, la modération).
 
 ## Rapport à shadcn
 
 Les briques assemblent les composants shadcn (style Maia) **tels quels** :
-boutons et champs en pilule, cartes très arrondies, badges, onglets. Le kit ne
+boutons et champs en pilule, cartes très arrondies, badges. Le kit ne
 redessine aucun composant. `styles/kit.css` ne fait que remettre les tailles sur
 une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 
@@ -21,12 +22,16 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
-| Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` |
+| Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Choisir parmi des éléments | `CatalogPage` + `CatalogGrid` / `CatalogCard` |
 
 Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`,
 `TextRow`, `ChannelRow(s)`, `RoleRow(s)`, `ColorRow`, `MessageRow`,
-`DiscordMessageRow`, `PreviewRow`, `LinkRow`, `ItemRow`, `DangerRow`.
+`DiscordMessageRow`, `PreviewRow`, `InfoRow`, `LinkRow`, `ItemRow`, `DangerRow`.
+Un aperçu qui suit la saisie (profil du bot) passe par la prop `preview` de la page.
+
+Dans une page de données : `Figures` pour deux à quatre chiffres (`to` ouvre leur
+page), `FilterSelect` pour un filtre, `Pager` pour les pages.
 
 ## Règles
 
@@ -37,15 +42,24 @@ Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`
 5. La couleur porte un sens (état, danger), jamais un décor.
 6. Trois niveaux de titre au plus.
 7. Les distances viennent toutes de `kit/space.ts` : 2, 8, 12, 16, 40, 48.
-8. Un élément de collection se modifie sur sa page, pas dans une fenêtre.
+8. Une action courte (créer, ajouter, choisir, modifier un texte) s'ouvre dans une
+   fenêtre (`Modal`) qui tient sans défiler. Ce qui se règle dans le temps a sa page.
 9. Icônes : `@/components/kit/icons` (Phosphor).
+10. Jamais d'onglets dans une page : un `LinkRow` avec son résumé, vers une sous-page.
+11. À côté d'un titre de section, une `Action` est petite, grise et sans fond. C'est
+    automatique : ne pas chercher à la rendre plus visible.
 
 ## Le cadre
 
 Barre latérale à gauche et fil d'Ariane en haut, toujours. Ils accompagnent la
 page sans la dominer :
 
-- barre du haut de 44 px, du même fond que la page, avec un simple filet ;
+- les onglets du haut fonctionnent comme ceux d'un navigateur : chacun garde sa page
+  et son brouillon (`lib/workspace-tabs.ts`). Ce sont les seuls onglets du dashboard ;
+- la page est une feuille claire aux angles arrondis, posée sur le fond de la barre
+  latérale ; l'onglet actif et la feuille ne font qu'un, sans trait ;
+- le fil d'Ariane va jusqu'à la sous-page ouverte. Il se remplit seul depuis `title` et
+  `back` ; au-delà d'un niveau, donner `back.parent` ;
 - entrées de 32 px (40 au doigt), graisse normale, icônes Phosphor adoucies ;
 - les modules n'ont pas d'icône dans la barre, et un point n'apparaît que pour
   un état à signaler (en pause, simulation, à compléter) ;
@@ -54,7 +68,26 @@ page sans la dominer :
 
 La graisse 500 est réservée au titre de page et aux titres de section.
 
-Dans un dossier, les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
+## Dossiers
+
+`SplitPage` : la liste à gauche, le dossier à droite ; sur mobile, l'un puis l'autre.
+
+| Besoin | Brique |
+|---|---|
+| Recherche, plusieurs filtres | `search`, `FilterMenu` et `FilterTags` (dans `toolbar`) |
+| Liste longue | `LoadMore` en fin de liste |
+| Agir sur plusieurs lignes | `SplitRow checked` et `SelectionBar` |
+| Faits courts (statut, membre, date) | `Property` : une valeur, jamais d'action ni de texte long |
+| Décisions que l'on peut annuler (mesures) | `RecordCard` / `RecordRow` : nom, note, durée à droite, bouton |
+| Message cité, image, fichier | `QuoteCard`, `MediaCard` |
+| Échanges et historique | `Timeline`, `TimelineEvent`, `Comment`, puis `Composer` |
+| Créer ou modifier depuis le dossier | `Modal` |
+| Confirmer en laissant une raison | `ConfirmDialog note` |
+
+Ordre dans un dossier : ce qui a été décidé, ce qui est contesté, ce qui le prouve,
+puis ce qui s'est dit.
+
+Les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 (`Comment` et `TimelineEvent` du kit).
 
 ## Une page, un sujet, courte
@@ -78,9 +111,11 @@ Dans un dossier, les échanges utilisent `Message`, `Bubble` et `Marker` de shad
 | Texte court, lien | `TextRow` |
 | Nombre, durée (en secondes) | `NumberRow`, `DurationRow` |
 | Émoji, couleur | `EmojiRow`, `ColorRow` |
-| Salon(s), rôle(s) | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow` |
+| Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
 | Liste de textes courts | `TextListRow` |
-| Cases d'une longue liste | `CheckRow` |
+| Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
+| Image envoyée | `ImageRow` |
+| Valeur à lire, non modifiable | `InfoRow` |
 | Texte long, message Discord | `MessageRow`, `DiscordMessageRow` |
 | Réglage trop grand pour une ligne | `LinkRow` vers sa propre page |
 

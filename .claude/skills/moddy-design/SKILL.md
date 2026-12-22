@@ -16,7 +16,8 @@ Références, à ouvrir selon le besoin :
 - `/design` (`npm run dev`, sans connexion) : toutes les briques en vrai ;
 - `app/src/components/kit/index.ts` : l'API, `kit/space.ts` : les distances ;
 - `app/src/pages/modules/AutomodAiPage.tsx` : le modèle d'un gros module découpé,
-  `WelcomeChannelPage.tsx` : une collection, `GuildOverviewPage.tsx` : un accueil.
+  `WelcomeChannelPage.tsx` : une collection, `GuildOverviewPage.tsx` : un accueil ;
+- `app/src/components/cases/` : des dossiers en liste et détail.
 
 ## Ce qui est refusé
 
@@ -32,7 +33,11 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Composants shadcn redessinés, angles carrés | Les composants tels quels |
 | Cadre épais, chargé, multiplication des traits | Barre latérale, onglets et feuille d'un seul tenant |
 | Champ sous son nom | Champ à droite de son nom |
-| Fenêtre ou panneau latéral pour modifier un élément | Sa propre page, avec retour |
+| Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite et grise, posée par le kit |
+| Petits textes gris empilés sous un nom, avec une action en texte (« Sans fin », note, « Lever ») | `RecordRow` : nom et note à gauche, durée et bouton à droite |
+| Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
+| Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
+| Fil d'Ariane arrêté au module sur une sous-page | `back`, et `back.parent` au-delà d'un niveau |
 
 ## Concevoir une page
 

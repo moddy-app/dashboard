@@ -140,7 +140,12 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         onOpen: (target: Target) => go({ ...at, ...target }),
       }
       const name = category.name || t("modules.tickets.category.untitled")
-      const back = { label: name, onClick: () => go(at) }
+      const toPanel = {
+        label: panel.name || t("modules.tickets.panel.untitled"),
+        onClick: () => go({ panel: panel.id }),
+        parent: root,
+      }
+      const back = { label: name, onClick: () => go(at), parent: toPanel }
 
       if (view === "team" && roleId && roleId in category.permissions) {
         const toTeam = () => go({ ...at, view: "team" })
@@ -148,7 +153,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
           <SettingsPage
             key={roleId}
             title={roles.find((r) => r.id === roleId)?.name ?? t("modules.tickets.permissions.deletedRole")}
-            back={{ label: t("modules.tickets.category.views.team"), onClick: toTeam }}
+            back={{ label: t("modules.tickets.category.views.team"), onClick: toTeam, parent: back }}
             {...page}
           >
             <CategoryRole {...props} roleId={roleId} onRemoved={toTeam} />
@@ -181,7 +186,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         <SettingsPage
           key={category.id}
           title={name}
-          back={{ label: panel.name || t("modules.tickets.panel.untitled"), onClick: () => go({ panel: panel.id }) }}
+          back={toPanel}
           {...page}
         >
           <CategoryHome {...props} onRemoved={() => go({ panel: panel.id }, true)} />
@@ -195,7 +200,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         <SettingsPage
           key="look"
           title={t("modules.tickets.panel.look")}
-          back={{ label: name, onClick: () => go({ panel: panel.id }) }}
+          back={{ label: name, onClick: () => go({ panel: panel.id }), parent: root }}
           {...page}
         >
           <PanelLookView config={config} panel={panel} guildId={guildId} />

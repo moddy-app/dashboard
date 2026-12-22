@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { SplitRow } from "@/components/kit"
-import { CopyIcon, LockIcon, UnlockIcon, OpenIcon } from "@/components/kit/icons"
+import { CopyIcon, LockIcon, UnlockIcon, ExternalIcon } from "@/components/kit/icons"
 import { copyText, relativeTime } from "@/lib/cases"
 import type { CaseListItem, CaseStatus } from "@/types/cases"
 import { describeAction, describeStatus, rowActions, splitReason } from "./case-appearance"
@@ -50,7 +50,7 @@ export function CaseRow({ item, showSubject, showType, selected, checked, onOpen
       checked={checked}
       onOpen={onOpen}
       menu={[
-        { label: t("cases.row.open"), icon: OpenIcon, onSelect: onOpen },
+        { label: t("cases.row.open"), icon: ExternalIcon, onSelect: onOpen },
         { label: t("cases.copyReference"), icon: CopyIcon, onSelect: () => void copy(item.reference) },
         { label: t("cases.copySubjectId"), icon: CopyIcon, onSelect: () => void copy(item.subject_id) },
         ...(onStatus

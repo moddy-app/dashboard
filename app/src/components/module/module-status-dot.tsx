@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next"
 
-import { Badge } from "@/components/ui/badge"
 import type { ModuleStatus } from "@/lib/modules"
 import { cn } from "@/lib/utils"
 
@@ -12,12 +11,6 @@ const DOT_CLASS: Record<ModuleStatus, string> = {
   not_configured: "bg-muted-foreground/40",
 }
 
-/** Libellé traduit d'un statut de module. */
-function useModuleStatusLabel(): (status: ModuleStatus) => string {
-  const { t } = useTranslation()
-  return (status) => t(`modules.status.${status}`)
-}
-
 /** Petit point de statut, discret (sidebar). Le libellé est dans `aria-label`. */
 export function ModuleStatusDot({
   status,
@@ -26,7 +19,8 @@ export function ModuleStatusDot({
   status: ModuleStatus
   className?: string
 }) {
-  const label = useModuleStatusLabel()(status)
+  const { t } = useTranslation()
+  const label = t(`modules.status.${status}`)
   return (
     <span
       role="img"
@@ -34,22 +28,5 @@ export function ModuleStatusDot({
       title={label}
       className={cn("size-2 shrink-0 rounded-full", DOT_CLASS[status], className)}
     />
-  )
-}
-
-/** Pastille de statut : Badge stock + point coloré. */
-export function ModuleStatusBadge({
-  status,
-  className,
-}: {
-  status: ModuleStatus
-  className?: string
-}) {
-  const label = useModuleStatusLabel()(status)
-  return (
-    <Badge variant="outline" className={cn("shrink-0", className)}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", DOT_CLASS[status])} />
-      {label}
-    </Badge>
   )
 }

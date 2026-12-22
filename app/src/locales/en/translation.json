@@ -159,7 +159,6 @@
       "autoNotCommunity": "Without Community mode, Moddy will speak English",
       "autoNotCommunityLocale": "The server's Discord language ({{locale}}) is only an account default. Enable Community mode or pick a language.",
       "discordUnreachable": "Discord can't be reached, so the language in use is unknown for now.",
-      "moduleNote": "This module's text follows the server language →",
       "choices": {
         "auto": "Automatic",
         "en-US": "English",
@@ -311,12 +310,6 @@
       "channel": "Channel",
       "delayOff": "Off",
       "sensitivity": "Reactivity",
-      "sensitivity_low": "Low",
-      "sensitivity_low_desc": "Reacts slowly to activity spikes",
-      "sensitivity_medium": "Medium",
-      "sensitivity_medium_desc": "Balanced behavior",
-      "sensitivity_high": "High",
-      "sensitivity_high_desc": "Reacts immediately to spikes",
       "empty": "No watched channels",
       "channelRemoved": "Channel removed.",
       "errorMaxMin": "Maximum delay must be greater than minimum delay.",
@@ -1818,15 +1811,10 @@
       "saved": "Applications settings saved.",
       "savedDelay": "Moddy will apply them within about two minutes.",
       "diagnostics": {
-        "manualApprovalDisabledTitle": "Applications aren't turned on in Discord",
         "manualApprovalDisabled": "Turn them on in Server Settings → Access (Membership). Without this setting, Moddy receives no applications.",
-        "missingKickMembersTitle": "Missing permission",
         "missingKickMembers": "Moddy needs the Kick Members permission to accept or reject applications.",
-        "channelDeletedTitle": "Review channel deleted",
         "channelDeleted": "The selected channel no longer exists. Pick another one.",
-        "channelUnsupportedTitle": "Unsupported channel",
         "channelUnsupported": "This channel isn't a text channel.",
-        "channelMissingPermissionsTitle": "Moddy can't write in this channel",
         "channelMissingPermissions": "Missing permissions: {{permissions}}."
       },
       "errors": {

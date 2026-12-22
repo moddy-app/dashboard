@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { ChoiceRow, DurationRow, MessageRow, PaneForm, Section, SelectRow, TextRow, UserRow } from "@/components/kit"
+import { ChoiceRow, DurationRow, MessageRow, Modal, Section, SelectRow, TextRow, UserRow } from "@/components/kit"
 import { actionLabelKey } from "@/lib/cases"
 import { handleSaveError } from "@/lib/handle-error"
 import { addSanction, createCase, patchCase } from "@/services/cases"
@@ -102,14 +102,14 @@ export function AddSanctionForm({ data, actions, onCancel, onDone }: CaseFormPro
     }
   }
   return (
-    <PaneForm
+    <Modal
       title={t("cases.addSanction.title")}
       description={data.status === "closed" ? t("cases.addSanction.reopens") : undefined}
-      onCancel={onCancel}
+      onClose={onCancel}
       submit={{ label: t("cases.addSanction.confirm"), onClick: () => void submit(), pending, disabled: !validDuration(measure) }}
     >
       <MeasureSection actions={actions} caseType={data.type} value={measure} onChange={setMeasure} />
-    </PaneForm>
+    </Modal>
   )
 }
 
@@ -127,9 +127,9 @@ export function EditReasonForm({ data, onCancel, onDone }: CaseFormProps) {
     }
   }
   return (
-    <PaneForm
+    <Modal
       title={t("cases.detail.editReason")}
-      onCancel={onCancel}
+      onClose={onCancel}
       submit={{
         label: t("cases.detail.save"),
         onClick: () => void submit(),
@@ -140,7 +140,7 @@ export function EditReasonForm({ data, onCancel, onDone }: CaseFormProps) {
       <Section>
         <MessageRow label={t("cases.form.reason")} value={reason} onChange={setReason} maxLength={TEXT_MAX} />
       </Section>
-    </PaneForm>
+    </Modal>
   )
 }
 
@@ -205,10 +205,10 @@ export function CreateCaseForm({ meta, lockCaseType, defaults, onCancel, onCreat
   }
 
   return (
-    <PaneForm
+    <Modal
       title={t("cases.create.new")}
       description={lockCaseType === "global" ? t("cases.create.descriptionGlobal") : undefined}
-      onCancel={onCancel}
+      onClose={onCancel}
       submit={{ label: t("cases.create.confirm"), onClick: () => void submit(), pending }}
     >
       <Section>
@@ -261,6 +261,6 @@ export function CreateCaseForm({ meta, lockCaseType, defaults, onCancel, onCreat
         />
       </Section>
       <MeasureSection title={t("cases.form.measure")} actions={actions} caseType={type} value={measure} onChange={setMeasure} />
-    </PaneForm>
+    </Modal>
   )
 }

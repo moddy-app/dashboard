@@ -34,7 +34,7 @@ const COMMENT_MAX = 2000
 
 interface CaseDetailViewProps {
   reference: string
-  /** Formulaire ouvert à la place du dossier : `sanction` ou `reason`. */
+  /** Formulaire ouvert par-dessus le dossier : `sanction` ou `reason`. */
   edit: string | null
   onEdit: (edit: string | null) => void
   /** Le dossier vient d'être modifié. */
@@ -96,13 +96,18 @@ export function CaseDetailView({ reference, edit, onEdit, onChange, revision, ca
     toast.success(message)
     onEdit(null)
   }
-  if (canModerate && edit === "sanction" && actions.length > 0) {
-    return <AddSanctionForm data={data} actions={actions} onCancel={() => onEdit(null)} onDone={done(t("cases.addSanction.success"))} />
-  }
-  if (canModerate && edit === "reason") {
-    return <EditReasonForm data={data} onCancel={() => onEdit(null)} onDone={done(t("cases.detail.reasonSaved"))} />
-  }
-  return <Opened data={data} onUpdate={update} onEdit={onEdit} canModerate={canModerate} canSanction={canModerate && actions.length > 0} {...show} />
+  const canSanction = canModerate && actions.length > 0
+  return (
+    <>
+      <Opened data={data} onUpdate={update} onEdit={onEdit} canModerate={canModerate} canSanction={canSanction} {...show} />
+      {canSanction && edit === "sanction" && (
+        <AddSanctionForm data={data} actions={actions} onCancel={() => onEdit(null)} onDone={done(t("cases.addSanction.success"))} />
+      )}
+      {canModerate && edit === "reason" && (
+        <EditReasonForm data={data} onCancel={() => onEdit(null)} onDone={done(t("cases.detail.reasonSaved"))} />
+      )}
+    </>
+  )
 }
 
 interface OpenedProps extends Pick<CaseDetailViewProps, "showSubject" | "showType" | "showScope" | "guildId" | "canModerate" | "onEdit"> {

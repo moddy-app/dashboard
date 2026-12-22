@@ -3,6 +3,13 @@ import type { ComponentType, SVGProps } from "react"
 export type KitIcon = ComponentType<SVGProps<SVGSVGElement>>
 
 /** Une personne, un serveur, ou un auteur sans visage (`icon`). */
+/** Page parente d'une sous-page. `parent` : la suivante au-dessus, jusqu'à l'accueil du module. */
+export interface KitBack {
+  label: string
+  onClick: () => void
+  parent?: KitBack
+}
+
 export interface KitPerson {
   name: string
   image?: string | null

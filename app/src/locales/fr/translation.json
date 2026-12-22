@@ -159,7 +159,6 @@
       "autoNotCommunity": "Sans le mode Communauté, Moddy parlera anglais",
       "autoNotCommunityLocale": "La langue Discord du serveur ({{locale}}) n'est qu'un défaut de compte. Activez le mode Communauté ou choisissez une langue.",
       "discordUnreachable": "Discord est injoignable : la langue utilisée n'est pas connue pour le moment.",
-      "moduleNote": "Les textes de ce module suivent la langue du serveur →",
       "choices": {
         "auto": "Automatique",
         "en-US": "English",
@@ -311,12 +310,6 @@
       "channel": "Salon",
       "delayOff": "Désactivé",
       "sensitivity": "Réactivité",
-      "sensitivity_low": "Faible",
-      "sensitivity_low_desc": "Réagit lentement aux pics d'activité",
-      "sensitivity_medium": "Moyenne",
-      "sensitivity_medium_desc": "Comportement équilibré",
-      "sensitivity_high": "Élevée",
-      "sensitivity_high_desc": "Réagit immédiatement aux pics",
       "empty": "Aucun salon surveillé",
       "channelRemoved": "Salon retiré.",
       "errorMaxMin": "Le délai maximum doit être supérieur au délai minimum.",
@@ -1818,15 +1811,10 @@
       "saved": "Réglages des candidatures enregistrés.",
       "savedDelay": "Moddy les appliquera d'ici deux minutes environ.",
       "diagnostics": {
-        "manualApprovalDisabledTitle": "Les candidatures ne sont pas activées dans Discord",
         "manualApprovalDisabled": "Activez-les dans Paramètres du serveur → Accès (Adhésion). Sans ce réglage, Moddy ne reçoit aucune candidature.",
-        "missingKickMembersTitle": "Permission manquante",
         "missingKickMembers": "Moddy a besoin de la permission Expulser des membres pour accepter ou refuser les candidatures.",
-        "channelDeletedTitle": "Salon d'examen supprimé",
         "channelDeleted": "Le salon choisi n'existe plus. Choisissez-en un autre.",
-        "channelUnsupportedTitle": "Salon non pris en charge",
         "channelUnsupported": "Ce salon n'est pas un salon texte.",
-        "channelMissingPermissionsTitle": "Moddy ne peut pas écrire dans ce salon",
         "channelMissingPermissions": "Permissions manquantes : {{permissions}}."
       },
       "errors": {

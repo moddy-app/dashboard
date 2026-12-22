@@ -90,17 +90,18 @@ function useList<T>(key: string, load: () => Promise<T>) {
 function usePageProps({ guildId, tab, onTab }: TicketListProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const root = { label: t("modules.tickets.name"), onClick: () => onTab("open") }
   if (tab === "ratings") {
     return {
       title: t("modules.tickets.views.ratings"),
-      back: { label: t("modules.tickets.name"), onClick: () => onTab("open") },
+      back: root,
       actions: <Action label={t("modules.tickets.views.team")} icon={UsersIcon} onClick={() => onTab("team")} />,
     }
   }
   if (tab === "team") {
     return {
       title: t("modules.tickets.views.team"),
-      back: { label: t("modules.tickets.views.ratings"), onClick: () => onTab("ratings") },
+      back: { label: t("modules.tickets.views.ratings"), onClick: () => onTab("ratings"), parent: root },
     }
   }
   return {

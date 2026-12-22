@@ -140,7 +140,7 @@ export function CasesBrowser({
         title={title}
         actions={
           <>
-            {canCreate && meta && <Action iconOnly label={t("cases.create.new")} icon={AddIcon} onClick={() => go({ new: "1" })} />}
+            {canCreate && meta && <Action iconOnly label={t("cases.create.new")} icon={AddIcon} onClick={() => go({ case: openRef ?? undefined, new: "1" })} />}
             <MoreMenu items={more} />
           </>
         }
@@ -196,18 +196,7 @@ export function CasesBrowser({
         }
         onBack={() => go({})}
         detail={
-          creating ? (
-            <CreateCaseForm
-              meta={meta}
-              lockCaseType={lockCaseType}
-              defaults={createDefaults}
-              onCancel={() => go({})}
-              onCreated={(created) => {
-                reload()
-                go({ case: created.reference })
-              }}
-            />
-          ) : openRef ? (
+          openRef ? (
             <CaseDetailView
               key={openRef}
               reference={openRef}
@@ -224,6 +213,18 @@ export function CasesBrowser({
           ) : null
         }
       />
+      {creating && (
+        <CreateCaseForm
+          meta={meta}
+          lockCaseType={lockCaseType}
+          defaults={createDefaults}
+          onCancel={() => go({ case: openRef ?? undefined })}
+          onCreated={(created) => {
+            reload()
+            go({ case: created.reference })
+          }}
+        />
+      )}
       <ConfirmDialog
         open={confirmClose}
         onOpenChange={setConfirmClose}

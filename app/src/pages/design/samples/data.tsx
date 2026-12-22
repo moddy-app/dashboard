@@ -10,13 +10,20 @@ import {
   Detail,
   DetailSection,
   EmptyState,
+  Figures,
+  FilterMenu,
   FilterSelect,
+  FilterTags,
   ListGroup,
   ListPage,
   ListRow,
   MoreMenu,
   Person,
   Property,
+  QuoteCard,
+  RecordCard,
+  RecordRow,
+  SelectRow,
   SplitPage,
   SplitRow,
   Status,
@@ -30,14 +37,11 @@ import {
   AddIcon,
   BanIcon,
   CheckIcon,
-  DurationIcon,
-  FilterIcon,
   LogsIcon,
   MessageIcon,
   MuteIcon,
   OpenIcon,
   RobotIcon,
-  SearchIcon,
   SettingsIcon,
   ShieldIcon,
   StarIcon,
@@ -83,6 +87,13 @@ export function ListSample() {
         />
       }
     >
+      <Figures
+        items={[
+          { label: "Ouverts", value: "6" },
+          { label: "Première réponse", value: "14 min" },
+          { label: "Satisfaction", value: "92 %" },
+        ]}
+      />
       {state !== "open" || groups.length === 0 ? (
         <EmptyState
           icon={MessageIcon}
@@ -135,19 +146,34 @@ export function SplitSample() {
   const [openId, setOpenId] = useState<string | null>("A7F2K9")
   const [draft, setDraft] = useState("")
   const [sent, setSent] = useState<string[]>([])
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState("all")
   const current = CASES.find((c) => c.id === openId)
+  const shown = CASES.filter(
+    (c) => `${c.title} ${c.member} ${c.id}`.toLowerCase().includes(query.toLowerCase()) && (status === "all" || c.open === (status === "open"))
+  )
+  const options = [
+    { value: "all", label: "Tous" },
+    { value: "open", label: "Ouvert" },
+    { value: "closed", label: "Fermé" },
+  ]
 
   return (
     <SplitPage
       title="Modération"
-      actions={
-        <>
-          <Action iconOnly label="Rechercher" icon={SearchIcon} />
-          <Action iconOnly label="Filtrer" icon={FilterIcon} />
-          <Action iconOnly label="Nouveau cas" icon={AddIcon} />
-        </>
+      actions={<Action iconOnly label="Nouveau dossier" icon={AddIcon} />}
+      search={{ value: query, onChange: setQuery, placeholder: "Rechercher" }}
+      filter={
+        <FilterMenu label="Filtrer" active={status !== "all"}>
+          <SelectRow label="Statut" value={status} onChange={setStatus} options={options} />
+        </FilterMenu>
       }
-      list={CASES.map((c) => (
+      toolbar={
+        <FilterTags
+          items={status === "all" ? [] : [{ label: options.find((o) => o.value === status)?.label ?? "", onRemove: () => setStatus("all") }]}
+        />
+      }
+      list={shown.map((c) => (
         <SplitRow
           key={c.id}
           person={{ name: c.member }}
@@ -177,10 +203,6 @@ export function SplitSample() {
                     label={current.open ? "Ouvert" : "Fermé"}
                   />
                 </Property>
-                <Property label="Mesure">
-                  <Tag icon={current.icon} tone={current.tone} label={current.action} />
-                  <Tag icon={DurationIcon} label={current.duration} />
-                </Property>
                 <Property label="Membre">
                   <Person name={current.member} />
                 </Property>
@@ -191,6 +213,29 @@ export function SplitSample() {
               </>
             }
           >
+            <DetailSection title="Mesures" action={<Action label="Ajouter" icon={AddIcon} />}>
+              <RecordCard>
+                <RecordRow
+                  icon={current.icon}
+                  tone={current.tone}
+                  label={current.action}
+                  meta={current.duration}
+                  muted={!current.open}
+                  action={current.open ? { label: "Lever", onClick: () => undefined } : undefined}
+                />
+              </RecordCard>
+            </DetailSection>
+            <DetailSection title="Preuves">
+              <QuoteCard
+                person={{ name: current.member }}
+                meta={`il y a ${current.at}`}
+                emptyText="Message sans texte"
+                text="Vous avez vu ? Il en reste cinq, dépêchez-vous."
+                details={[{ label: "Salon", value: "#discussion" }]}
+                source="Ajoutée par sarah"
+                link={{ label: "Voir sur Discord", href: "https://discord.com" }}
+              />
+            </DetailSection>
             <DetailSection title="Activité">
               <Timeline>
                 <TimelineEvent person={{ name: "sarah" }} meta={`il y a ${current.at}`}>

@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect, useRef, Fragment } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { useCrumbs } from "@/hooks/useCrumbs"
+import { useWorkspace, type Trail } from "@/contexts/WorkspaceContext"
+import { useCrumbs, type Crumb } from "@/hooks/useCrumbs"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useViewportHeight } from "@/hooks/useViewportHeight"
 import { OpenRowIcon } from "@/components/kit/icons"
@@ -55,6 +56,18 @@ export function DashboardPage(props: DashboardPageProps) {
       <Dashboard {...props} />
     </WorkspaceProvider>
   )
+}
+
+/** Prolonge le chemin d'une adresse avec celui de la sous-page affichée. */
+function withTrail(crumbs: Crumb[], trail: Trail | undefined): Crumb[] {
+  if (!trail) return crumbs
+  const page = crumbs[crumbs.length - 1]
+  return [
+    ...crumbs.slice(0, -1),
+    // L'accueil du module garde le nom que lui donne son adresse.
+    { label: page.label, onClick: () => trail.open(0) },
+    ...trail.labels.slice(1).map((label, i) => ({ label, onClick: () => trail.open(i + 1) })),
+  ]
 }
 
 function Dashboard({ user }: DashboardPageProps) {
@@ -154,7 +167,8 @@ function Dashboard({ user }: DashboardPageProps) {
   }, [t])
 
   const crumbs = useCrumbs()
-  const breadcrumbItems = crumbs(location)
+  const { activeId, trails } = useWorkspace()
+  const breadcrumbItems = withTrail(crumbs(location), trails[activeId])
   usePageTitle(breadcrumbItems[breadcrumbItems.length - 1].label)
 
   // Prépare la liste des serveurs pour le command menu (avec icône)
@@ -199,6 +213,12 @@ function Dashboard({ user }: DashboardPageProps) {
                             ) : crumb.href ? (
                               <BreadcrumbLink asChild>
                                 <Link to={crumb.href}>{crumb.label}</Link>
+                              </BreadcrumbLink>
+                            ) : crumb.onClick ? (
+                              <BreadcrumbLink asChild>
+                                <button type="button" onClick={crumb.onClick} className="cursor-pointer">
+                                  {crumb.label}
+                                </button>
                               </BreadcrumbLink>
                             ) : (
                               <span>{crumb.label}</span>
