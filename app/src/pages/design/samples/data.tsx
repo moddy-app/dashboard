@@ -36,6 +36,10 @@ import {
   LauncherPage,
   LauncherTile,
   ReaderPage,
+  LinkRow,
+  Section,
+  SettingsPage,
+  Standing,
 } from "@/components/kit"
 import { CrownIcon, DownloadIcon,
   AddIcon,
@@ -337,6 +341,31 @@ export function LauncherSample() {
           ))}
       </LauncherGrid>
     </LauncherPage>
+  )
+}
+
+/** Où l'on en est sur une échelle : état du compte. */
+export function StandingSample() {
+  return (
+    <SettingsPage title="Situation" description="Une phrase, puis sa place sur une échelle courte.">
+      <Standing
+        title="Votre compte est en règle"
+        description="Rien ne vous est reproché, vous avez accès à tout Moddy."
+        steps={["Tout va bien", "Avertissement", "Limité", "Suspendu"]}
+        current={0}
+        tone="success"
+      />
+      <Standing
+        title="Votre accès est limité"
+        description="Moddy continue de fonctionner sur vos serveurs."
+        steps={["Tout va bien", "Avertissement", "Limité", "Suspendu"]}
+        current={2}
+        tone="warning"
+      />
+      <Section>
+        <LinkRow label="Conditions d'utilisation" href="https://moddy.app/terms" />
+      </Section>
+    </SettingsPage>
   )
 }
 

@@ -1,7 +1,7 @@
 import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { UNSAFE_NavigationContext, useRoutes, type Location } from "react-router-dom"
 
-import { DashboardSanctionBanner } from "@/components/violations/sanction-banner"
+import { SanctionGuard } from "@/components/violations/sanction-guard"
 import { PaneContext, useWorkspace, type Workspace } from "@/contexts/WorkspaceContext"
 import { dashboardRoutes } from "@/dashboard-routes"
 
@@ -67,13 +67,7 @@ const PaneRoutes = memo(function PaneRoutes({ location }: { location: Location }
   return useRoutes(framed, location)
 })
 
-// Le bandeau de sanction dépend de la page : il est rendu avec elle.
 const framed = dashboardRoutes.map((route) => ({
   ...route,
-  element: (
-    <>
-      <DashboardSanctionBanner />
-      {route.element}
-    </>
-  ),
+  element: <SanctionGuard>{route.element}</SanctionGuard>,
 }))

@@ -51,11 +51,12 @@ interface HeadingProps {
   primary?: KitPrimaryAction
   /** Page parente d'une sous-page. Alimente aussi le fil d'Ariane. */
   back?: KitBack
+  /** `false` quand l'adresse donne déjà le fil d'Ariane (`useCrumbs`). */
+  trail?: false
 }
 
-function Heading({ title, image, description, status, actions, primary, back }: HeadingProps) {
-  const PrimaryIcon = primary?.icon
-  useTrail(title, back)
+function Heading({ title, image, description, status, actions, primary, back, trail }: HeadingProps) {
+  useTrail(title, trail === false ? undefined : back)
   return (
     <header className="flex flex-col gap-1">
       {back && (
@@ -72,7 +73,7 @@ function Heading({ title, image, description, status, actions, primary, back }: 
         </Button>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+        <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-3 gap-y-1">
           {image && <PersonAvatar name={title} image={image.src} size="large" />}
           <h1 className="min-w-0 text-2xl leading-9 font-medium text-balance">{title}</h1>
           {status}
@@ -80,21 +81,21 @@ function Heading({ title, image, description, status, actions, primary, back }: 
       {(actions || primary) && (
         <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2">
           {actions}
-          {primary && (
-            <Button type="button" onClick={primary.onClick} disabled={primary.disabled || primary.pending}>
-              {primary.pending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                PrimaryIcon && <PrimaryIcon data-icon="inline-start" />
-              )}
-              {primary.label}
-            </Button>
-          )}
+          {primary && <PrimaryButton {...primary} />}
         </div>
       )}
       </div>
       {description && <p className="max-w-prose text-pretty text-muted-foreground">{description}</p>}
     </header>
+  )
+}
+
+function PrimaryButton({ label, icon: Icon, onClick, pending, disabled }: KitPrimaryAction) {
+  return (
+    <Button type="button" onClick={onClick} disabled={disabled || pending}>
+      {pending ? <Spinner data-icon="inline-start" /> : Icon && <Icon data-icon="inline-start" />}
+      {label}
+    </Button>
   )
 }
 
@@ -193,7 +194,7 @@ interface BasePageProps extends HeadingProps {
 export interface SettingsPageProps extends BasePageProps {
   form?: KitForm
   /** Page en lecture seule : affiche la raison et désactive tous les champs. */
-  locked?: { title: string; description?: string } | null
+  locked?: { title: string; description?: string; action?: { label: string; onClick: () => void } } | null
   /** `<Notice>` : problème qui concerne toute la page. */
   notice?: ReactNode
   /** Aperçu de ce qu'on règle. À côté des réglages et toujours visible ; au-dessus si la place manque. */
@@ -208,7 +209,7 @@ export function SettingsPage({ loading, error, onRetry, form, locked, notice, pr
         className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", space.page, space.header)}
       >
         <div className={cn("flex flex-col gap-6", space.inset)}>
-          <Heading {...heading} />
+          <Heading {...heading} primary={locked ? undefined : heading.primary} />
         </div>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />
@@ -217,7 +218,11 @@ export function SettingsPage({ loading, error, onRetry, form, locked, notice, pr
         ) : (
           <>
             {notice}
-            {locked && <Notice title={locked.title}>{locked.description}</Notice>}
+            {locked && (
+              <Notice tone="warning" title={locked.title} action={locked.action}>
+                {locked.description}
+              </Notice>
+            )}
             <div className={cn("flex flex-col", space.sections, preview && "@[1000px]/kit:flex-row-reverse @[1000px]/kit:items-start")}>
               {preview && <aside className="flex shrink-0 justify-center @[1000px]/kit:sticky @[1000px]/kit:top-6">{preview}</aside>}
               <fieldset disabled={!!locked} className={cn("flex min-w-0 flex-1 flex-col", space.sections)}>
@@ -297,12 +302,16 @@ interface LauncherPageProps {
   person: KitPerson
   /** Au-delà de quelques éléments ; Entrée ouvre le premier résultat. */
   search?: ListPageProps["search"] & { onSubmit: () => void }
+  /** Boutons sous la description, quand la page demande d'agir plutôt que de choisir. */
+  primary?: KitPrimaryAction
+  /** `<Action>`, à côté du bouton principal. */
+  actions?: ReactNode
   /** `<LauncherGrid>` puis des `<Section>`. */
   children: ReactNode
 }
 
 /** Page d'arrivée : qui l'on est, puis où l'on va. */
-export function LauncherPage({ title, description, person, search, children }: LauncherPageProps) {
+export function LauncherPage({ title, description, person, search, primary, actions, children }: LauncherPageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[784px] flex-col", space.page, space.sections)}>
@@ -312,6 +321,12 @@ export function LauncherPage({ title, description, person, search, children }: L
             <h1 className="text-2xl leading-9 font-medium text-balance">{title}</h1>
             <p className="text-base text-pretty text-muted-foreground">{description}</p>
           </div>
+          {(primary || actions) && (
+            <div className={cn("flex flex-wrap items-center justify-center", space.group)}>
+              {primary && <PrimaryButton {...primary} />}
+              {actions}
+            </div>
+          )}
           {search && (
             <form
               className="mt-2 w-full max-w-[480px]"

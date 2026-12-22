@@ -2700,17 +2700,9 @@
   },
   "violations": {
     "title": "Violations",
-    "description": "Moddy sanctions breaches of its usage rules. This page lists what your account or your servers were flagged for, what it actually changes, and how to contest it. The rules are set out in",
-    "termsLink": "our Terms of Use",
-    "scaleTitle": "Your account standing",
     "refresh": "Refresh",
-    "appeal": "Contest this decision",
-    "locked": "Unavailable",
-    "viewOnly": "View only",
-    "guildSuspendedShort": "Server suspended",
     "premiumBlockedTitle": "Moddy Max unavailable",
     "premiumBlocked": "You cannot subscribe while a sanction is on your account. An existing paid subscription stays manageable and cancellable.",
-    "premiumGuildBlocked": "This server is sanctioned and cannot be attached to a subscription.",
     "premiumSuspendedTitle": "Subscription suspended by a sanction",
     "premiumSuspendedDescription": "Your subscription still exists and is still paid, but the sanction makes it inoperative: Max features no longer apply. It will be cancelled, without refund, if the sanction is not lifted in time.",
     "level": {
@@ -2721,7 +2713,7 @@
     },
     "ladder": {
       "none": "All good",
-      "warn": "Warning",
+      "warn": "Warned",
       "limited": "Limited",
       "suspended": "Suspended"
     },
@@ -2735,93 +2727,83 @@
       "expired": "Expired",
       "revoked": "Lifted"
     },
-    "scope": {
-      "all": "All",
-      "active": "Active",
-      "user": "My account",
-      "guilds": "My servers"
-    },
     "status": {
       "none": {
-        "title": "No active sanction",
-        "description": "Nothing is held against you: you have access to all of Moddy."
+        "title": "Your account is in good standing",
+        "description": "Nothing is held against you, you have access to all of Moddy."
       },
       "warn": {
         "title": "You have received a warning",
-        "description": "A breach of our rules was found and recorded. Nothing is blocked for now — your access to Moddy is exactly what it was. Another breach, however, leads to a limitation."
+        "description": "Nothing is blocked. Another breach would lead to a limitation."
       },
       "limited": {
         "title": "Your access is limited",
-        "description": "Moddy keeps running on your servers and you can still adjust everything already set up. Two things are closed to you: subscribing to Moddy Max, and putting into service a module you had never configured before."
+        "description": "Moddy keeps running on your servers."
       },
       "suspended": {
         "title": "Your access is suspended",
-        "description": "You no longer have access to the dashboard or to Moddy. This page is what remains, to understand why and to contest it."
-      }
+        "description": "You no longer have access to the dashboard or to Moddy."
+      },
+      "serversOnly": "The active sanction targets one of your servers, not your account."
     },
     "list": {
-      "activeTitle": "Active",
+      "active": "Active violations",
+      "past": "Past violations",
       "resolved": "Closed",
-      "emptyTitle": "No violations",
-      "emptyDescription": "Nothing has been held against your account or your servers.",
-      "affects": "Affects",
-      "moreServers": "+{{count}} servers"
+      "showAll": "Show all ({{count}})",
+      "loadError": "Your violations could not be loaded.",
+      "moreServers_one": "{{count}} more server",
+      "moreServers_other": "{{count}} more servers"
     },
     "detail": {
-      "back": "Back",
       "breadcrumb": "Violation",
-      "openedOn": "Recorded on {{date}}",
-      "created": "Recorded {{date}}",
-      "details": "Details",
       "subjects": "Who is affected",
-      "measures": "Measures taken",
-      "dates": "Date",
-      "applies": "What this changes",
+      "details": "Details",
+      "recordedOn": "Recorded on",
+      "issuer": "Issued by",
+      "issuedByModdy": "The Moddy team",
       "until": "Until {{date}}",
       "permanent": "Permanent",
-      "notFoundTitle": "Violation not found",
       "notFoundDescription": "This violation does not exist, or it does not concern you.",
-      "appealTitle": "Think this is a mistake?",
-      "appealDescription": "Contests are handled on the Moddy support server, where a team member picks the case back up. Contesting does not pause the sanction: it stays in force while it is reviewed.",
-      "issuedBy": "Issued by {{issuer}}",
-      "issuedByModdy": "the Moddy team"
+      "loadError": "This violation could not be loaded.",
+      "reference_one": "Reference",
+      "reference_other": "References"
     },
     "enforcement": {
       "title": {
-        "pending": "What happens next",
+        "pending": "The measures are about to be applied",
         "halted": "Contest under review",
-        "executed": "Measures applied",
-        "cancelled": "Cancelled"
+        "executed": "Measures applied"
       },
-      "pendingDescription": "Unless a contest succeeds before {{date}}, the measures below will be applied.",
-      "haltedDescription": "The team paused the countdown while your contest is reviewed. The sanction itself stays in force.",
+      "pendingDescription": "Unless a contest is accepted before {{date}}, the measures will be applied.",
+      "haltedDescription": "The countdown is paused. The sanction stays in place during the review.",
+      "inDays": "You have {{days}}d {{hours}}h left to contest",
+      "inHours": "You have {{hours}}h {{minutes}}min left to contest",
+      "inMinutes": "You have {{minutes}} min left to contest",
       "executedDescription": "The measures were applied on {{date}}.",
-      "inDays": "{{days}}d {{hours}}h left",
-      "inHours": "{{hours}}h {{minutes}}min left",
-      "inMinutes": "{{minutes}} min left",
       "premiumWarning": "Your paid subscription will be cancelled at the deadline, without refund."
     },
     "banner": {
       "seeDetails": "See details",
-      "until": "Until {{date}}",
+      "until": "Until {{date}}.",
       "userLimitedTitle": "Your access to Moddy is limited",
-      "userLimitedDescription": "You can still adjust the modules already set up. Subscribing to Moddy Max and putting a new module into service are closed to you.",
+      "userLimitedDescription": "You can no longer subscribe to Moddy Max or enable a new module. The ones already set up stay editable.",
       "guildLimitedTitle": "This server is limited",
-      "guildLimitedDescription": "Moddy keeps running on {{guild}}, but Automod is off there and no new module can be put into service.",
+      "guildLimitedDescription": "Automod is off here, and no new module can be enabled. Everything else works.",
       "guildSuspendedTitle": "This server is suspended",
       "guildSuspendedDescription": "Moddy has left {{guild}}. Its settings are no longer reachable.",
-      "newModuleBlockedTitle": "This module cannot be put into service",
-      "newModuleBlockedDescription": "A sanction forbids enabling a module that has never been configured. The ones already set up stay fully editable.",
+      "newModuleBlockedTitle": "This module cannot be enabled",
+      "newModuleBlockedDescription": "A sanction prevents enabling a new module. The ones already set up stay editable.",
       "automodBlockedTitle": "Automod is off here",
-      "automodBlockedDescription": "A sanction on this server turned Automod off: its settings are frozen until the sanction is lifted."
+      "automodBlockedDescription": "A sanction targets this server. Your settings are kept and will come back once it is lifted."
     },
     "errors": {
       "default": "Action refused by a sanction",
       "user_suspended": "Your account is suspended",
       "guild_suspended": "This server is suspended",
-      "premium_blocked_user": "Subscribing is closed while your account is sanctioned",
+      "premium_blocked_user": "You cannot subscribe while your account is sanctioned",
       "premium_blocked_guild": "This server cannot be attached to a subscription",
-      "new_module_blocked": "You cannot put a new module into service",
+      "new_module_blocked": "You cannot enable a new module",
       "automod_ai_blocked": "Automod is off on this server"
     },
     "errorSubject": {
@@ -2831,22 +2813,39 @@
     "errorReferences": "{{refs}}",
     "suspended": {
       "title": "Your access to Moddy is suspended",
-      "headlinePrefix": "Your access to Moddy is",
-      "description": "A breach of our rules ended your access. This page stays available so you can see what you were flagged for and contest it. The rules are set out in",
+      "description": "A breach of our rules ended your access. You can contest this decision.",
+      "why": "What you were flagged for",
       "recheck": "Check again",
-      "pastRecord": "Past violations",
-      "billingTitle": "Billing",
-      "billingDescription": "A sanction never touches your money: your invoices stay readable and your subscription cancellable at any time.",
       "billingAction": "Manage billing",
+      "billingDescription": "Your invoices and subscription stay accessible",
       "billingError": "Could not open the billing portal. Try again in a moment.",
-      "backToSummary": "Back to summary",
+      "backToSummary": "Summary",
       "emptyTitle": "Details unavailable",
-      "emptyDescription": "The sanction details could not be loaded. Contact support with your account ID.",
-      "activeRecord": "Active violations"
+      "emptyDescription": "The sanction details could not be loaded. Contact support."
     },
     "subject": {
-      "you": "your account",
+      "youTitle": "Your account",
       "guild": "this server"
+    },
+    "terms": "Terms of Use",
+    "termsDescription": "The rules that apply to your account and your servers",
+    "access": {
+      "title": "What this changes",
+      "premium": "Subscribe to Moddy Max",
+      "newModule": "Enable a new module",
+      "existing": "Edit the modules already set up",
+      "closed": "Unavailable",
+      "open": "Available"
+    },
+    "contest": {
+      "action": "Contest",
+      "title": "Contest the sanction",
+      "description": "Write to the team on the Moddy support server. Someone will review the decision.",
+      "open": "Open support",
+      "reference_one": "Reference to give",
+      "reference_other": "References to give",
+      "meanwhile": "During the review",
+      "stays": "The sanction stays in place"
     }
   },
   "brocoli": {

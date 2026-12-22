@@ -1,5 +1,4 @@
 import { Spinner } from '@/components/ui/spinner'
-import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { BellIcon, BillingIcon, CrownIcon, DocsIcon, HelpIcon, InfractionIcon, LogOutIcon, ScaleIcon, SettingsIcon, SwitchIcon } from '@/components/kit/icons'
 import { useTranslation } from "react-i18next"
@@ -29,6 +28,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { Badge } from "@/components/ui/badge"
+import { Status } from "@/components/kit"
 import { LEVEL_TONE } from "@/lib/sanctions"
 import type { User } from "@/lib/auth"
 
@@ -107,6 +107,9 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              {/* Sous sanction, souscrire serait refusé : l'entrée disparaît. */}
+              {!sanction.restricted && (
+              <>
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <a href="https://www.moddy.app/navigation/subscriptions/" target="_blank" rel="noopener noreferrer">
@@ -116,6 +119,8 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
+              </>
+              )}
               <DropdownMenuGroup>
                 <DropdownMenuItem onClick={() => onOpenSettings?.()}>
                   <SettingsIcon />
@@ -149,10 +154,9 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                   <InfractionIcon />
                   {t('violations.title')}
                   {sanction.level !== 'none' && (
-                    <span
-                      className={cn('ml-auto size-1.5 rounded-full', LEVEL_TONE[sanction.level].dot)}
-                      aria-hidden
-                    />
+                    <span className="ml-auto">
+                      <Status tone={LEVEL_TONE[sanction.level]} label={t(`violations.level.${sanction.level}`)} />
+                    </span>
                   )}
                 </DropdownMenuItem>
               </DropdownMenuGroup>

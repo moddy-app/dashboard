@@ -18,7 +18,7 @@ import {
 import { GuildContext, type GuildContextValue } from "@/contexts/GuildContext"
 import type { Channel, Role } from "@/types/api"
 import { CollectionSample, EditorSample } from "@/pages/design/samples/collection"
-import { CatalogSample, LauncherSample, ListSample, ReaderSample, SplitSample } from "@/pages/design/samples/data"
+import { CatalogSample, LauncherSample, StandingSample, ListSample, ReaderSample, SplitSample } from "@/pages/design/samples/data"
 import { SettingsSample } from "@/pages/design/samples/settings"
 import { StatesSample } from "@/pages/design/samples/states"
 import { WindowSample } from "@/pages/design/samples/window"
@@ -49,6 +49,7 @@ const PAGES = [
   { id: "split", label: "Liste et dossier" },
   { id: "catalog", label: "Catalogue" },
   { id: "launcher", label: "Accueil" },
+  { id: "standing", label: "Situation" },
   { id: "reader", label: "Lecture" },
   { id: "window", label: "Paramètres" },
   { id: "states", label: "États" },
@@ -98,6 +99,7 @@ export function DesignPage() {
               {current.id === "split" && <SplitSample />}
               {current.id === "catalog" && <CatalogSample />}
               {current.id === "launcher" && <LauncherSample />}
+              {current.id === "standing" && <StandingSample />}
               {current.id === "reader" && <ReaderSample />}
               {current.id === "window" && <WindowSample onClose={() => open("settings")} />}
               {current.id === "states" && <StatesSample />}

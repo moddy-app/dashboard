@@ -4,12 +4,14 @@ import { useNavigate } from "react-router-dom"
 
 import { Action, EmptyState, LauncherGrid, LauncherPage, LauncherTile, LinkRow, Section, Status, Tag } from "@/components/kit"
 import { AddIcon, CrownIcon, SearchIcon, ServersIcon } from "@/components/kit/icons"
+import { SanctionNotice } from "@/components/violations/sanction-notice"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { useGuildAttributes } from "@/hooks/useGuildAttributes"
 import { usePremiumGuilds } from "@/hooks/usePremiumGuilds"
 import { getAvatarUrl, getDisplayName, getGuildIconUrl } from "@/lib/auth"
+import { LEVEL_TONE } from "@/lib/sanctions"
 import { resolveVerifiedKind } from "@/lib/verified"
 
 const INVITE_URL = "https://discord.com/oauth2/authorize?client_id=1373916203814490194"
@@ -51,6 +53,7 @@ export function GuildSelectionView() {
           : undefined
       }
     >
+      <SanctionNotice />
       {servers.length === 0 ? (
         <EmptyState
           icon={ServersIcon}
@@ -74,7 +77,7 @@ export function GuildSelectionView() {
                 tag={
                   // Un avertissement ne verrouille rien : le signaler ici inquiéterait pour rien.
                   restricted ? (
-                    <Status tone={level === "suspended" ? "danger" : "warning"} label={t(`violations.level.${level}`)} />
+                    <Status tone={LEVEL_TONE[level]} label={t(`violations.level.${level}`)} />
                   ) : (
                     // Un serveur officiel n'affiche rien de l'offre payante.
                     premiumIds.has(id) && kind !== "official" && <Tag icon={CrownIcon} label="Moddy Max" />

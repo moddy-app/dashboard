@@ -66,7 +66,7 @@ export function useCrumbs() {
         // Ici l'URL porte le group_id (UUID) : on relit la référence depuis
         // la liste déjà chargée par SanctionProvider, sans appel réseau de plus.
         const references = sanctionGroups.find((g) => g.group_id === groupId)?.references
-        items.push({ label: references?.join(', ') || t('violations.detail.breadcrumb') })
+        items.push({ label: references?.[0] || t('violations.detail.breadcrumb') })
       }
       return items
     }

@@ -161,6 +161,8 @@ export function Person({ name, image, icon }: KitPerson) {
   )
 }
 
+// `Alert` peint ses icônes dans la couleur du texte : il faut insister.
+const NOTICE_TONE = { info: "text-info!", success: "text-success!", warning: "text-warning!", danger: "text-destructive!" }
 const NOTICE_ICON = { info: InfoIcon, success: CheckIcon, warning: WarningIcon, danger: ErrorIcon }
 
 interface NoticeProps {
@@ -180,7 +182,7 @@ export function Notice({ tone = "info", title, items, action, onDismiss, childre
   const Icon = NOTICE_ICON[tone]
   return (
     <Alert className="rounded-2xl border-transparent shadow-xs">
-      <Icon className={TEXT[tone]} />
+      <Icon className={NOTICE_TONE[tone]} />
       <AlertTitle>{title}</AlertTitle>
       {children && <AlertDescription>{children}</AlertDescription>}
       {items && items.length > 0 && (

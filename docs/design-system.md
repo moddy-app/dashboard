@@ -26,6 +26,9 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
 | Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
+| Dire où en est un compte | `SettingsPage` + `Standing` (une phrase, puis une échelle de quelques étapes) |
+| Expliquer pourquoi il n'y a rien à montrer | `CenteredPage` + `EmptyState` dans le cadre, `StandalonePage` dehors |
+| Afficher une page du kit hors du cadre (compte suspendu) | `FullScreen` autour de la page |
 | Choisir parmi des éléments | `CatalogPage` + `CatalogGrid` / `CatalogCard` |
 
 Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`,

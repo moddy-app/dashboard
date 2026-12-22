@@ -9,6 +9,7 @@ import { SettingsPage, type SettingsPageProps } from "@/components/kit/page"
 import { ConfirmDialog } from "@/components/kit/section"
 import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
+import { useSanctionLock } from "@/hooks/useSanctionLock"
 import { handleSaveError } from "@/lib/handle-error"
 import { getModuleDefinition, getModuleStatus, readModuleState, type ModuleStatus } from "@/lib/modules"
 import type { ModuleState } from "@/types/api"
@@ -40,6 +41,7 @@ export function ModulePage({ moduleId, link, onReset, children, ...page }: Modul
   const { t } = useTranslation()
   const { modules, setModuleState, disableModule } = useGuildContext()
   const navigate = useNavigate()
+  const sanctioned = useSanctionLock(moduleId)
   const [busy, setBusy] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -72,6 +74,7 @@ export function ModulePage({ moduleId, link, onReset, children, ...page }: Modul
     }
   }
 
+  const locked = page.locked ?? sanctioned
   const items = [
     link && { label: link.label, icon: link.icon, onSelect: () => navigate(link.to) },
     state !== "active" && {
@@ -108,13 +111,14 @@ export function ModulePage({ moduleId, link, onReset, children, ...page }: Modul
         title={t(def.titleKey)}
         description={t(def.descriptionKey)}
         status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
-        // Rien à arrêter ni à effacer tant que le module n'a jamais servi.
+        // Rien à arrêter ni à effacer tant que le module n'a jamais servi, ni sous sanction.
         actions={
-          status !== "not_configured" && (
+          status !== "not_configured" && !locked && (
             <MoreMenu items={items} />
           )
         }
         {...page}
+        locked={locked}
       >
         {children}
       </SettingsPage>

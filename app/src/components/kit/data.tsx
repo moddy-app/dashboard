@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
-import { PersonAvatar } from "@/components/kit/elements"
+import { PersonAvatar, type Tone } from "@/components/kit/elements"
 import { BackIcon, OpenRowIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
 import type { KitIcon, KitPerson } from "@/components/kit/types"
@@ -264,6 +264,46 @@ export function LauncherTile({ title, image, mark, tag, disabled, onOpen }: Laun
         </span>
         {tag}
       </span>
+    </Card>
+  )
+}
+
+/* --------------------------------------------------------------- situation */
+
+const SCALE: Record<Tone, string> = {
+  neutral: "bg-muted-foreground/40",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+  info: "bg-info",
+}
+
+interface StandingProps {
+  title: string
+  description: string
+  /** Du meilleur au pire. */
+  steps: string[]
+  /** Rang de l'étape en cours. */
+  current: number
+  tone: Tone
+}
+
+/** Où l'on en est sur une échelle courte : la phrase d'abord, l'échelle dessous. */
+export function Standing({ title, description, steps, current, tone }: StandingProps) {
+  return (
+    <Card className="gap-6 px-4 py-5 shadow-xs ring-0">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg leading-7 font-medium">{title}</h2>
+        <p className="text-pretty text-muted-foreground">{description}</p>
+      </div>
+      <ol className="flex gap-1.5">
+        {steps.map((step, i) => (
+          <li key={step} aria-current={i === current ? "step" : undefined} className="flex min-w-0 flex-1 flex-col gap-2">
+            <span aria-hidden className={cn("h-1.5 rounded-full", i <= current ? SCALE[tone] : "bg-muted")} />
+            <span className={cn("truncate text-xs", i === current ? "font-medium" : "text-muted-foreground")}>{step}</span>
+          </li>
+        ))}
+      </ol>
     </Card>
   )
 }

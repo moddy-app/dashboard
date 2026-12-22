@@ -18,6 +18,7 @@ import {
 import { CrownIcon } from "@/components/kit/icons"
 import { DebugErrorOverlay } from "@/components/debug-error-overlay"
 import { ErrorPage } from "@/components/error-state"
+import { SanctionNotice } from "@/components/violations/sanction-notice"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
@@ -133,6 +134,7 @@ export function GuildOverviewPage() {
       }
       figures={<Figures items={figures} />}
     >
+      <SanctionNotice guildId={selectedGuildId} />
       {activity.cases.length > 0 && (
         <Section
           title={t("guildOverview.recentCases")}
@@ -167,10 +169,6 @@ export function GuildOverviewPage() {
               icon={def.icon}
               title={t(def.titleKey)}
               description={t(def.descriptionKey)}
-              // Une sanction interdit d'en activer un nouveau.
-              status={
-                gates.canEnableNewModule ? undefined : <Status tone="warning" label={t("violations.locked")} />
-              }
             />
           ))}
         </CatalogGrid>

@@ -144,22 +144,34 @@ function ReaderSearchField({ value, onChange, placeholder, result, onStep }: Rea
   )
 }
 
-/** Page hors du cadre qui n'a encore rien à lire : chargement, ou `<EmptyState>`. */
-export function StandalonePage({ loading, children }: { loading?: boolean; children?: ReactNode }) {
+/** Toute la fenêtre, sans barre latérale ni onglets, pour une page du kit affichée hors du cadre. */
+export function FullScreen({ children }: { children: ReactNode }) {
+  return <div className="h-[var(--app-height,100dvh)]">{children}</div>
+}
+
+/** Rien d'autre à montrer qu'un chargement ou un `<EmptyState>`, au centre. */
+export function CenteredPage({ loading, children }: { loading?: boolean; children?: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <div className="h-[var(--app-height,100dvh)]">
-      <PageRoot>
-        <main className="flex min-h-full items-center justify-center py-10">
-          {loading ? (
-            <span role="status" aria-label={t("kit.loading")}>
-              <Spinner className="size-6 text-primary" />
-            </span>
-          ) : (
-            children
-          )}
-        </main>
-      </PageRoot>
-    </div>
+    <PageRoot>
+      <div className="flex min-h-full items-center justify-center py-10">
+        {loading ? (
+          <span role="status" aria-label={t("kit.loading")}>
+            <Spinner className="size-6 text-primary" />
+          </span>
+        ) : (
+          children
+        )}
+      </div>
+    </PageRoot>
+  )
+}
+
+/** Page hors du cadre qui n'a encore rien à lire : chargement, ou `<EmptyState>`. */
+export function StandalonePage(props: { loading?: boolean; children?: ReactNode }) {
+  return (
+    <FullScreen>
+      <CenteredPage {...props} />
+    </FullScreen>
   )
 }

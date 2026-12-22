@@ -23,6 +23,9 @@ const KIT_PAGES = [
   'src/components/cases/case{s-browser,-row,-detail,-activity,-evidence,-forms,-filter}.tsx',
   'src/pages/GuildCasesPage.tsx',
   'src/pages/MyCasesPage.tsx',
+  'src/components/violations/*.tsx',
+  'src/pages/ViolationsPage.tsx',
+  'src/pages/SuspendedPage.tsx',
 ]
 
 export default defineConfig([

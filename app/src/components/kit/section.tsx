@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { OpenRowIcon } from "@/components/kit/icons"
+import { ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
 import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
@@ -390,11 +390,14 @@ interface LinkRowProps {
   /** Un problème à corriger derrière cette ligne. */
   error?: string
   to?: string
+  /** Adresse hors du dashboard : s'ouvre dans un nouvel onglet du navigateur. */
+  href?: string
   onClick?: () => void
 }
 
 /** Réglage trop grand pour une ligne : son résumé, et on l'ouvre. */
-export function LinkRow({ label, description, value, error, to, onClick }: LinkRowProps) {
+export function LinkRow({ label, description, value, error, to, href, onClick }: LinkRowProps) {
+  const OpenIcon = href ? ExternalIcon : OpenRowIcon
   const body = (
     <>
       <FieldContent className={cn("min-w-0", space.hint)}>
@@ -403,11 +406,18 @@ export function LinkRow({ label, description, value, error, to, onClick }: LinkR
       </FieldContent>
       <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-2 text-muted-foreground">
         <span className={cn("truncate", error && "text-destructive")}>{error ?? value}</span>
-        <OpenRowIcon aria-hidden className="size-4 shrink-0" />
+        <OpenIcon aria-hidden className="size-4 shrink-0" />
       </span>
     </>
   )
-  const className = cn("flex w-full items-center justify-between gap-6 text-left", space.row, OPENABLE)
+  const className = cn("flex w-full items-center justify-between gap-6 text-left disabled:pointer-events-none disabled:opacity-60", space.row, OPENABLE)
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {body}
+      </a>
+    )
+  }
   return to ? (
     <Link to={to} className={className}>
       {body}
@@ -530,7 +540,7 @@ export function ItemRow({
         <ItemTitle className="text-base leading-6 font-medium">
           {/* Le bouton couvre la ligne : une seule cible, un seul arrêt au clavier. */}
           <button type="button" onClick={onOpen} className="text-left outline-none after:absolute after:-inset-x-4 after:inset-y-0">
-            {title}
+            <span className="line-clamp-2">{title}</span>
           </button>
         </ItemTitle>
         {typeof description === "string" ? (

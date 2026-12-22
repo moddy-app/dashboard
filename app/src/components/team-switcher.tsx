@@ -25,7 +25,8 @@ import { useSanctions } from "@/contexts/SanctionContext"
 import { usePremiumGuilds } from "@/hooks/usePremiumGuilds"
 import { useGuildAttributes } from "@/hooks/useGuildAttributes"
 import { VerifiedBadge } from "@/components/verified-badge"
-import { LevelDot } from "@/components/violations/violation-badges"
+import { Status } from "@/components/kit"
+import { LEVEL_TONE } from "@/lib/sanctions"
 import { resolveVerifiedKind } from "@/lib/verified"
 import { getGuildIconUrl } from "@/lib/auth"
 import { logger } from "@/lib/logger"
@@ -156,7 +157,6 @@ export function TeamSwitcher({ onRefreshGuilds, onRefreshGuild }: TeamSwitcherPr
                     className="gap-2 p-2"
                     data-active={isActive}
                     disabled={suspended}
-                    title={suspended ? t("violations.guildSuspendedShort") : undefined}
                   >
                     <Avatar className="size-6  shrink-0">
                       <AvatarImage
@@ -179,10 +179,9 @@ export function TeamSwitcher({ onRefreshGuilds, onRefreshGuild }: TeamSwitcherPr
                             <CrownIcon className="size-3 text-primary shrink-0" />
                           )}
                           {(suspended || level === "limited") && (
-                            <LevelDot
-                              level={level}
-                              title={t(`violations.level.${level}`)}
-                            />
+                            <span className="ml-auto shrink-0">
+                              <Status tone={LEVEL_TONE[level]} label={t(`violations.level.${level}`)} />
+                            </span>
                           )}
                         </>
                       )

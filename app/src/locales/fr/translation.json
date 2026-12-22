@@ -2700,17 +2700,9 @@
   },
   "violations": {
     "title": "Infractions",
-    "description": "Moddy sanctionne les manquements à ses règles d'utilisation. Cette page liste ce qui a été reproché à votre compte ou à vos serveurs, ce que ça change concrètement, et comment contester. Les règles sont détaillées dans",
-    "termsLink": "nos Conditions d'utilisation",
-    "scaleTitle": "État de votre compte",
     "refresh": "Actualiser",
-    "appeal": "Contester la décision",
-    "locked": "Indisponible",
-    "viewOnly": "Consultation seule",
-    "guildSuspendedShort": "Serveur suspendu",
     "premiumBlockedTitle": "Moddy Max indisponible",
     "premiumBlocked": "Vous ne pouvez pas souscrire tant qu'une sanction pèse sur votre compte. Un abonnement déjà payé reste gérable et résiliable.",
-    "premiumGuildBlocked": "Ce serveur est sanctionné : il ne peut pas être rattaché à un abonnement.",
     "premiumSuspendedTitle": "Abonnement suspendu par une sanction",
     "premiumSuspendedDescription": "Votre abonnement existe toujours et reste payé, mais la sanction le rend inopérant : les fonctionnalités Max ne s'appliquent plus. Il sera résilié, sans remboursement, si la sanction n'est pas levée à temps.",
     "level": {
@@ -2721,7 +2713,7 @@
     },
     "ladder": {
       "none": "Tout va bien",
-      "warn": "Avertissement",
+      "warn": "Averti",
       "limited": "Limité",
       "suspended": "Suspendu"
     },
@@ -2735,93 +2727,83 @@
       "expired": "Expirée",
       "revoked": "Levée"
     },
-    "scope": {
-      "all": "Toutes",
-      "active": "En cours",
-      "user": "Mon compte",
-      "guilds": "Mes serveurs"
-    },
     "status": {
       "none": {
-        "title": "Aucune sanction active",
-        "description": "Rien ne vous est reproché : vous avez accès à tout Moddy."
+        "title": "Votre compte est en règle",
+        "description": "Rien ne vous est reproché, vous avez accès à tout Moddy."
       },
       "warn": {
         "title": "Vous avez reçu un avertissement",
-        "description": "Un manquement à nos règles a été relevé et noté. Rien n'est bloqué pour l'instant : votre accès à Moddy est exactement le même qu'avant. Un nouveau manquement, en revanche, mènera à une limitation."
+        "description": "Rien n'est bloqué. Un nouveau manquement mènerait à une limitation."
       },
       "limited": {
         "title": "Votre accès est limité",
-        "description": "Moddy continue de fonctionner sur vos serveurs et vous pouvez toujours régler ce qui est déjà en place. Deux choses vous sont fermées : souscrire à Moddy Max, et mettre en service un module que vous n'aviez encore jamais configuré."
+        "description": "Moddy continue de fonctionner sur vos serveurs."
       },
       "suspended": {
         "title": "Votre accès est suspendu",
-        "description": "Vous n'avez plus accès au dashboard ni à Moddy. Il vous reste cette page, pour comprendre pourquoi et contester."
-      }
+        "description": "Vous n'avez plus accès au dashboard ni à Moddy."
+      },
+      "serversOnly": "La sanction en cours vise un de vos serveurs, pas votre compte."
     },
     "list": {
-      "activeTitle": "En cours",
+      "active": "Infractions en cours",
+      "past": "Infractions passées",
       "resolved": "Terminée",
-      "emptyTitle": "Aucune infraction",
-      "emptyDescription": "Rien n'a été reproché à votre compte ni à vos serveurs.",
-      "affects": "Vise",
-      "moreServers": "+{{count}} serveurs"
+      "showAll": "Tout afficher ({{count}})",
+      "loadError": "La liste de vos infractions n'a pas pu être chargée.",
+      "moreServers_one": "{{count}} autre serveur",
+      "moreServers_other": "{{count}} autres serveurs"
     },
     "detail": {
-      "back": "Retour",
       "breadcrumb": "Infraction",
-      "openedOn": "Constatée le {{date}}",
-      "created": "Constatée {{date}}",
-      "details": "Détails",
       "subjects": "Qui est visé",
-      "measures": "Mesures prises",
-      "dates": "Date",
-      "applies": "Ce qui s'applique",
+      "details": "Détails",
+      "recordedOn": "Constatée le",
+      "issuer": "Prononcée par",
+      "issuedByModdy": "L'équipe Moddy",
       "until": "Jusqu'au {{date}}",
       "permanent": "Définitive",
-      "notFoundTitle": "Infraction introuvable",
       "notFoundDescription": "Cette infraction n'existe pas, ou elle ne vous concerne pas.",
-      "appealTitle": "Vous pensez que c'est une erreur ?",
-      "appealDescription": "Les contestations se font sur le serveur de support Moddy, où un membre de l'équipe reprend le dossier. Contester ne suspend pas la sanction : elle reste en vigueur pendant l'examen.",
-      "issuedBy": "Prononcée par {{issuer}}",
-      "issuedByModdy": "l'équipe Moddy"
+      "loadError": "Cette infraction n'a pas pu être chargée.",
+      "reference_one": "Référence",
+      "reference_other": "Références"
     },
     "enforcement": {
       "title": {
-        "pending": "Ce qui va se passer",
+        "pending": "Les mesures vont être appliquées",
         "halted": "Contestation en cours d'examen",
-        "executed": "Mesures appliquées",
-        "cancelled": "Annulé"
+        "executed": "Mesures appliquées"
       },
-      "pendingDescription": "Sans contestation retenue d'ici le {{date}}, les mesures ci-dessous seront appliquées.",
-      "haltedDescription": "L'équipe a mis le décompte en pause le temps d'examiner votre contestation. La sanction, elle, reste en vigueur.",
+      "pendingDescription": "Sans contestation acceptée d'ici le {{date}}, les mesures seront appliquées.",
+      "haltedDescription": "Le décompte est en pause. La sanction reste en place pendant l'examen.",
+      "inDays": "Il vous reste {{days}} j {{hours}} h pour contester",
+      "inHours": "Il vous reste {{hours}} h {{minutes}} min pour contester",
+      "inMinutes": "Il vous reste {{minutes}} min pour contester",
       "executedDescription": "Les mesures ont été appliquées le {{date}}.",
-      "inDays": "Encore {{days}} j {{hours}} h",
-      "inHours": "Encore {{hours}} h {{minutes}} min",
-      "inMinutes": "Encore {{minutes}} min",
       "premiumWarning": "Votre abonnement payant sera résilié à l'échéance, sans remboursement."
     },
     "banner": {
       "seeDetails": "Voir le détail",
-      "until": "Jusqu'au {{date}}",
+      "until": "Jusqu'au {{date}}.",
       "userLimitedTitle": "Votre accès à Moddy est limité",
-      "userLimitedDescription": "Vous pouvez toujours régler les modules déjà en place. Souscrire à Moddy Max et mettre en service un nouveau module vous sont fermés.",
+      "userLimitedDescription": "Vous ne pouvez plus souscrire à Moddy Max ni activer un nouveau module. Ceux déjà en place restent modifiables.",
       "guildLimitedTitle": "Ce serveur est limité",
-      "guildLimitedDescription": "Moddy continue de tourner sur {{guild}}, mais Automod y est coupé et aucun nouveau module ne peut y être mis en service.",
+      "guildLimitedDescription": "Automod y est coupé, et aucun nouveau module ne peut y être activé. Le reste fonctionne.",
       "guildSuspendedTitle": "Ce serveur est suspendu",
-      "guildSuspendedDescription": "Moddy a quitté {{guild}}. Sa configuration n'est plus accessible.",
-      "newModuleBlockedTitle": "Ce module ne peut pas être mis en service",
-      "newModuleBlockedDescription": "Une sanction interdit d'activer un module encore jamais configuré. Ceux déjà en place restent entièrement modifiables.",
+      "guildSuspendedDescription": "Moddy a quitté {{guild}}. Ses réglages ne sont plus accessibles.",
+      "newModuleBlockedTitle": "Ce module ne peut pas être activé",
+      "newModuleBlockedDescription": "Une sanction empêche d'activer un nouveau module. Ceux déjà en place restent modifiables.",
       "automodBlockedTitle": "Automod est coupé ici",
-      "automodBlockedDescription": "Une sanction visant ce serveur a coupé Automod : sa configuration est figée tant que la sanction n'est pas levée."
+      "automodBlockedDescription": "Une sanction vise ce serveur. Vos réglages sont conservés et reviendront quand elle sera levée."
     },
     "errors": {
       "default": "Action refusée par une sanction",
       "user_suspended": "Votre compte est suspendu",
       "guild_suspended": "Ce serveur est suspendu",
-      "premium_blocked_user": "Souscription fermée tant que votre compte est sanctionné",
+      "premium_blocked_user": "Vous ne pouvez pas souscrire tant que votre compte est sanctionné",
       "premium_blocked_guild": "Ce serveur ne peut pas être rattaché à un abonnement",
-      "new_module_blocked": "Vous ne pouvez pas mettre en service un nouveau module",
+      "new_module_blocked": "Vous ne pouvez pas activer un nouveau module",
       "automod_ai_blocked": "Automod est coupé sur ce serveur"
     },
     "errorSubject": {
@@ -2831,22 +2813,39 @@
     "errorReferences": "{{refs}}",
     "suspended": {
       "title": "Votre accès à Moddy est suspendu",
-      "headlinePrefix": "Votre accès à Moddy est",
-      "description": "Un manquement à nos règles a mis fin à votre accès. Cette page reste disponible pour comprendre ce qui vous est reproché et contester. Les règles sont détaillées dans",
+      "description": "Un manquement à nos règles a mis fin à votre accès. Vous pouvez contester cette décision.",
+      "why": "Ce qui vous est reproché",
       "recheck": "Vérifier à nouveau",
-      "pastRecord": "Infractions passées",
-      "billingTitle": "Facturation",
-      "billingDescription": "Une sanction ne touche pas à votre argent : vos factures restent consultables et votre abonnement résiliable à tout moment.",
       "billingAction": "Gérer la facturation",
+      "billingDescription": "Vos factures et votre abonnement restent accessibles",
       "billingError": "Impossible d'ouvrir le portail de facturation. Réessayez dans un instant.",
-      "backToSummary": "Retour au résumé",
+      "backToSummary": "Résumé",
       "emptyTitle": "Détail indisponible",
-      "emptyDescription": "Le détail de la sanction n'a pas pu être chargé. Contactez le support avec l'identifiant de votre compte.",
-      "activeRecord": "Infractions en cours"
+      "emptyDescription": "Le détail de la sanction n'a pas pu être chargé. Contactez le support."
     },
     "subject": {
-      "you": "votre compte",
+      "youTitle": "Votre compte",
       "guild": "ce serveur"
+    },
+    "terms": "Conditions d'utilisation",
+    "termsDescription": "Les règles qui s'appliquent à votre compte et à vos serveurs",
+    "access": {
+      "title": "Ce que ça change",
+      "premium": "Souscrire à Moddy Max",
+      "newModule": "Activer un nouveau module",
+      "existing": "Modifier vos modules en place",
+      "closed": "Indisponible",
+      "open": "Disponible"
+    },
+    "contest": {
+      "action": "Contester",
+      "title": "Contester la sanction",
+      "description": "Écrivez à l'équipe sur le serveur de support Moddy. Une personne relira la décision.",
+      "open": "Ouvrir le support",
+      "reference_one": "Référence à donner",
+      "reference_other": "Références à donner",
+      "meanwhile": "Pendant l'examen",
+      "stays": "La sanction reste en place"
     }
   },
   "brocoli": {
