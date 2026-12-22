@@ -52,11 +52,13 @@ interface ListRowProps {
   /** Ouverture en cours. */
   pending?: boolean
   onOpen?: () => void
+  /** Page du dashboard. */
+  to?: string
   /** Adresse hors du dashboard, ouverte dans un nouvel onglet. */
   href?: string
 }
 
-export function ListRow({ reference, person, title, wrap, cells, meta, pending, onOpen, href }: ListRowProps) {
+export function ListRow({ reference, person, title, wrap, cells, meta, pending, onOpen, to, href }: ListRowProps) {
   const body = (
     <>
       {reference && <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{reference}</span>}
@@ -82,7 +84,16 @@ export function ListRow({ reference, person, title, wrap, cells, meta, pending, 
       )}
     </>
   )
-  const className = "-mx-3 flex min-h-11 items-center gap-4 px-3 py-2"
+  // Dans une carte de `Section`, la ligne va d'un bord à l'autre, comme un réglage.
+  const className =
+    "-mx-3 flex min-h-11 items-center gap-4 px-3 py-2 text-sm in-data-[slot=card]:-mx-4 in-data-[slot=card]:rounded-none in-data-[slot=card]:px-4"
+  if (to) {
+    return (
+      <Link to={to} className={cn(className, ROW)}>
+        {body}
+      </Link>
+    )
+  }
   if (href) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={cn(className, ROW)}>
@@ -98,13 +109,21 @@ export function ListRow({ reference, person, title, wrap, cells, meta, pending, 
   )
 }
 
-/** Quelques chiffres en tête d'une liste, sans cadre autour. */
-export function Figures({ items }: { items: { label: string; value: string }[] }) {
+/** Quelques chiffres en tête de page, sans cadre autour. Un chiffre qui a sa page s'ouvre. */
+export function Figures({ items }: { items: { label: string; value: string; to?: string }[] }) {
   return (
     <dl className="flex flex-wrap gap-x-10 gap-y-4">
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col gap-0.5">
-          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+        <div key={item.label} className="group relative flex flex-col gap-0.5">
+          <dt className="text-xs text-muted-foreground">
+            {item.to ? (
+              <Link to={item.to} className="outline-none group-hover:text-foreground after:absolute after:-inset-2 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring/50">
+                {item.label}
+              </Link>
+            ) : (
+              item.label
+            )}
+          </dt>
           <dd className="text-lg leading-6 font-medium tabular-nums">{item.value}</dd>
         </div>
       ))}
@@ -427,8 +446,9 @@ export function CatalogGrid({ title, children }: { title?: string; children: Rea
 interface CatalogCardProps {
   icon: KitIcon
   title: string
-  description: string
-  /** `<Status>`. */
+  /** À quoi il sert. Inutile une fois l'élément en service : son état suffit. */
+  description?: string
+  /** `<Status plain>`. */
   status?: ReactNode
   to: string
 }
@@ -436,15 +456,20 @@ interface CatalogCardProps {
 export function CatalogCard({ icon: Icon, title, description, status, to }: CatalogCardProps) {
   return (
     <Link to={to} className="group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-      <Card className="h-full gap-3 p-4 shadow-xs ring-0 transition-colors group-hover:bg-accent/60">
-        <div className="flex items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-            <Icon aria-hidden className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1 font-medium">{title}</span>
-        </div>
-        <p className="flex-1 text-pretty text-muted-foreground">{description}</p>
-        {status && <div>{status}</div>}
+      <Card
+        className={cn(
+          "h-full flex-row gap-3 p-4 shadow-xs ring-0 transition-colors group-hover:bg-accent/60",
+          !description && "items-center"
+        )}
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+          <Icon aria-hidden className="size-4.5" />
+        </span>
+        <span className={cn("flex min-w-0 flex-1 flex-col", space.hint)}>
+          <span className="truncate leading-5 font-medium">{title}</span>
+          {status}
+          {description && <span className="text-pretty text-muted-foreground">{description}</span>}
+        </span>
       </Card>
     </Link>
   )

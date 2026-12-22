@@ -14,7 +14,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { UnsavedBar } from "@/components/unsaved-bar"
-import { Notice } from "@/components/kit/elements"
+import { Notice, PersonAvatar } from "@/components/kit/elements"
 import { BackIcon, ErrorIcon, SearchIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
 import type { KitForm, KitIcon, KitPrimaryAction } from "@/components/kit/types"
@@ -39,6 +39,8 @@ export function PageRoot({ children, fixed }: { children: ReactNode; fixed?: boo
 
 interface HeadingProps {
   title: string
+  /** Icône du serveur ou photo, pour la page d'accueil de cet élément. */
+  image?: { src: string | null }
   /** Une phrase, seulement si le titre ne suffit pas. */
   description?: string
   /** `<Status>` ou un interrupteur. */
@@ -50,7 +52,7 @@ interface HeadingProps {
   back?: { label: string; onClick: () => void }
 }
 
-function Heading({ title, description, status, actions, primary, back }: HeadingProps) {
+function Heading({ title, image, description, status, actions, primary, back }: HeadingProps) {
   const PrimaryIcon = primary?.icon
   return (
     <header className="flex flex-col gap-1">
@@ -69,6 +71,7 @@ function Heading({ title, description, status, actions, primary, back }: Heading
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+          {image && <PersonAvatar name={title} image={image.src} large />}
           <h1 className="min-w-0 text-xl leading-9 font-medium text-balance">{title}</h1>
           {status}
         </div>
@@ -251,13 +254,19 @@ export function ListPage({ loading, error, onRetry, search, filters, children, .
   )
 }
 
+interface CatalogPageProps extends BasePageProps {
+  /** `<Figures>` : l'essentiel en chiffres, sous le titre. */
+  figures?: ReactNode
+}
+
 /** Choix parmi des éléments (modules, serveurs…) : une grille de `<CatalogCard>`. */
-export function CatalogPage({ loading, error, onRetry, children, ...heading }: BasePageProps) {
+export function CatalogPage({ loading, error, onRetry, figures, children, ...heading }: CatalogPageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[1008px] flex-col", space.page, space.header)}>
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
+          {!loading && !error && figures}
         </div>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />

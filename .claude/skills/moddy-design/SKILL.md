@@ -1,0 +1,111 @@
+---
+name: moddy-design
+description: Design obligatoire du dashboard Moddy. À lire AVANT de créer, modifier ou restyler le moindre écran, module, formulaire, liste, carte, menu ou texte d'interface dans app/src (pages, composants, i18n visible), même pour « juste un champ » ou une correction de mise en page. Explique comment concevoir une page avec le kit, les goûts arrêtés de Jules, les pièges déjà rencontrés et la façon de vérifier le rendu.
+---
+
+# Design Moddy
+
+Le style visé : **la sobriété de Linear avec les composants shadcn Maia** (très
+arrondis). Jules a validé ce design et veut qu'il reste identique partout. Vous
+n'avez pas à inventer un style : vous assemblez des briques, et votre travail
+porte sur ce que la page dit et dans quel ordre.
+
+Références, à ouvrir selon le besoin :
+
+- `docs/design-system.md` : quelle brique pour quel besoin, règles, cadre ;
+- `/design` (`npm run dev`, sans connexion) : toutes les briques en vrai ;
+- `app/src/components/kit/index.ts` : l'API, `kit/space.ts` : les distances ;
+- `app/src/pages/modules/AutomodAiPage.tsx` : le modèle d'un gros module découpé,
+  `WelcomeChannelPage.tsx` : une collection, `GuildOverviewPage.tsx` : un accueil.
+
+## Ce qui est refusé
+
+Chacun de ces points a été rejeté par Jules sur une vraie page.
+
+| Refusé | À la place |
+|---|---|
+| Onglets dans une page | `LinkRow` avec un résumé, vers une sous-page. Les seuls onglets sont ceux du cadre, façon navigateur |
+| Page de quatre écrans, ou réglages sans rapport réunis | Une page, un sujet : environ 8 lignes, 3 sections au plus |
+| Cartes à contour, cadres dans des cadres | Carte blanche sans contour sur fond gris léger |
+| Pastilles d'icônes colorées, chiffres en grosses cartes, bandeaux promotionnels | Icône neutre, `Figures`, simple ligne |
+| Configuration et données réelles sur le même écran | Deux pages (« Tickets » et « Tickets (réglages) ») |
+| Composants shadcn redessinés, angles carrés | Les composants tels quels |
+| Cadre épais, chargé, multiplication des traits | Barre latérale, onglets et feuille d'un seul tenant |
+| Champ sous son nom | Champ à droite de son nom |
+| Fenêtre ou panneau latéral pour modifier un élément | Sa propre page, avec retour |
+
+## Concevoir une page
+
+À faire avant d'écrire du code :
+
+1. **Écrire la question de la page** en une phrase (« Où vont les alertes, et que
+   surveille-t-on ? »). Deux questions, deux pages.
+2. **Lister ce que la personne vient faire**, du plus fréquent au plus rare. Le
+   fréquent est sur l'accueil du module ; le rare s'ouvre par un `LinkRow`.
+3. **Donner à chaque `LinkRow` une valeur qui évite d'ouvrir** : « 3 détecteurs »,
+   « 1 rôle, 2 salons », « Réglage Moddy ». « Configurer » n'apprend rien.
+4. **Retirer** tout réglage sans effet dans l'état actuel, toute description qui
+   répète son titre, tout chiffre qui n'amène à aucune décision.
+5. **Prévoir les autres états** : jamais configuré, vide, chargement, erreur,
+   refus d'enregistrement, lecture seule, mobile, sombre. Un état vide dit à quoi
+   ça sert et porte l'action pour commencer.
+
+Une sous-page vit dans l'URL (`?view=`, `?family=`, `?item=`) : le retour du
+navigateur marche et le brouillon est gardé, car il appartient à la page du module.
+Une erreur sur une sous-page se signale aussi sur la ligne qui y mène.
+
+## Règles qui font la différence
+
+- **Proximité** : plus deux choses sont liées, plus elles sont proches. Les
+  distances viennent toutes de `space.ts`. Si une page semble mal espacée, c'est
+  que le mauvais niveau est utilisé, pas qu'il manque une marge.
+- **Une seule ligne de départ** : titre de page, titres de section et texte des
+  lignes s'alignent à gauche au pixel près.
+- **Hiérarchie par la taille et le gris**, pas par le gras : graisse 500 pour les
+  titres seulement, normale ailleurs.
+- **La couleur est une information** (actif, à corriger, danger). Si on peut
+  l'enlever sans rien perdre, on l'enlève.
+- **Un état s'écrit** : point et mot (`Status plain`), jamais un point seul, sauf
+  dans la barre latérale.
+- **Une seule action principale**, et le danger en dernier, seul dans sa carte,
+  avec une confirmation qui dit ce qui sera perdu.
+- **Ce qui demande un geste passe devant** : dans une liste d'états, « à compléter »
+  avant « actif ».
+- **Textes** : vouvoiement, mots de l'utilisateur, phrases courtes, aucun détail
+  technique, pas de majuscules. Une contrainte se dit quand elle bloque. Le texte se
+  relit dans l'interface : un bouton dit le résultat (« Supprimer »), pas « OK ».
+
+## Il manque une brique
+
+Vérifier d'abord la galerie. Sinon, l'ajouter dans `components/kit`, à partir d'un
+composant shadcn, avec les distances de `space.ts`, sans prop `className`, puis
+dans `/design` et dans `docs/design-system.md`. Jamais dans la page. Toute page
+convertie entre dans `KIT_PAGES` (`app/eslint.config.js`), qui bloque le reste.
+Ne pas désactiver ces règles ESLint pour aller plus vite.
+
+## Vérifier : toujours regarder
+
+Du code propre peut donner une page laide. Avant de dire que c'est fini :
+
+1. Ouvrir la page dans Chromium (Playwright est préinstallé), en remplaçant
+   `api.moddy.app` par des réponses fictives **crédibles** : noms longs, plusieurs
+   éléments, une erreur, une liste vide.
+2. Capturer en 1440×900 clair et sombre, puis en 390×844, et **regarder** les
+   images : alignements, textes coupés, retours à la ligne, traits en trop, page
+   trop longue, boutons isolés.
+3. Se demander : qu'est-ce que je peux enlever ? Est-ce que cet écran pourrait
+   venir d'un générateur quelconque (grille de cartes identiques, icônes colorées,
+   texte creux) ?
+4. Jouer le parcours : modifier, enregistrer, annuler, refus du serveur, retour.
+   Contrôler le corps envoyé, pas seulement l'écran.
+5. `npx tsc -b` et `npx eslint` sur les fichiers touchés.
+
+Dire à Jules ce qui a été testé avec de fausses données.
+
+## Quand Jules réagit
+
+Un retour comme « c'est bof » vise en général la structure (trop de choses, mauvais
+ordre, traits superflus), rarement une couleur. Reprendre la structure. Un exemple
+qu'il donne est un exemple : appliquer l'idée partout où elle vaut. Un goût nouveau
+s'ajoute au tableau « Ce qui est refusé » ou aux règles ci-dessus, dans la même
+session, pour que la suivante le connaisse.

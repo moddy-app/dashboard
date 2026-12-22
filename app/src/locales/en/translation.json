@@ -132,22 +132,20 @@
       "members": "Members",
       "online": "Online",
       "cases": "Open cases",
-      "boostLevel": "Level {{level}}",
-      "activeModules": "Active Modules"
+      "tickets": "Open tickets"
     },
     "premium": {
-      "title": "Unlock Max features",
+      "title": "Moddy Max",
       "description": "Advanced modules, higher limits and priority support.",
       "cta": "Upgrade to Max",
       "checkoutError": "Could not open checkout, please try again."
     },
     "modules": {
-      "title": "Modules",
-      "description": "Turn on and adjust Moddy's features on this server.",
-      "running_one": "{{count}} of {{total}} running",
-      "running_other": "{{count}} of {{total}} running",
-      "configure": "Configure"
-    }
+      "yours": "Your modules",
+      "discover": "Discover"
+    },
+    "recentCases": "Latest cases",
+    "allCases": "See all"
   },
   "guildSettings": {
     "title": "Server settings",

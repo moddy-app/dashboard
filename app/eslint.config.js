@@ -11,6 +11,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 const KIT_PAGES = [
   'src/pages/design/samples/**/*.tsx',
   'src/pages/modules/*.tsx',
+  'src/pages/GuildOverviewPage.tsx',
   'src/pages/GuildSettingsPage.tsx',
   'src/components/tickets/config/**/*.tsx',
   'src/components/automod/*-views.tsx',

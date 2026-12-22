@@ -9,7 +9,7 @@
 - **Statut** : En développement actif
 - **Branche principale** : `main`
 
-> **Pour Claude** : au démarrage de toute session sur ce dépôt, lire systématiquement le skill `app/.agents/skills/shadcn/SKILL.md` (composants shadcn/ui) avant de travailler sur l'UI. Le skill `app/.agents/skills/migrate-radix-to-base/SKILL.md` est également disponible pour toute migration de composants Radix UI vers Base UI.
+> **Pour Claude, OBLIGATOIRE** : avant de créer ou modifier quoi que ce soit de visible dans le dashboard, lire en entier la compétence **`.claude/skills/moddy-design/SKILL.md`** et la suivre. C'est le design voulu par Jules : il ne se rediscute pas et ne se réinvente pas d'une session à l'autre. Lire ensuite `docs/design-system.md` (quelle brique pour quel besoin), puis `app/.agents/skills/shadcn/SKILL.md` si une brique manque au kit. `app/.agents/skills/migrate-radix-to-base/SKILL.md` sert aux migrations Radix vers Base UI. En cas de contradiction, `moddy-design` l'emporte.
 
 ## Architecture du projet
 
@@ -630,7 +630,7 @@ i18n.changeLanguage('fr')
 > incohérent d'un module à l'autre. Tout écran nouveau ou modifié les respecte.
 > Lire aussi `app/.agents/skills/shadcn/SKILL.md` et ses `rules/*.md`.
 
-### Kit de page (à lire en premier : `docs/design-system.md`, galerie `/design`)
+### Kit de page (à lire en premier : `.claude/skills/moddy-design/SKILL.md`, puis `docs/design-system.md`, galerie `/design`)
 - Toute page nouvelle ou refaite s'assemble **uniquement** avec `@/components/kit` ; ces règles **priment** sur les suivantes pour les pages converties (listées dans `KIT_PAGES`, `app/eslint.config.js`) : icônes `kit/icons` (Phosphor), `ModulePage` du kit, édition d'un élément de collection sur sa propre page.
 - Le kit assemble les composants shadcn **Maia tels quels** (angles très arrondis) : ne jamais les redessiner.
 - Une page = un sujet, courte (un écran environ, 8 lignes et 3 sections au plus) ; le reste s'ouvre sur sa propre page par `LinkRow`.
@@ -708,6 +708,7 @@ Ce fichier sert de :
 
 ### Lors de modifications de code
 
+0. **Écran, composant ou texte visible : appliquer la compétence `moddy-design`**
 1. **Toujours lire les fichiers avant de les modifier**
 2. **Respecter les patterns existants** (CVA pour les variantes, Radix UI pour l'accessibilité)
 3. **Maintenir la cohérence TypeScript** (mode strict activé)

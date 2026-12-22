@@ -132,22 +132,20 @@
       "members": "Membres",
       "online": "En ligne",
       "cases": "Sanctions en cours",
-      "boostLevel": "Niveau {{level}}",
-      "activeModules": "Modules actifs"
+      "tickets": "Tickets ouverts"
     },
     "premium": {
-      "title": "Débloquer les fonctionnalités Max",
+      "title": "Moddy Max",
       "description": "Modules avancés, limites étendues et support prioritaire.",
       "cta": "Passer à Max",
       "checkoutError": "Impossible d'ouvrir le paiement, veuillez réessayer."
     },
     "modules": {
-      "title": "Modules",
-      "description": "Activez et réglez les fonctionnalités de Moddy sur ce serveur.",
-      "running_one": "{{count}} sur {{total}} actif",
-      "running_other": "{{count}} sur {{total}} actifs",
-      "configure": "Configurer"
-    }
+      "yours": "Vos modules",
+      "discover": "À découvrir"
+    },
+    "recentCases": "Derniers dossiers",
+    "allCases": "Tout voir"
   },
   "guildSettings": {
     "title": "Réglages du serveur",
