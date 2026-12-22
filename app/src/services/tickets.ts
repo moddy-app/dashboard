@@ -5,13 +5,11 @@ import type {
   TicketListFilters,
   TicketListResponse,
   TicketOrphansResponse,
-  TicketPanel,
   TicketStats,
   TicketsApply,
   TicketsConfig,
   TicketsLimits,
   TicketsSaveResult,
-  TicketsSettings,
 } from '@/types/api'
 import {
   normalizeTranscriptDetail,
@@ -74,13 +72,12 @@ export async function getTicketsConfig(guildId: string | number): Promise<Ticket
  */
 export async function saveTicketsConfig(
   guildId: string | number,
-  panels: readonly TicketPanel[],
-  settings: TicketsSettings
+  config: TicketsConfig
 ): Promise<TicketsSaveResult> {
   return splitApply(
     await api(BASE(guildId), {
       method: 'PUT',
-      body: JSON.stringify(serializeTicketsConfig(panels, settings)),
+      body: JSON.stringify(serializeTicketsConfig(config)),
     })
   )
 }
@@ -307,6 +304,7 @@ function normalizeTicket(raw: Ticket): Ticket {
     guild_id: String(raw.guild_id),
     channel_id: String(raw.channel_id),
     owner_id: String(raw.owner_id),
+    source: raw.source === 'modmail' ? 'modmail' : 'panel',
     claimed_by: snowflake(raw.claimed_by),
     pre_escalation_claim: snowflake(raw.pre_escalation_claim),
     staff_thread_id: snowflake(raw.staff_thread_id),

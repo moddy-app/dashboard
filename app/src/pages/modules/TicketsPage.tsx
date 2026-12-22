@@ -24,15 +24,19 @@ import {
   CategoryRole,
   CategoryTeam,
 } from "@/components/tickets/config/category-views"
+import { ModmailContactView, ModmailView } from "@/components/tickets/config/modmail-views"
 import { PanelLookView, PanelView } from "@/components/tickets/config/panel-views"
 import { ArchiveSettings, ClosingSettings } from "@/components/tickets/config/settings-views"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useTicketsConfig } from "@/hooks/useTicketsConfig"
 import {
   CATEGORY_VIEW_FIELDS,
+  MODMAIL_CONTACT_FIELDS,
   PANEL_LOOK_FIELDS,
+  allPanels,
   canAddPanel,
   categoryFieldKey,
+  isModmail,
   panelFieldKey,
   retentionShrinks,
   type CategoryView,
@@ -66,7 +70,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
   const { draft, saved, errors, limits } = config
   const roles = allRoles.filter((r) => r.name !== "@everyone")
   const view = params.get("view")
-  const panel = draft.panels.find((p) => p.id === params.get("panel"))
+  const panel = allPanels(draft).find((p) => p.id === params.get("panel"))
   const category = panel?.categories.find((c) => c.id === params.get("category"))
   const roleId = params.get("role")
 
@@ -75,7 +79,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
 
   /** Une erreur se corrige là où elle est : on y emmène directement. */
   const goToFirstError = () => {
-    for (const p of draft.panels) {
+    for (const p of allPanels(draft)) {
       for (const c of p.categories) {
         const has = (fields: string[]) => fields.some((f) => errors[categoryFieldKey(p.id, c.id, f)])
         const views = Object.entries(CATEGORY_VIEW_FIELDS) as [CategoryView, string[]][]
@@ -83,7 +87,8 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         if (target) return go({ panel: p.id, category: c.id, view: target[0] })
         if (has(["name", "emoji", "button_style", "description"])) return go({ panel: p.id, category: c.id })
       }
-      if (PANEL_LOOK_FIELDS.some((f) => errors[panelFieldKey(p.id, f)])) return go({ panel: p.id, view: "look" })
+      const lookFields = isModmail(p) ? MODMAIL_CONTACT_FIELDS : PANEL_LOOK_FIELDS
+      if (lookFields.some((f) => errors[panelFieldKey(p.id, f)])) return go({ panel: p.id, view: "look" })
       if (Object.keys(errors).some((k) => k.startsWith(panelFieldKey(p.id, "")))) return go({ panel: p.id })
     }
     if (Object.keys(errors).some((k) => k.startsWith("settings."))) go({ view: "archives" })
@@ -141,7 +146,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
       }
       const name = category.name || t("modules.tickets.category.untitled")
       const toPanel = {
-        label: panel.name || t("modules.tickets.panel.untitled"),
+        label: isModmail(panel) ? t("modules.tickets.modmail.name") : panel.name || t("modules.tickets.panel.untitled"),
         onClick: () => go({ panel: panel.id }),
         parent: root,
       }
@@ -190,6 +195,25 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
           {...page}
         >
           <CategoryHome {...props} onRemoved={() => go({ panel: panel.id }, true)} />
+        </SettingsPage>
+      )
+    }
+
+    if (panel && isModmail(panel)) {
+      const toModmail = { label: t("modules.tickets.modmail.name"), onClick: () => go({ panel: panel.id }), parent: root }
+      return view === "look" ? (
+        <SettingsPage key="contact" title={t("modules.tickets.modmail.contact")} back={toModmail} {...page}>
+          <ModmailContactView config={config} channels={channels} guildId={guildId} />
+        </SettingsPage>
+      ) : (
+        <SettingsPage
+          key={panel.id}
+          title={t("modules.tickets.modmail.name")}
+          description={t("modules.tickets.modmail.description")}
+          back={root}
+          {...page}
+        >
+          <ModmailView config={config} channels={channels} onOpen={(target) => go({ panel: panel.id, ...target })} />
         </SettingsPage>
       )
     }
@@ -292,8 +316,25 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
             })
           )}
         </Section>
-        {/* Sans panneau, rien d'autre à régler : la page ne propose que d'en créer un. */}
-        {draft.panels.length > 0 && (
+        <Section>
+          <LinkRow
+            label={t("modules.tickets.modmail.name")}
+            description={t("modules.tickets.modmail.linkDescription")}
+            value={
+              draft.modmail.enabled
+                ? t("modules.tickets.panel.categoryCount", { count: draft.modmail.categories.length })
+                : t("modules.tickets.modmail.off")
+            }
+            error={
+              Object.keys(errors).some((k) => k.startsWith(panelFieldKey(draft.modmail.id, "")))
+                ? t("modules.tickets.toFix")
+                : undefined
+            }
+            onClick={() => go({ panel: draft.modmail.id })}
+          />
+        </Section>
+        {/* Personne ne peut ouvrir de ticket : archives et fermeture n'ont encore rien à régler. */}
+        {(draft.panels.length > 0 || draft.modmail.enabled) && (
           <Section title={t("modules.tickets.closingTitle")}>
             <LinkRow
               label={t("modules.tickets.settings.archives")}

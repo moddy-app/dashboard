@@ -1303,7 +1303,9 @@
         "notADiscordCategory": "Cette destination n'est pas une catégorie Discord.",
         "tooManyCategories": "« {{name}} » a trop de catégories ({{count}}/{{max}}).",
         "maxOpenRange": "Entre {{min}} et {{max}}.",
-        "retentionRange": "Entre {{min}} et {{max}} jours."
+        "retentionRange": "Entre {{min}} et {{max}} jours.",
+        "modmailNoCategory": "Ajoutez une catégorie active avant de les activer.",
+        "modmailNoDestination": "Choisissez où créer les salons pour activer les tickets par MP."
       },
       "apply": {
         "savedOnly": "Configuration enregistrée.",
@@ -1407,7 +1409,7 @@
         "separatorHint": "Une ligne avec seulement --- trace un trait.",
         "customizeButtons": "Boutons affichés",
         "customizeButtonsDescription": "Désactivé, Moddy utilise ses boutons par défaut. Activé, vous choisissez les boutons affichés.",
-        "noButtonsWarning": "Aucun bouton : il faudra utiliser les commandes /ticket.",
+        "noButtonsWarning": "Aucun bouton : toutes les actions seront dans le menu « … » du ticket.",
         "buttonsOrderHint": "L'ordre des boutons ne peut pas être modifié.",
         "done": "Terminé",
         "openTickets_one": "{{count}} ticket ouvert",
@@ -1415,7 +1417,7 @@
         "noOpenTickets": "Aucun ticket ouvert",
         "delete": "Supprimer",
         "confirmDeleteTitle": "Supprimer « {{name}} » ?",
-        "confirmDeleteDescription": "Elle disparaîtra du panneau à l'enregistrement.",
+        "confirmDeleteDescription": "Vos membres ne pourront plus la choisir après l'enregistrement.",
         "confirmDeleteOpen_one": "{{count}} ticket ouvert utilise cette catégorie. Il restera ouvert mais deviendra inutilisable. Déplacez-le d'abord avec /ticket move dans son salon.",
         "confirmDeleteOpen_other": "{{count}} tickets ouverts utilisent cette catégorie. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move dans leurs salons.",
         "button": "Bouton",
@@ -1578,7 +1580,7 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Les tickets ne sont pas configurés",
-        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir.",
+        "notConfiguredDescription": "Choisissez d'abord comment vos membres peuvent en ouvrir.",
         "state": "État",
         "openOnly": "Tickets ouverts",
         "closedOnly": "Tickets fermés"
@@ -1672,7 +1674,8 @@
           "opened": "Ouvert le",
           "closed": "Fermé le",
           "duration": "Durée",
-          "others": "Ont aussi participé"
+          "others": "Ont aussi participé",
+          "source": "Origine"
         },
         "system": {
           "unknown": "{{user}} : événement système ({{type}})",
@@ -1708,7 +1711,9 @@
         "loadingEarlier_one": "Chargement du bloc précédent…",
         "loadingEarlier_other": "Chargement de {{count}} blocs précédents…",
         "linkCopied": "Lien copié",
-        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement"
+        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement",
+        "internal": "Messages internes",
+        "internalHint": "{{ticket}} · notes de l'équipe et messages de Moddy que le membre n'a pas reçus"
       },
       "ratings": {
         "title": "Avis",
@@ -1785,7 +1790,29 @@
       "panelQuota_one": "{{count}} panneau sur {{max}}",
       "panelQuota_other": "{{count}} panneaux sur {{max}}",
       "closingTitle": "Réglages",
-      "configCrumb": "Tickets (réglages)"
+      "configCrumb": "Tickets (réglages)",
+      "modmail": {
+        "name": "Tickets par MP",
+        "description": "Un membre écrit à Moddy en message privé, votre équipe lui répond depuis un salon du serveur.",
+        "linkDescription": "Vos membres écrivent à Moddy en message privé",
+        "off": "Désactivés",
+        "enable": "Activer les tickets par MP",
+        "turningOff": "Les conversations déjà ouvertes continuent",
+        "contact": "Message de contact",
+        "contactDescription": "Un bouton dans un salon pour écrire à l'équipe",
+        "noContact": "Aucun",
+        "channelDescription": "Choisissez un salon pour y publier un bouton qui ouvre la conversation",
+        "categoriesDescription": "Le sujet que le membre choisit avant d'écrire à l'équipe.",
+        "noCategories": "Ajoutez-en une pour que vos membres puissent écrire à l'équipe.",
+        "topic": "Sujet",
+        "openMessageHint": "Le membre le reçoit en message privé",
+        "default_open_message": "Expliquez votre demande ici, avec des captures d'écran si besoin. L'équipe vous répond dans cette conversation.",
+        "default_title": "Contacter l'équipe",
+        "default_description": "Écrivez à l'équipe en message privé, par l'intermédiaire de Moddy. Vous pouvez aussi écrire directement à Moddy.",
+        "default_button": "Écrire à l'équipe",
+        "badge": "MP",
+        "source": "Message privé"
+      }
     },
     "member_applications": {
       "name": "Candidatures",

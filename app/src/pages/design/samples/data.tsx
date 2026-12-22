@@ -59,7 +59,7 @@ import { CrownIcon, DownloadIcon,
   WelcomeIcon } from "@/components/kit/icons"
 
 const TICKETS = [
-  { ref: "0148", title: "Impossible de lier mon compte", by: "pixelle", cat: "Aide générale", staff: null, at: "12 min" },
+  { ref: "0148", title: "Impossible de lier mon compte", by: "pixelle", dm: true, cat: "Aide générale", staff: null, at: "12 min" },
   { ref: "0147", title: "Signalement dans #vocal", by: "oriane", cat: "Signalement", staff: null, at: "1 h" },
   { ref: "0145", title: "Question sur les rôles", by: "marius_", cat: "Aide générale", staff: "nox", at: "3 h" },
   { ref: "0143", title: "Demande de partenariat", by: "studio.k", cat: "Aide générale", staff: "sarah", at: "6 h" },
@@ -115,6 +115,7 @@ export function ListSample() {
                 key={t.ref}
                 reference={t.ref}
                 title={t.title}
+                tag={t.dm && <Status label="MP" />}
                 cells={[<Person name={t.by} />, t.cat, t.staff ? <Person name={t.staff} /> : "Non attribué"]}
                 meta={t.at}
                 onOpen={() => undefined}

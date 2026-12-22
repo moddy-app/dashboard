@@ -17,7 +17,7 @@ import {
   TextRow,
 } from "@/components/kit"
 import type { TicketsDraft } from "@/hooks/useTicketsConfig"
-import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, type CategoryView } from "@/lib/tickets"
+import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, isModmail, type CategoryView } from "@/lib/tickets"
 import {
   TICKET_BUTTONS,
   TICKET_BUTTON_STYLES,
@@ -78,7 +78,11 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
 
   return (
     <>
-      <Section title={t(`modules.tickets.category.${panel.style === "buttons" ? "button" : "option"}`)}>
+      <Section title={t(
+          isModmail(panel)
+            ? "modules.tickets.modmail.topic"
+            : `modules.tickets.category.${panel.style === "buttons" ? "button" : "option"}`
+        )}>
         <TextRow
           label={t("modules.tickets.category.name")}
           value={category.name}
@@ -149,7 +153,7 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
 
 export function CategoryAccess(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, roles } = props
+  const { panel, category, roles } = props
   const { err, patch } = useCategory(props)
   return (
     <Section>
@@ -175,14 +179,17 @@ export function CategoryAccess(props: CategoryProps) {
         placeholder={t("modules.tickets.permissions.none")}
         error={err("denied_role_ids")}
       />
-      <NumberRow
-        label={t("modules.tickets.category.maxOpenPerUser")}
-        value={category.max_open_per_user}
-        onChange={(max_open_per_user) => patch({ max_open_per_user })}
-        min={TICKET_OPEN_PER_USER.min}
-        max={TICKET_OPEN_PER_USER.max}
-        error={err("max_open_per_user")}
-      />
+      {/* Par MP, un membre n'a de toute façon qu'une conversation à la fois. */}
+      {!isModmail(panel) && (
+        <NumberRow
+          label={t("modules.tickets.category.maxOpenPerUser")}
+          value={category.max_open_per_user}
+          onChange={(max_open_per_user) => patch({ max_open_per_user })}
+          min={TICKET_OPEN_PER_USER.min}
+          max={TICKET_OPEN_PER_USER.max}
+          error={err("max_open_per_user")}
+        />
+      )}
     </Section>
   )
 }
@@ -329,7 +336,7 @@ export function CategoryChannel(props: CategoryProps) {
 
 export function CategoryMessages(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, guildId } = props
+  const { panel, category, guildId } = props
   const { err, patch } = useCategory(props)
   return (
     <>
@@ -339,11 +346,11 @@ export function CategoryMessages(props: CategoryProps) {
           value={category.open_message ?? ""}
           // Champ vidé : `null`, pour que Moddy garde son texte traduit.
           onChange={(v) => patch({ open_message: v || null })}
-          placeholder={t("modules.tickets.channel.default_open_message")}
+          placeholder={t(`modules.tickets.${isModmail(panel) ? "modmail" : "channel"}.default_open_message`)}
           variables={[...TICKET_PLACEHOLDERS]}
           maxLength={TICKET_TEXT_LIMITS.message}
           guildId={guildId}
-          description={t("modules.tickets.category.separatorHint")}
+          description={t(`modules.tickets.${isModmail(panel) ? "modmail.openMessageHint" : "category.separatorHint"}`)}
           error={err("open_message")}
         />
       </Section>

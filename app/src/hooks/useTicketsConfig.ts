@@ -9,11 +9,13 @@ import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
 import { sanctionBlockedError } from "@/lib/sanctions"
 import {
+  allPanels,
   createTicketCategory,
   createTicketPanel,
   isSaveConflict,
   issuesByField,
   mapTicketsApiError,
+  normalizeModmail,
   serializeTicketsConfig,
   ticketsApplyFeedback,
   validateTicketsConfig,
@@ -31,7 +33,7 @@ import { TICKET_SETTINGS_DEFAULTS } from "@/types/api"
 import type { TicketCategory, TicketPanel, TicketsConfig, TicketsLimits, TicketsSettings } from "@/types/api"
 
 const MODULE_ID = "tickets"
-const EMPTY: TicketsConfig = { panels: [], settings: TICKET_SETTINGS_DEFAULTS }
+const EMPTY: TicketsConfig = { panels: [], modmail: normalizeModmail(null), settings: TICKET_SETTINGS_DEFAULTS }
 const NO_ERRORS = { fields: {} as Record<string, string>, global: [] as string[] }
 
 /**
@@ -112,17 +114,21 @@ export function useTicketsConfig(guildId: string) {
   const patchSettings = (changes: Partial<TicketsSettings>) =>
     setDraft((d) => ({ ...d, settings: { ...d.settings, ...changes } }))
 
-  const patchPanel = (panelId: string, changes: Partial<TicketPanel>) =>
-    setDraft((d) => ({ ...d, panels: d.panels.map((p) => (p.id === panelId ? { ...p, ...changes } : p)) }))
-
-  const patchCategory = (panelId: string, categoryId: string, changes: Partial<TicketCategory>) =>
+  /** Panneau ou MP : les deux ont la même forme, seul l'endroit où ils vivent change. */
+  const updatePanel = (panelId: string, update: (panel: TicketPanel) => TicketPanel) =>
     setDraft((d) => ({
       ...d,
-      panels: d.panels.map((p) =>
-        p.id === panelId
-          ? { ...p, categories: p.categories.map((c) => (c.id === categoryId ? { ...c, ...changes } : c)) }
-          : p
-      ),
+      panels: d.panels.map((p) => (p.id === panelId ? update(p) : p)),
+      modmail: d.modmail.id === panelId ? update(d.modmail) : d.modmail,
+    }))
+
+  const patchPanel = (panelId: string, changes: Partial<TicketPanel>) =>
+    updatePanel(panelId, (p) => ({ ...p, ...changes }))
+
+  const patchCategory = (panelId: string, categoryId: string, changes: Partial<TicketCategory>) =>
+    updatePanel(panelId, (p) => ({
+      ...p,
+      categories: p.categories.map((c) => (c.id === categoryId ? { ...c, ...changes } : c)),
     }))
 
   const addPanel = (): string => {
@@ -137,7 +143,7 @@ export function useTicketsConfig(guildId: string) {
   const addCategory = (panel: TicketPanel): string => {
     const category = createTicketCategory(
       t("modules.tickets.category.defaultName", { index: panel.categories.length + 1 }),
-      draft.panels.flatMap((p) => p.categories.map((c) => c.id))
+      allPanels(draft).flatMap((p) => p.categories.map((c) => c.id))
     )
     patchPanel(panel.id, { categories: [...panel.categories, category] })
     return category.id
@@ -152,8 +158,8 @@ export function useTicketsConfig(guildId: string) {
   /* ----------------------------------------------------------- validation */
 
   const issues = useMemo(
-    () => validateTicketsConfig(draft.panels, { limits, channels, settings: draft.settings }),
-    [draft, limits, channels]
+    () => validateTicketsConfig(draft, { limits, channels, saved }),
+    [draft, limits, channels, saved]
   )
 
   const errors = useMemo(() => {
@@ -171,8 +177,8 @@ export function useTicketsConfig(guildId: string) {
   const dirty = useMemo(
     () =>
       saved !== null &&
-      JSON.stringify(serializeTicketsConfig(draft.panels, draft.settings)) !==
-        JSON.stringify(serializeTicketsConfig(saved.panels, saved.settings)),
+      JSON.stringify(serializeTicketsConfig(draft)) !==
+        JSON.stringify(serializeTicketsConfig(saved)),
     [draft, saved]
   )
 
@@ -201,12 +207,12 @@ export function useTicketsConfig(guildId: string) {
     logger.event("module:tickets", "Save", { panels: sent.panels.length })
 
     try {
-      const { config, apply } = await saveTicketsConfig(guildId, sent.panels, sent.settings)
+      const { config, apply } = await saveTicketsConfig(guildId, sent)
       // La réponse porte les `message_id` frais : c'est elle le nouvel état.
       setSaved(config)
       setDraft(config)
       setIsConfigured(true)
-      syncModule(MODULE_ID, { panels: config.panels, settings: config.settings })
+      syncModule(MODULE_ID, { panels: config.panels, modmail: config.modmail, settings: config.settings })
       const result = ticketsApplyFeedback(apply)
       setFeedback(result.level === "success" ? null : result)
       announce(result, t)
@@ -218,7 +224,7 @@ export function useTicketsConfig(guildId: string) {
         // Jamais de nouvel essai automatique : une écriture est déjà en cours.
         setConflict(true)
       } else if (e instanceof ApiError && e.status === 422) {
-        const mapped = mapTicketsApiError(e, sent.panels)
+        const mapped = mapTicketsApiError(e, sent)
         setApiErrors(mapped)
         toast.error(t("modules.saveError"), {
           description: mapped.global[0] ?? t("modules.tickets.validation.fieldErrors"),

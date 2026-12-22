@@ -21,10 +21,10 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 |---|---|
 | Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
-| Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
+| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre) |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
-| Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
+| Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |
 | Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
 | Dire où en est un compte | `SettingsPage` + `Standing` (une phrase, puis une échelle de quelques étapes) |
 | Expliquer pourquoi il n'y a rien à montrer | `CenteredPage` + `EmptyState` dans le cadre, `StandalonePage` dehors |

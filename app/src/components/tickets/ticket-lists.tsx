@@ -249,6 +249,12 @@ export function OpenTickets(props: TicketListProps) {
   )
 }
 
+/** Ouvert en écrivant à Moddy, et non depuis un panneau. */
+function ModmailTag() {
+  const { t } = useTranslation()
+  return <Status label={t("modules.tickets.modmail.badge")} />
+}
+
 /** Un ticket ouvert se traite dans Discord : la ligne y mène. */
 function OpenRow({ ticket }: { ticket: Ticket }) {
   const { t, i18n } = useTranslation()
@@ -260,6 +266,7 @@ function OpenRow({ ticket }: { ticket: Ticket }) {
       reference={`#${ticket.number}`}
       person={{ name, image: owner?.avatar_url }}
       title={name}
+      tag={ticket.source === "modmail" && <ModmailTag />}
       cells={[
         ticket.close_requested_by && <Status tone="info" label={t("modules.tickets.list.closeRequested")} />,
         ticket.claimed_by && <Person name={claimer?.display_name ?? ticket.claimed_by} image={claimer?.avatar_url} />,
@@ -374,6 +381,7 @@ function ArchiveRow({ transcript, locale }: { transcript: TranscriptSummary; loc
       reference={`#${transcript.ticket_number}`}
       person={{ name, image: owner?.avatar_url ?? profile?.avatar_url }}
       title={name}
+      tag={transcript.source === "modmail" && <ModmailTag />}
       cells={[
         transcript.truncated ? (
           <Status tone="warning" label={t("modules.tickets.transcripts.truncated")} />

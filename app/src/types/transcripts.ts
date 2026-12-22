@@ -6,6 +6,8 @@
 // Tout ce qui suit est donc **strictement en lecture**, et la seule façon de
 // borner le stockage d'un serveur est `settings.transcript_retention_days`.
 
+import type { TicketSource } from '@/types/api'
+
 // ─── Notes ────────────────────────────────────────────────────────────────────
 
 /**
@@ -133,6 +135,8 @@ export interface TranscriptMeta {
   channel_id: string | null
   ticket_number: number
   panel_id: string | null
+  /** Par où le ticket a été ouvert. */
+  source: TicketSource
   category_id: string | null
   /** Instantané pris à la fermeture. */
   category_name: string | null
@@ -366,5 +370,10 @@ export interface TranscriptDetail extends TranscriptMeta {
    * à son sujet.
    */
   staff_thread?: TranscriptMessage[]
+  /**
+   * Tickets par MP : ce que le membre n'a pas reçu (notes de l'équipe, cartes de
+   * Moddy). Même règle que `staff_thread` : équipe seulement, jamais fusionné.
+   */
+  internal?: TranscriptMessage[]
   rating: TicketRating | null
 }

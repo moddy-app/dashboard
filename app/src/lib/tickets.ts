@@ -1,5 +1,6 @@
 import {
   CHANNEL_TYPES,
+  MODMAIL_PANEL_ID,
   TICKET_RETENTION_RANGE,
   TICKET_SETTINGS_DEFAULTS,
   TICKET_BUTTONS,
@@ -203,6 +204,34 @@ export function normalizeTicketsSettings(raw: Record<string, unknown> | null | u
   }
 }
 
+/** Tickets par MP, éteints tant que personne ne les a activés. */
+export function normalizeModmail(raw: unknown): TicketPanel {
+  const entry = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  return {
+    ...normalizeTicketPanel(entry),
+    id: MODMAIL_PANEL_ID,
+    name: 'Modmail',
+    style: 'select',
+    placeholder: null,
+    enabled: entry.enabled === true,
+  }
+}
+
+export function isModmail(panel: TicketPanel): boolean {
+  return panel.id === MODMAIL_PANEL_ID
+}
+
+/** Tout ce qui ouvre un ticket : les panneaux, puis les MP. */
+export function allPanels(config: Pick<TicketsConfig, 'panels' | 'modmail'>): TicketPanel[] {
+  return [...config.panels, config.modmail]
+}
+
+/** Un membre peut écrire dès qu'une catégorie active a une destination. */
+export function modmailIsUsable(modmail: TicketPanel | null | undefined): boolean {
+  const categories = Array.isArray(modmail?.categories) ? modmail.categories : []
+  return categories.some((c) => c?.enabled !== false && Boolean(c?.discord_category_id))
+}
+
 export function normalizeTicketsConfig(raw: Record<string, unknown> | null | undefined): TicketsConfig {
   const rawPanels = Array.isArray(raw?.panels) ? (raw?.panels as unknown[]) : []
   const panelIds: string[] = []
@@ -211,7 +240,12 @@ export function normalizeTicketsConfig(raw: Record<string, unknown> | null | und
     panelIds.push(panel.id)
     return panel
   })
-  return { panels, settings: normalizeTicketsSettings(raw), enabled: raw?.enabled === true }
+  return {
+    panels,
+    modmail: normalizeModmail(raw?.modmail),
+    settings: normalizeTicketsSettings(raw),
+    enabled: raw?.enabled === true,
+  }
 }
 
 // ─── Création ─────────────────────────────────────────────────────────────────
@@ -287,10 +321,11 @@ export function serializePermissions(
  * remettrait aux défauts (archives réactivées, rétention illimitée, journal
  * perdu), et l'écrire à plat serait la forme héritée que le backend n'écrit plus.
  */
-export function serializeTicketsConfig(
-  panels: readonly TicketPanel[],
-  settings: TicketsSettings
-): { panels: TicketPanel[]; settings: TicketsSettings } {
+export function serializeTicketsConfig({
+  panels,
+  modmail,
+  settings,
+}: TicketsConfig): Omit<TicketsConfig, 'enabled'> {
   return {
     settings: {
       log_channel_id: settings.log_channel_id,
@@ -300,28 +335,33 @@ export function serializeTicketsConfig(
       rating_enabled: settings.rating_enabled,
       keep_channel_on_close: settings.keep_channel_on_close,
     },
-    panels: panels.map((panel) => ({
-      id: panel.id,
-      name: panel.name.trim(),
-      channel_id: panel.channel_id,
-      // Round-trip : ne jamais l'inventer ni le vider pour « forcer un repost »
-      // (le bot republie de toute façon, on perdrait juste la trace de l'ancien
-      // message, qui resterait orphelin dans le salon).
-      message_id: panel.message_id,
-      title: panel.title,
-      description: panel.description,
-      accent_color: panel.accent_color,
-      style: panel.style,
-      // `placeholder` ne veut rien dire hors du style `select`.
-      placeholder: panel.style === 'select' ? panel.placeholder : null,
-      enabled: panel.enabled,
-      categories: panel.categories.map((category) => ({
-        ...category,
-        name: category.name.trim(),
-        permissions: serializePermissions(category.permissions),
-        // `description` n'est rendue que par un menu déroulant, mais on la
-        // conserve : repasser le panneau en `select` la retrouve.
-      })),
+    panels: panels.map(serializePanel),
+    modmail: serializePanel(modmail),
+  }
+}
+
+function serializePanel(panel: TicketPanel): TicketPanel {
+  return {
+    id: panel.id,
+    name: panel.name.trim(),
+    channel_id: panel.channel_id,
+    // Round-trip : ne jamais l'inventer ni le vider pour « forcer un repost »
+    // (le bot republie de toute façon, on perdrait juste la trace de l'ancien
+    // message, qui resterait orphelin dans le salon).
+    message_id: panel.message_id,
+    title: panel.title,
+    description: panel.description,
+    accent_color: panel.accent_color,
+    style: panel.style,
+    // `placeholder` ne veut rien dire hors du style `select`.
+    placeholder: panel.style === 'select' ? panel.placeholder : null,
+    enabled: panel.enabled,
+    categories: panel.categories.map((category) => ({
+      ...category,
+      name: category.name.trim(),
+      permissions: serializePermissions(category.permissions),
+      // `description` n'est rendue que par un menu déroulant, mais on la
+      // conserve : repasser le panneau en `select` la retrouve.
     })),
   }
 }
@@ -339,13 +379,14 @@ export function accentToHex(color: number | null): string {
 // ─── État du module ───────────────────────────────────────────────────────────
 
 /**
- * Le module tourne dès qu'un panneau activé est rattaché à un salon. `enabled`
- * est calculé côté serveur, mais la vue d'ensemble ne dispose que de la config
- * brute stockée en base.
+ * Le module tourne dès qu'un panneau activé est rattaché à un salon, ou que les
+ * membres peuvent écrire en MP. `enabled` est calculé côté serveur, mais la vue
+ * d'ensemble ne dispose que de la config brute stockée en base.
  */
 export function isTicketsActive(config: TicketsConfig | Record<string, unknown> | null | undefined): boolean {
   if (!config) return false
-  const panels = (config as TicketsConfig).panels
+  const { panels, modmail } = config as Partial<TicketsConfig>
+  if (modmail?.enabled === true && modmailIsUsable(modmail)) return true
   if (!Array.isArray(panels)) return false
   return panels.some((p) => p?.enabled !== false && Boolean(p?.channel_id))
 }
@@ -417,7 +458,8 @@ const V = 'modules.tickets.validation.'
 interface ValidationContext {
   limits: TicketsLimits | null
   channels: Channel[]
-  settings: TicketsSettings
+  /** Ce qui est enregistré : on ne bloque pas sur un défaut qui s'y trouve déjà. */
+  saved: TicketsConfig | null
 }
 
 /**
@@ -441,9 +483,10 @@ export function retentionShrinks(previous: number, next: number): boolean {
  * remontés.
  */
 export function validateTicketsConfig(
-  panels: readonly TicketPanel[],
-  { limits, channels, settings }: ValidationContext
+  config: TicketsConfig,
+  { limits, channels, saved }: ValidationContext
 ): TicketsIssue[] {
+  const { panels, modmail, settings } = config
   const issues: TicketsIssue[] = []
   const L = TICKET_TEXT_LIMITS
 
@@ -477,7 +520,19 @@ export function validateTicketsConfig(
   const seenPanelIds = new Set<string>()
   const seenCategoryIds = new Set<string>()
 
-  for (const panel of panels) {
+  // Activer les MP sans rien à proposer n'ouvrirait aucune conversation : le
+  // serveur le refuse aussi, sauf si c'était déjà enregistré ainsi.
+  const wasUnusable = saved?.modmail.enabled === true && !modmailIsUsable(saved.modmail)
+  if (modmail.enabled && !modmailIsUsable(modmail) && !wasUnusable) {
+    const first = modmail.categories.find((c) => c.enabled)
+    issues.push(
+      first
+        ? { field: categoryFieldKey(modmail.id, first.id, 'discord_category_id'), key: `${V}modmailNoDestination` }
+        : { field: panelFieldKey(modmail.id, 'enabled'), key: `${V}modmailNoCategory` }
+    )
+  }
+
+  for (const panel of allPanels(config)) {
     const pf = (field: string) => panelFieldKey(panel.id, field)
 
     if (seenPanelIds.has(panel.id)) {
@@ -596,7 +651,7 @@ export interface TicketsApiErrors {
  */
 export function mapTicketsApiError(
   error: ApiError,
-  sentPanels: readonly TicketPanel[]
+  sent: TicketsConfig
 ): TicketsApiErrors {
   const fields: Record<string, string> = {}
   const global: string[] = []
@@ -621,7 +676,11 @@ export function mapTicketsApiError(
 
     const panelsIdx = loc.indexOf('panels')
     const panelIndex = panelsIdx >= 0 ? loc[panelsIdx + 1] : undefined
-    const panel = typeof panelIndex === 'number' ? sentPanels[panelIndex] : undefined
+    const panel = loc.includes('modmail')
+      ? sent.modmail
+      : typeof panelIndex === 'number'
+        ? sent.panels[panelIndex]
+        : undefined
 
     if (!panel) {
       global.push(issue.msg)
@@ -767,6 +826,9 @@ export function formatDuration(seconds: number | null, day = 'd'): string | null
 }
 
 // ─── Sous-pages de la configuration ───────────────────────────────────────────
+
+/** Champs des tickets par MP rangés sur leur sous-page « Message de contact ». */
+export const MODMAIL_CONTACT_FIELDS = ['channel_id', 'title', 'description', 'accent_color']
 
 /** Champs d'un panneau rangés sur sa sous-page « Apparence ». */
 export const PANEL_LOOK_FIELDS = ['title', 'description', 'accent_color', 'style', 'placeholder']

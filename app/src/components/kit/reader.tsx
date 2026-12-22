@@ -27,8 +27,8 @@ interface ReaderPageProps {
   description?: ReactNode
   back?: KitBack
   search?: ReaderSearch
-  /** Une autre partie du document, sur sa propre page. */
-  related?: { label: string; icon: KitIcon; onClick: () => void }
+  /** Les autres parties du document, chacune sur sa propre page. */
+  related?: { label: string; icon: KitIcon; onClick: () => void }[]
   /** `<Action>`. */
   actions?: ReactNode
   /** `<Notice>` qui change la façon de lire la suite. */
@@ -59,18 +59,21 @@ export function ReaderPage({ title, description, back, search, related, actions,
           <h1 className="truncate text-xl leading-7 font-medium">{title}</h1>
           {description && <p className="truncate text-muted-foreground">{description}</p>}
         </div>
-        {search && (
-          <div className="order-last w-full @[720px]/kit:order-none @[720px]/kit:mr-2 @[720px]/kit:w-80">
-            <ReaderSearchField {...search} />
-          </div>
-        )}
-        <div className="flex shrink-0 items-center gap-1">
-          {related && (
-            <Button type="button" variant="outline" onClick={related.onClick} aria-label={related.label} title={related.label} className="mr-1">
-              <related.icon />
-              <span className="hidden @[720px]/kit:inline">{related.label}</span>
-            </Button>
+        {/* Faute de place, la recherche et les autres parties passent sous le titre. */}
+        <div className="order-last flex w-full items-center gap-2 empty:hidden @[960px]/kit:order-none @[960px]/kit:w-auto @[960px]/kit:gap-1">
+          {search && (
+            <div className="min-w-0 flex-1 @[960px]/kit:mr-2 @[960px]/kit:w-80 @[960px]/kit:flex-none">
+              <ReaderSearchField {...search} />
+            </div>
           )}
+          {related?.map(({ label, icon: Icon, onClick }) => (
+            <Button key={label} type="button" variant="outline" onClick={onClick} aria-label={label} title={label} className="@[960px]/kit:mr-1">
+              <Icon />
+              <span className="hidden @[720px]/kit:inline">{label}</span>
+            </Button>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           {actions}
           <span className="@[960px]/kit:hidden">
             <Action icon={InfoIcon} iconOnly label={properties.title} onClick={() => setShowProperties(true)} />
