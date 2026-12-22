@@ -150,6 +150,8 @@ export type ModuleId =
   | 'logs'
   | 'member_applications'
   | 'bump_reminder'
+  | 'levels'
+  | 'economy'
 
 export interface StarboardConfig {
   channel_id: string

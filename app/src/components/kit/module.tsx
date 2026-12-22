@@ -29,6 +29,8 @@ interface ModulePageProps
   link?: { label: string; to: string; icon: KitIcon }
   /** Réinitialisation propre au module ; par défaut, celle du contexte. */
   onReset?: () => Promise<void> | void
+  /** Ce que la réinitialisation ne supprime pas. */
+  resetNote?: string
   children: ReactNode
 }
 
@@ -37,7 +39,7 @@ interface ModulePageProps
  * simulation et réinitialisation viennent du registre (`lib/modules.ts`) : la
  * page ne fournit que ses sections.
  */
-export function ModulePage({ moduleId, link, onReset, children, ...page }: ModulePageProps) {
+export function ModulePage({ moduleId, link, onReset, resetNote, children, ...page }: ModulePageProps) {
   const { t } = useTranslation()
   const { modules, setModuleState, disableModule } = useGuildContext()
   const navigate = useNavigate()
@@ -126,7 +128,7 @@ export function ModulePage({ moduleId, link, onReset, children, ...page }: Modul
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title={t("modules.stateControl.resetTitle")}
-        description={t("modules.stateControl.resetDescription")}
+        description={[t("modules.stateControl.resetDescription"), resetNote].filter(Boolean).join(" ")}
         action={t("modules.stateControl.reset")}
         onConfirm={reset}
       />

@@ -19,9 +19,9 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 
 | Besoin | Brique |
 |---|---|
-| Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre) |
+| Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre ; `resetNote` dit ce que la réinitialisation ne supprime pas) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
-| Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
+| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`form` si la page s'ouvre depuis des réglages : leur brouillon reste signalé) |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
@@ -158,10 +158,10 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Besoin | Brique |
 |---|---|
 | Oui / non | `SwitchRow` |
-| 2 à 5 choix courts | `ChoiceRow` |
+| 2 à 5 choix courts | `ChoiceRow` (`icon` sur un choix : seulement une image que l'on reconnaît, comme la pièce des Oddies) |
 | Plus de choix | `SelectRow` |
 | Texte court, lien | `TextRow` |
-| Nombre, durée (en secondes) | `NumberRow`, `DurationRow` |
+| Nombre, durée (en secondes) | `NumberRow` (`decimal` pour un nombre à virgule), `DurationRow` |
 | Émoji, couleur | `EmojiRow`, `ColorRow` |
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
 | Liste de textes courts | `TextListRow` |
