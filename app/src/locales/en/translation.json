@@ -1826,7 +1826,7 @@
       "panelQuota_one": "{{count}} of {{max}} panels",
       "panelQuota_other": "{{count}} of {{max}} panels",
       "closingTitle": "Settings",
-      "configCrumb": "Tickets setup"
+      "configCrumb": "Tickets (settings)"
     },
     "member_applications": {
       "name": "Applications",

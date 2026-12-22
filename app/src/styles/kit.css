@@ -38,15 +38,15 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
 }
 
 :root:not(.dark) {
-  --sidebar: oklch(0.97 0 0);
-  --sidebar-accent: oklch(0.93 0 0);
-  --sidebar-border: oklch(0.925 0 0);
+  --sidebar: oklch(0.955 0 0);
+  --sidebar-accent: oklch(0.915 0 0);
+  --sidebar-border: oklch(0.88 0 0);
 }
 
 .dark {
   --sidebar: oklch(0.175 0 0);
   --sidebar-accent: oklch(0.25 0 0);
-  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-border: oklch(1 0 0 / 14%);
 }
 
 /* La navigation accompagne, elle ne domine pas : entrées de 32 px, icônes et
@@ -76,8 +76,9 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
   color: var(--muted-foreground);
 }
 
-/* La barre du haut prolonge la page : même fond, simple filet. */
-:root:not(.dark) :is([data-kit], main:has([data-kit]) > [data-frame]) {
+/* L'onglet actif, le fil d'Ariane et la page forment une seule feuille : même fond.
+   Seule la page affichée compte, les autres onglets restent montés mais cachés. */
+:root:not(.dark) :is([data-kit], main:has(div:not([hidden]) > [data-kit])) {
   --background: oklch(0.985 0 0);
 }
 

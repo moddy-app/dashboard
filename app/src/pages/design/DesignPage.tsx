@@ -82,7 +82,7 @@ export function DesignPage() {
             </SidebarFooter>
           </Sidebar>
           <SidebarInset className="overflow-hidden">
-            <header data-frame className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+            <header data-frame className="flex h-11 shrink-0 items-center gap-2 bg-background px-4">
               <SidebarTrigger className="-ml-1" />
               <span className="text-sm">{current.label}</span>
             </header>

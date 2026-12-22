@@ -4,16 +4,15 @@ import { useTranslation } from "react-i18next"
 import { AddIcon, CloseIcon } from "@/components/kit/icons"
 import { ConfirmDialog } from "@/components/kit/section"
 import { Button } from "@/components/ui/button"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useWorkspace } from "@/contexts/WorkspaceContext"
 import { pageIcon, useCrumbs } from "@/hooks/useCrumbs"
 import { cn } from "@/lib/utils"
 
-/** « + » : dans l'en-tête tant qu'il n'y a qu'une page, puis au bout des onglets. */
-export function NewTabButton({ className, inStrip }: { className?: string; inStrip?: boolean }) {
+function NewTabButton() {
   const { t } = useTranslation()
-  const { tabs, canOpen, openNew } = useWorkspace()
-  if (!inStrip && tabs.length > 1) return null
+  const { canOpen, openNew } = useWorkspace()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -24,7 +23,7 @@ export function NewTabButton({ className, inStrip }: { className?: string; inStr
           onClick={openNew}
           disabled={!canOpen}
           aria-label={t("workspace.new")}
-          className={cn("shrink-0 text-muted-foreground", className)}
+          className="mb-0.5 shrink-0 text-muted-foreground"
         >
           <AddIcon />
         </Button>
@@ -34,7 +33,14 @@ export function NewTabButton({ className, inStrip }: { className?: string; inStr
   )
 }
 
-/** Pages ouvertes, comme les onglets d'un navigateur. Invisible tant qu'il n'y en a qu'une. */
+// L'onglet actif s'évase dans la feuille : deux quarts de cercle à son pied.
+const FLARE =
+  "before:absolute before:bottom-0 before:-left-2.5 before:size-2.5 before:bg-[radial-gradient(circle_at_0_0,transparent_9.5px,var(--background)_10px)] after:absolute after:-right-2.5 after:bottom-0 after:size-2.5 after:bg-[radial-gradient(circle_at_100%_0,transparent_9.5px,var(--background)_10px)]"
+
+/**
+ * Haut du cadre : bouton de la barre latérale, pages ouvertes, « + ».
+ * Toujours là, même avec une seule page : rien ne saute quand on en ouvre une autre.
+ */
 export function TabStrip() {
   const { t } = useTranslation()
   const { tabs, activeId, dirty, activate, close, move } = useWorkspace()
@@ -51,13 +57,13 @@ export function TabStrip() {
 
   return (
     <>
-      {tabs.length > 1 && (
+      <div data-frame className="flex h-11 shrink-0 items-end pl-2 md:pl-0">
+        <SidebarTrigger className="mr-1 mb-0.5 shrink-0 text-muted-foreground" />
         <nav
           aria-label={t("workspace.list")}
-          data-frame
-          className="flex h-10 shrink-0 items-end gap-1 overflow-x-auto bg-sidebar px-2 [scrollbar-width:none]"
+          className="flex h-full min-w-0 flex-1 items-end gap-1 overflow-x-auto pr-2 pl-2.5 [scrollbar-width:none]"
         >
-          {tabs.map((tab) => {
+          {tabs.map((tab, i) => {
             const active = tab.id === activeId
             // Les onglets sont déjà ceux d'un serveur : répéter son nom n'aiderait pas.
             const name = /^\/servers\/\d+$/.test(tab.location.pathname)
@@ -84,8 +90,13 @@ export function TabStrip() {
                 }}
                 onAuxClick={(e) => e.button === 1 && requestClose(tab.id, name)}
                 className={cn(
-                  "group relative flex h-9 w-44 min-w-28 shrink items-center rounded-t-xl transition-colors",
-                  active ? "bg-background text-foreground" : "text-muted-foreground hover:bg-sidebar-accent"
+                  "group relative flex h-9 w-48 min-w-32 shrink items-center rounded-t-xl",
+                  active ? cn("bg-background text-foreground", FLARE) : "text-muted-foreground hover:text-foreground",
+                  // Un trait fin entre deux onglets au repos, jamais contre l'onglet actif.
+                  !active &&
+                    i > 0 &&
+                    tabs[i - 1].id !== activeId &&
+                    "before:absolute before:-left-0.5 before:h-4 before:w-px before:bg-sidebar-border",
                 )}
               >
                 <button
@@ -106,23 +117,25 @@ export function TabStrip() {
                     className="pointer-events-none absolute right-3.5 size-1.5 rounded-full bg-warning group-focus-within:opacity-0 group-hover:opacity-0"
                   />
                 )}
-                <button
-                  type="button"
-                  onClick={() => requestClose(tab.id, name)}
-                  aria-label={t("workspace.close", { name })}
-                  className={cn(
-                    "absolute right-2 flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
-                    (!active || unsaved) && "opacity-0 group-hover:opacity-100"
-                  )}
-                >
-                  <CloseIcon className="size-3" />
-                </button>
+                {tabs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => requestClose(tab.id, name)}
+                    aria-label={t("workspace.close", { name })}
+                    className={cn(
+                      "absolute right-2 flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
+                      (!active || unsaved) && "opacity-0 group-hover:opacity-100",
+                    )}
+                  >
+                    <CloseIcon className="size-3" />
+                  </button>
+                )}
               </div>
             )
           })}
-          <NewTabButton inStrip className="self-center" />
+          <NewTabButton />
         </nav>
-      )}
+      </div>
       <ConfirmDialog
         open={closing !== null}
         onOpenChange={(open) => !open && setClosing(null)}

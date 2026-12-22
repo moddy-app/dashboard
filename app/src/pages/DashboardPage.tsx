@@ -15,11 +15,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { CommandMenu } from "@/components/command-menu"
 import { NotificationDrawer } from "@/components/notification-drawer"
 import { SettingsDialog } from "@/components/settings-dialog"
@@ -44,7 +40,7 @@ import { useBanner } from "@/hooks/useBanner"
 import { StatusBanner } from "@/components/status-banner"
 import { useStatusBanner } from "@/hooks/useStatusBanner"
 import { Panes } from "@/components/workspace/panes"
-import { NewTabButton, TabStrip } from "@/components/workspace/tab-strip"
+import { TabStrip } from "@/components/workspace/tab-strip"
 import { WorkspaceProvider } from "@/components/workspace/workspace-provider"
 import { InstallWelcomeDialog } from "@/components/install/install-welcome-dialog"
 import { useInstallWelcome } from "@/hooks/useInstallWelcome"
@@ -72,11 +68,11 @@ function Dashboard({ user }: DashboardPageProps) {
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsDefaultTab, setSettingsDefaultTab] = useState('account')
+  const [settingsDefaultTab, setSettingsDefaultTab] = useState("account")
   const [dismissedBannerId, setDismissedBannerId] = useState<number | null>(null)
   const [dismissedStatusKey, setDismissedStatusKey] = useState<string | null>(null)
   const welcomeToastShown = useRef(false)
-  const banner = useBanner('show_dashboard')
+  const banner = useBanner("show_dashboard")
   const statusBanner = useStatusBanner()
   // La boîte de réception est chargée ici plutôt que dans le tiroir : la pastille
   // du menu utilisateur a besoin du compte de non-lues sans qu'on l'ouvre.
@@ -86,21 +82,17 @@ function Dashboard({ user }: DashboardPageProps) {
   const installWelcome = useInstallWelcome()
   // Pas d'id dans le payload `health.moddy.app` : on fabrique une clé à partir
   // du contenu, stable tant que l'incident/la fenêtre de maintenance ne change pas.
-  const statusBannerKey = statusBanner
-    ? (statusBanner.url ?? statusBanner.title ?? statusBanner.message)
-    : null
-  const activeStatusBanner =
-    statusBanner && statusBannerKey !== dismissedStatusKey ? statusBanner : null
+  const statusBannerKey = statusBanner ? (statusBanner.url ?? statusBanner.title ?? statusBanner.message) : null
+  const activeStatusBanner = statusBanner && statusBannerKey !== dismissedStatusKey ? statusBanner : null
   // Le statut de service passe avant tout le reste : un incident/une
   // maintenance en cours prime sur une simple annonce éditoriale, qui
   // resterait à côté du sujet tant que le premier n'est pas résolu.
-  const activeBanner =
-    !activeStatusBanner && banner && banner.id !== dismissedBannerId ? banner : null
+  const activeBanner = !activeStatusBanner && banner && banner.id !== dismissedBannerId ? banner : null
 
   // Ouvre les paramètres sur l'onglet ciblé si ?openSettings=<tab> est dans l'URL
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const tab = params.get('openSettings')
+    const tab = params.get("openSettings")
     if (tab) {
       setSettingsDefaultTab(tab)
       setSettingsOpen(true)
@@ -112,8 +104,8 @@ function Dashboard({ user }: DashboardPageProps) {
   useEffect(() => {
     if (user && !welcomeToastShown.current) {
       welcomeToastShown.current = true
-      toast.success(t('dashboard.toast.connected', { username: user.username }), {
-        description: t('dashboard.toast.welcome'),
+      toast.success(t("dashboard.toast.connected", { username: user.username }), {
+        description: t("dashboard.toast.welcome"),
         duration: 4000,
       })
     }
@@ -149,7 +141,7 @@ function Dashboard({ user }: DashboardPageProps) {
   }, [])
 
   const handleNavigateToStaff = useCallback(() => {
-    navigate('/staff')
+    navigate("/staff")
   }, [navigate])
 
   const handleOpenBilling = useCallback(async () => {
@@ -157,7 +149,7 @@ function Dashboard({ user }: DashboardPageProps) {
       const url = await openBillingPortal()
       window.location.href = url
     } catch {
-      toast.error(t('settings.billing.portalError'))
+      toast.error(t("settings.billing.portalError"))
     }
   }, [t])
 
@@ -176,122 +168,108 @@ function Dashboard({ user }: DashboardPageProps) {
     // `100dvh` est le repli tant que la mesure n'est pas posée.
     <div className="flex h-[var(--app-height,100dvh)] flex-col">
       {activeStatusBanner && (
-        <StatusBanner
-          banner={activeStatusBanner}
-          onDismiss={() => setDismissedStatusKey(statusBannerKey)}
-        />
+        <StatusBanner banner={activeStatusBanner} onDismiss={() => setDismissedStatusKey(statusBannerKey)} />
       )}
-      {activeBanner && (
-        <InfoBanner
-          banner={activeBanner}
-          onDismiss={() => setDismissedBannerId(activeBanner.id)}
-        />
-      )}
+      {activeBanner && <InfoBanner banner={activeBanner} onDismiss={() => setDismissedBannerId(activeBanner.id)} />}
       <SidebarProvider className="flex-1 min-h-0">
-      <AppSidebar
-        user={user}
-        onLogoutRequest={handleLogoutRequest}
-        onOpenCommandMenu={handleOpenCommandMenu}
-        onOpenNotifications={handleOpenNotifications}
-        unreadNotifications={notifications.unreadCount}
-        onRefreshGuilds={handleRefreshGuilds}
-      />
-      <SidebarInset className="overflow-hidden">
-        <TabStrip />
-        <header data-frame className="z-10 flex h-11 shrink-0 items-center border-b bg-background">
-          <div className="flex min-w-0 items-center gap-2 px-3">
-            <SidebarTrigger />
-            <Breadcrumb>
-              <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
-                {breadcrumbItems.map((crumb, i) => {
-                  const isLast = i === breadcrumbItems.length - 1
-                  return (
-                    <Fragment key={`${crumb.label}-${i}`}>
-                      <BreadcrumbItem className={isLast ? 'min-w-0' : 'hidden md:block'}>
-                        {isLast ? (
-                          <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
-                        ) : crumb.href ? (
-                          <BreadcrumbLink asChild>
-                            <Link to={crumb.href}>{crumb.label}</Link>
-                          </BreadcrumbLink>
-                        ) : (
-                          <span>{crumb.label}</span>
-                        )}
-                        {isLast && crumb.badge && (
-                          <Badge variant="outline">{crumb.badge}</Badge>
-                        )}
-                      </BreadcrumbItem>
-                      {!isLast && (
-                        <BreadcrumbSeparator className="hidden opacity-60 md:block [&>svg]:size-3">
-                          <OpenRowIcon />
-                        </BreadcrumbSeparator>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </BreadcrumbList>
-            </Breadcrumb>
+        <AppSidebar
+          user={user}
+          onLogoutRequest={handleLogoutRequest}
+          onOpenCommandMenu={handleOpenCommandMenu}
+          onOpenNotifications={handleOpenNotifications}
+          unreadNotifications={notifications.unreadCount}
+          onRefreshGuilds={handleRefreshGuilds}
+        />
+        {/* Un seul cadre : barre latérale et onglets ; la page est une feuille posée dedans. */}
+        <SidebarInset className="overflow-hidden bg-sidebar">
+          <TabStrip />
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-xl">
+            {/* Sur téléphone, l'onglet actif dit déjà où l'on est. */}
+            <header data-frame className="hidden h-10 shrink-0 items-end px-6 md:flex">
+              <div className="flex min-w-0 items-center gap-2">
+                <Breadcrumb>
+                  <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
+                    {breadcrumbItems.map((crumb, i) => {
+                      const isLast = i === breadcrumbItems.length - 1
+                      return (
+                        <Fragment key={`${crumb.label}-${i}`}>
+                          <BreadcrumbItem className={isLast ? "min-w-0" : "hidden md:block"}>
+                            {isLast ? (
+                              <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                            ) : crumb.href ? (
+                              <BreadcrumbLink asChild>
+                                <Link to={crumb.href}>{crumb.label}</Link>
+                              </BreadcrumbLink>
+                            ) : (
+                              <span>{crumb.label}</span>
+                            )}
+                            {isLast && crumb.badge && <Badge variant="outline">{crumb.badge}</Badge>}
+                          </BreadcrumbItem>
+                          {!isLast && (
+                            <BreadcrumbSeparator className="hidden opacity-60 md:block [&>svg]:size-3">
+                              <OpenRowIcon />
+                            </BreadcrumbSeparator>
+                          )}
+                        </Fragment>
+                      )
+                    })}
+                  </BreadcrumbList>
+                </Breadcrumb>
+              </div>
+            </header>
+            <Panes />
           </div>
-          <NewTabButton className="mr-2 ml-auto" />
-        </header>
-        <Panes />
-      </SidebarInset>
+        </SidebarInset>
 
-      <CommandMenu
-        open={commandMenuOpen}
-        onOpenChange={setCommandMenuOpen}
-        servers={servers}
-        onSelectServer={selectGuild}
-        onLogoutRequest={handleLogoutRequest}
-        onOpenNotifications={handleOpenNotifications}
-        onOpenSettings={handleOpenSettings}
-        onOpenBilling={handleOpenBilling}
-        onNavigateToStaff={handleNavigateToStaff}
-        isStaff={user?.is_staff ?? false}
-      />
+        <CommandMenu
+          open={commandMenuOpen}
+          onOpenChange={setCommandMenuOpen}
+          servers={servers}
+          onSelectServer={selectGuild}
+          onLogoutRequest={handleLogoutRequest}
+          onOpenNotifications={handleOpenNotifications}
+          onOpenSettings={handleOpenSettings}
+          onOpenBilling={handleOpenBilling}
+          onNavigateToStaff={handleNavigateToStaff}
+          isStaff={user?.is_staff ?? false}
+        />
 
-      <NotificationDrawer
-        open={notificationDrawerOpen}
-        onOpenChange={setNotificationDrawerOpen}
-        state={notifications}
-        user={user}
-      />
+        <NotificationDrawer
+          open={notificationDrawerOpen}
+          onOpenChange={setNotificationDrawerOpen}
+          state={notifications}
+          user={user}
+        />
 
-      <InstallWelcomeDialog
-        state={installWelcome.state}
-        onDismiss={installWelcome.dismiss}
-        guilds={guilds}
-      />
+        <InstallWelcomeDialog state={installWelcome.state} onDismiss={installWelcome.dismiss} guilds={guilds} />
 
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        user={user}
-        defaultTab={settingsDefaultTab}
-      />
+        <SettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          user={user}
+          defaultTab={settingsDefaultTab}
+        />
 
-      {/* Badge debug — visible uniquement si ?debug=true dans l'URL */}
-      <DebugModeBadge />
+        {/* Badge debug — visible uniquement si ?debug=true dans l'URL */}
+        <DebugModeBadge />
 
-      <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('navUser.logoutDialog.title')}</DialogTitle>
-            <DialogDescription>
-              {t('navUser.logoutDialog.description')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setLogoutDialogOpen(false)}>
-              {t('navUser.logoutDialog.cancel')}
-            </Button>
-            <Button variant="destructive" onClick={handleLogout}>
-              {t('navUser.logoutDialog.confirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </SidebarProvider>
+        <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("navUser.logoutDialog.title")}</DialogTitle>
+              <DialogDescription>{t("navUser.logoutDialog.description")}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setLogoutDialogOpen(false)}>
+                {t("navUser.logoutDialog.cancel")}
+              </Button>
+              <Button variant="destructive" onClick={handleLogout}>
+                {t("navUser.logoutDialog.confirm")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </SidebarProvider>
     </div>
   )
 }

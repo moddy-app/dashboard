@@ -1826,7 +1826,7 @@
       "panelQuota_one": "{{count}} panneau sur {{max}}",
       "panelQuota_other": "{{count}} panneaux sur {{max}}",
       "closingTitle": "Réglages",
-      "configCrumb": "Configuration des tickets"
+      "configCrumb": "Tickets (réglages)"
     },
     "member_applications": {
       "name": "Candidatures",

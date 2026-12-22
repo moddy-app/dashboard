@@ -229,7 +229,7 @@ export function AppSidebar({
   const navItems = isOnStaffPage ? staffNavItems : guildNavItems
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" className="border-r-0!" {...props}>
       <SidebarHeader>
         <TeamSwitcher onRefreshGuilds={onRefreshGuilds} onRefreshGuild={selectedGuildId ? refreshGuildData : undefined} />
       </SidebarHeader>
