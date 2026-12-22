@@ -14,7 +14,7 @@ export interface RowProps {
   disabled?: boolean
 }
 
-interface FieldRowProps extends RowProps {
+export interface FieldRowProps extends RowProps {
   id: string
   /** Le contrôle passe sous le texte quand la place manque. */
   wide?: boolean

@@ -193,13 +193,17 @@ export interface SettingsPageProps extends BasePageProps {
   locked?: { title: string; description?: string } | null
   /** `<Notice>` : problème qui concerne toute la page. */
   notice?: ReactNode
+  /** Aperçu de ce qu'on règle. À côté des réglages et toujours visible ; au-dessus si la place manque. */
+  preview?: ReactNode
 }
 
 /** Réglages, collection ou édition d'un élément : une colonne de `<Section>`. */
-export function SettingsPage({ loading, error, onRetry, form, locked, notice, children, ...heading }: SettingsPageProps) {
+export function SettingsPage({ loading, error, onRetry, form, locked, notice, preview, children, ...heading }: SettingsPageProps) {
   return (
     <PageRoot>
-      <div className={cn("mx-auto flex max-w-[688px] flex-col", space.page, space.header)}>
+      <div
+        className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", space.page, space.header)}
+      >
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
         </div>
@@ -211,9 +215,12 @@ export function SettingsPage({ loading, error, onRetry, form, locked, notice, ch
           <>
             {notice}
             {locked && <Notice title={locked.title}>{locked.description}</Notice>}
-            <fieldset disabled={!!locked} className={cn("flex min-w-0 flex-col", space.sections)}>
-              {children}
-            </fieldset>
+            <div className={cn("flex flex-col", space.sections, preview && "@[1000px]/kit:flex-row-reverse @[1000px]/kit:items-start")}>
+              {preview && <aside className="flex shrink-0 justify-center @[1000px]/kit:sticky @[1000px]/kit:top-6">{preview}</aside>}
+              <fieldset disabled={!!locked} className={cn("flex min-w-0 flex-1 flex-col", space.sections)}>
+                {children}
+              </fieldset>
+            </div>
           </>
         )}
       </div>

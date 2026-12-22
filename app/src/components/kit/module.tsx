@@ -22,7 +22,7 @@ const TONE: Record<ModuleStatus, Tone> = {
 }
 
 interface ModulePageProps
-  extends Pick<SettingsPageProps, "loading" | "error" | "onRetry" | "form" | "locked" | "notice" | "primary"> {
+  extends Pick<SettingsPageProps, "loading" | "error" | "onRetry" | "form" | "locked" | "notice" | "preview" | "primary"> {
   moduleId: string
   /** Lien vers les données réelles du module, sur leur propre page. */
   link?: { label: string; to: string; icon: KitIcon }

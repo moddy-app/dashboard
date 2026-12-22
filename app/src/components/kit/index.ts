@@ -1,6 +1,7 @@
 // Point d'entrée unique du kit de page. Voir docs/design-system.md.
 export * from "@/components/kit/data"
 export * from "@/components/kit/elements"
+export { ImageRow } from "@/components/kit/image-row"
 export * from "@/components/kit/inputs"
 export { CatalogPage, EmptyState, ListPage, SettingsPage } from "@/components/kit/page"
 export type { SettingsPageProps } from "@/components/kit/page"

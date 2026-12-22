@@ -228,10 +228,13 @@ export function validateImage(
   return null
 }
 
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${Math.round(bytes / (1024 * 1024))} MB`
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${bytes} B`
+export function formatBytes(bytes: number, locale: string): string {
+  const mega = bytes >= 1024 * 1024
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: mega ? 'megabyte' : 'kilobyte',
+    maximumFractionDigits: 0,
+  }).format(bytes / (mega ? 1024 * 1024 : 1024))
 }
 
 // ─── Erreurs ──────────────────────────────────────────────────────────────────

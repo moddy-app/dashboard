@@ -80,7 +80,8 @@ export function SwitchRow({ value, onChange, ...row }: ValueRowProps<boolean>) {
 }
 
 interface SelectRowProps extends ValueRowProps<string> {
-  options: { value: string; label: string; icon?: KitIcon; disabled?: boolean }[]
+  /** `preview` : le choix montré dans son propre style (une police, un effet), à la place du texte. */
+  options: { value: string; label: string; icon?: KitIcon; preview?: ReactNode; disabled?: boolean }[]
   placeholder?: string
 }
 
@@ -97,7 +98,7 @@ export function SelectRow({ value, onChange, options, placeholder, ...row }: Sel
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
               {o.icon && <o.icon />}
-              {o.label}
+              {o.preview ?? o.label}
             </SelectItem>
           ))}
         </SelectContent>
