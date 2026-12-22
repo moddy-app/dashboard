@@ -495,7 +495,6 @@
         "changed_other": "{{count}} changed",
         "byDefault": "Moddy setting",
         "addTitle": "New violation",
-        "fromTemplate": "Templates to adapt",
         "emptyTitle": "No custom violation",
         "emptyDescription": "Forbid what is specific to your server, such as advertising or spoilers.",
         "off": "Deleted without sanction"
@@ -2530,8 +2529,8 @@
       "until": "Until {{date}}",
       "permanent": "No end date",
       "revoke": "Lift",
-      "revokeTitle": "Lift this measure? ({{action}})",
-      "revokeDescription": "It stops applying on Discord. The case keeps a record of it.",
+      "revokeTitle": "Lift this measure?",
+      "revokeDescription": "{{action}}: the measure stops applying on Discord. The case keeps a record of it.",
       "revokeNote": "Reason, optional",
       "revokeSuccess": "Measure lifted",
       "revokeError": "The measure could not be lifted"
@@ -2551,20 +2550,25 @@
     },
     "form": {
       "measure": "Measure",
-      "action": "Type",
       "end": "Duration",
-      "permanent": "No end",
-      "temporary": "Limited",
       "duration": "For",
       "errorDuration": "Enter a duration",
       "note": "Note",
       "notePlaceholder": "Optional",
       "reason": "Reason",
-      "reasonPlaceholder": "What happened",
+      "reasonPlaceholder": "What happened?",
       "target": "Target",
       "targetId": "ID",
       "scopeId": "Scope ID",
-      "optional": "Optional"
+      "optional": "Optional",
+      "durations": {
+        "never": "No end",
+        "hour": "1 hour",
+        "day": "1 day",
+        "week": "7 days",
+        "month": "30 days",
+        "custom": "Custom"
+      }
     },
     "create": {
       "new": "New case",

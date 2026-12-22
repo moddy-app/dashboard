@@ -6,7 +6,7 @@ import { createContext, useContext } from "react"
  */
 export const QuietActions = createContext(false)
 
-/** Dans une fenêtre, les sections n'ont pas de carte : la fenêtre en est déjà une. */
-const FlatContext = createContext(false)
-export const FlatSections = FlatContext.Provider
-export const useFlat = () => useContext(FlatContext)
+/** Dans une fenêtre, les lignes de réglage se resserrent. */
+const ModalContext = createContext(false)
+export const InModal = ModalContext.Provider
+export const useInModal = () => useContext(ModalContext)

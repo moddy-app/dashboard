@@ -265,8 +265,8 @@ function Opened({ data, canModerate, canSanction, showSubject, showType, showSco
       <ConfirmDialog
         open={revoking !== null}
         onOpenChange={(next) => !next && setRevoking(null)}
-        title={t("cases.sanctions.revokeTitle", { action: revoking ? describeAction(revoking.action, data.type, t).label : "" })}
-        description={t("cases.sanctions.revokeDescription")}
+        title={t("cases.sanctions.revokeTitle")}
+        description={t("cases.sanctions.revokeDescription", { action: revoking ? describeAction(revoking.action, data.type, t).label : "" })}
         action={t("cases.sanctions.revoke")}
         note={{ placeholder: t("cases.sanctions.revokeNote"), maxLength: COMMENT_MAX }}
         onConfirm={revoke}

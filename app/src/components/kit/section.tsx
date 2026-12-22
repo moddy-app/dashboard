@@ -25,7 +25,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OpenRowIcon } from "@/components/kit/icons"
-import { QuietActions, useFlat } from "@/components/kit/quiet"
+import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
 import type { KitIcon } from "@/components/kit/types"
@@ -47,12 +47,10 @@ interface SectionProps {
 /** Un titre, puis une carte sans bordure qui contient des lignes. */
 export function Section({ title, description, action, children }: SectionProps) {
   const id = useId()
-  const flat = useFlat()
-  const inset = flat ? "px-0" : space.inset
   return (
     <section aria-labelledby={title ? id : undefined} className={cn("flex flex-col", space.heading)}>
       {(title || action) && (
-        <div className={cn("flex items-end justify-between gap-4", inset)}>
+        <div className={cn("flex items-end justify-between gap-4", space.inset)}>
           <div className={cn("flex min-w-0 flex-col", space.hint)}>
             <h2 id={id} className="text-[15px] leading-6 font-medium">
               {title}
@@ -67,7 +65,7 @@ export function Section({ title, description, action, children }: SectionProps) 
           )}
         </div>
       )}
-      <Card className={cn("@container/card gap-0 divide-y py-0 ring-0", flat ? "overflow-visible rounded-none bg-transparent shadow-none" : "shadow-xs", inset)}>
+      <Card className={cn("@container/card gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
         {children}
       </Card>
     </section>

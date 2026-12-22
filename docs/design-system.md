@@ -90,6 +90,14 @@ puis ce qui s'est dit.
 Les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 (`Comment` et `TimelineEvent` du kit).
 
+## Fenêtres
+
+`Modal` : on écrit d'abord, dans un champ encadré (`ModalText`), puis les
+réglages suivent dans un encadré blanc (`ModalFields`, avec les lignes habituelles), puis
+un complément facultatif (`ModalText secondary`). Pour un simple choix, des
+`ModalOption` dans un `ModalFields`, et pas de bouton. Pas de titre de section, cinq lignes au plus, la page
+floutée derrière. Une confirmation passe par `ConfirmDialog`.
+
 ## Une page, un sujet, courte
 
 - Une page ne mélange jamais des réglages sans rapport. Ce qui répond à une autre

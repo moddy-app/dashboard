@@ -82,6 +82,11 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
   --background: oklch(0.985 0 0);
 }
 
+/* Une fenêtre reprend l'idée de la page : un fond gris, des encadrés blancs. */
+:root:not(.dark) [data-kit-modal] {
+  --background: oklch(0.965 0 0);
+}
+
 /* --------------------------------------------------------------------- pages */
 
 :root:not(.dark) [data-kit] {

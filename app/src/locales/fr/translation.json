@@ -495,7 +495,6 @@
         "changed_other": "{{count}} modifiées",
         "byDefault": "Réglage Moddy",
         "addTitle": "Nouvelle infraction",
-        "fromTemplate": "Modèles prêts à adapter",
         "emptyTitle": "Aucune infraction personnalisée",
         "emptyDescription": "Interdisez ce qui est propre à votre serveur, comme la publicité ou les spoilers.",
         "off": "Supprimé sans sanction"
@@ -2530,8 +2529,8 @@
       "until": "Jusqu'au {{date}}",
       "permanent": "Sans fin",
       "revoke": "Lever",
-      "revokeTitle": "Lever cette mesure ? ({{action}})",
-      "revokeDescription": "Elle cesse de s'appliquer sur Discord. Le dossier en garde la trace.",
+      "revokeTitle": "Lever cette mesure ?",
+      "revokeDescription": "{{action}} : la mesure cesse de s'appliquer sur Discord. Le dossier en garde la trace.",
       "revokeNote": "Raison, facultatif",
       "revokeSuccess": "Mesure levée",
       "revokeError": "La mesure n'a pas pu être levée"
@@ -2551,20 +2550,25 @@
     },
     "form": {
       "measure": "Mesure",
-      "action": "Type",
       "end": "Durée",
-      "permanent": "Sans fin",
-      "temporary": "Limitée",
       "duration": "Pendant",
       "errorDuration": "Indiquez une durée",
       "note": "Note",
       "notePlaceholder": "Facultatif",
       "reason": "Motif",
-      "reasonPlaceholder": "Ce qui s'est passé",
+      "reasonPlaceholder": "Que s'est-il passé ?",
       "target": "Cible",
       "targetId": "Identifiant",
       "scopeId": "Identifiant de la portée",
-      "optional": "Facultatif"
+      "optional": "Facultatif",
+      "durations": {
+        "never": "Sans fin",
+        "hour": "1 heure",
+        "day": "1 jour",
+        "week": "7 jours",
+        "month": "30 jours",
+        "custom": "Personnalisée"
+      }
     },
     "create": {
       "new": "Nouveau dossier",

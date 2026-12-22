@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { ChoiceRow, DurationRow, MessageRow, Modal, Section, SelectRow, TextRow, UserRow } from "@/components/kit"
+import { DurationRow, Modal, ModalFields, ModalText, SelectRow, TextRow, UserRow } from "@/components/kit"
 import { actionLabelKey } from "@/lib/cases"
 import { handleSaveError } from "@/lib/handle-error"
 import { addSanction, createCase, patchCase } from "@/services/cases"
@@ -10,16 +10,21 @@ import type { CaseDetail, CasesMeta, CaseType, SanctionAction, ScopeType, Subjec
 import { TEMPORARY } from "./case-appearance"
 
 const TEXT_MAX = 2000
-const WEEK = 7 * 86_400
+const HOUR = 3600
+const DAY = 24 * HOUR
+/** Durées proposées d'emblée, en secondes. */
+const PRESETS = { hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY } as const
 
 interface Measure {
   action: SanctionAction
   /** `null` = sans fin. En secondes. */
   duration: number | null
+  /** La durée est saisie à la main. */
+  custom: boolean
   note: string
 }
 
-const emptyMeasure = (action: SanctionAction | undefined): Measure => ({ action: action ?? "warn", duration: null, note: "" })
+const emptyMeasure = (action: SanctionAction | undefined): Measure => ({ action: action ?? "warn", duration: null, custom: false, note: "" })
 
 const validDuration = (m: Measure) => !TEMPORARY.includes(m.action) || m.duration === null || m.duration > 0
 
@@ -32,37 +37,43 @@ function measureBody(m: Measure) {
   }
 }
 
-interface MeasureSectionProps {
-  title?: string
+interface MeasureFieldsProps {
   actions: SanctionAction[]
   caseType: CaseType
   value: Measure
   onChange: (value: Measure) => void
 }
 
-function MeasureSection({ title, actions, caseType, value, onChange }: MeasureSectionProps) {
+/** Lignes d'une mesure, à poser dans `<ModalFields>`. */
+function MeasureFields({ actions, caseType, value, onChange }: MeasureFieldsProps) {
   const { t } = useTranslation()
   const temporary = TEMPORARY.includes(value.action)
+  const preset = value.custom
+    ? "custom"
+    : (Object.entries(PRESETS).find(([, seconds]) => seconds === value.duration)?.[0] ?? "never")
   return (
-    <Section title={title}>
+    <>
       <SelectRow
-        label={t("cases.form.action")}
+        label={t("cases.form.measure")}
         value={value.action}
         onChange={(action) => onChange({ ...value, action: action as SanctionAction })}
         options={actions.map((a) => ({ value: a, label: t(actionLabelKey(a, caseType)) }))}
       />
       {temporary && (
-        <ChoiceRow
+        <SelectRow
           label={t("cases.form.end")}
-          value={value.duration === null ? "never" : "later"}
-          onChange={(v) => onChange({ ...value, duration: v === "later" ? WEEK : null })}
-          options={[
-            { value: "never", label: t("cases.form.permanent") },
-            { value: "later", label: t("cases.form.temporary") },
-          ]}
+          value={preset}
+          onChange={(v) =>
+            onChange({
+              ...value,
+              custom: v === "custom",
+              duration: v === "never" ? null : v === "custom" ? (value.duration ?? DAY) : PRESETS[v as keyof typeof PRESETS],
+            })
+          }
+          options={["never", ...Object.keys(PRESETS), "custom"].map((v) => ({ value: v, label: t(`cases.form.durations.${v}`) }))}
         />
       )}
-      {temporary && value.duration !== null && (
+      {temporary && value.custom && value.duration !== null && (
         <DurationRow
           label={t("cases.form.duration")}
           units={["min", "h", "d"]}
@@ -71,14 +82,21 @@ function MeasureSection({ title, actions, caseType, value, onChange }: MeasureSe
           error={validDuration(value) ? undefined : t("cases.form.errorDuration")}
         />
       )}
-      <MessageRow
-        label={t("cases.form.note")}
-        value={value.note}
-        onChange={(note) => onChange({ ...value, note })}
-        placeholder={t("cases.form.notePlaceholder")}
-        maxLength={TEXT_MAX}
-      />
-    </Section>
+    </>
+  )
+}
+
+function NoteText({ value, onChange }: Pick<MeasureFieldsProps, "value" | "onChange">) {
+  const { t } = useTranslation()
+  return (
+    <ModalText
+      secondary
+      label={t("cases.form.note")}
+      value={value.note}
+      onChange={(note) => onChange({ ...value, note })}
+      placeholder={t("cases.form.notePlaceholder")}
+      maxLength={TEXT_MAX}
+    />
   )
 }
 
@@ -108,7 +126,10 @@ export function AddSanctionForm({ data, actions, onCancel, onDone }: CaseFormPro
       onClose={onCancel}
       submit={{ label: t("cases.addSanction.confirm"), onClick: () => void submit(), pending, disabled: !validDuration(measure) }}
     >
-      <MeasureSection actions={actions} caseType={data.type} value={measure} onChange={setMeasure} />
+      <ModalFields>
+        <MeasureFields actions={actions} caseType={data.type} value={measure} onChange={setMeasure} />
+      </ModalFields>
+      <NoteText value={measure} onChange={setMeasure} />
     </Modal>
   )
 }
@@ -137,9 +158,13 @@ export function EditReasonForm({ data, onCancel, onDone }: CaseFormProps) {
         disabled: !reason.trim() || reason.trim() === data.reason,
       }}
     >
-      <Section>
-        <MessageRow label={t("cases.form.reason")} value={reason} onChange={setReason} maxLength={TEXT_MAX} />
-      </Section>
+      <ModalText
+        label={t("cases.form.reason")}
+        value={reason}
+        onChange={setReason}
+        placeholder={t("cases.form.reasonPlaceholder")}
+        maxLength={TEXT_MAX}
+      />
     </Modal>
   )
 }
@@ -211,12 +236,21 @@ export function CreateCaseForm({ meta, lockCaseType, defaults, onCancel, onCreat
       onClose={onCancel}
       submit={{ label: t("cases.create.confirm"), onClick: () => void submit(), pending }}
     >
-      <Section>
+      <ModalText
+        label={t("cases.form.reason")}
+        value={reason}
+        onChange={setReason}
+        placeholder={t("cases.form.reasonPlaceholder")}
+        maxLength={TEXT_MAX}
+        error={missingReason}
+      />
+      <ModalFields>
         {!lockCaseType && !defaults?.case_type && writable.length > 1 && (
-          <ChoiceRow
+          <SelectRow
             label={t("cases.detail.type")}
             value={type}
-            onChange={(next) => {
+            onChange={(v) => {
+              const next = v as Writable
               setType(next)
               const allowed = meta.case_type_actions[next] ?? []
               if (!allowed.includes(measure.action)) setMeasure(emptyMeasure(allowed[0]))
@@ -251,16 +285,9 @@ export function CreateCaseForm({ meta, lockCaseType, defaults, onCancel, onCreat
             <TextRow label={t("cases.form.scopeId")} description={t("cases.form.optional")} value={scopeId} onChange={setScopeId} />
           </>
         )}
-        <MessageRow
-          label={t("cases.form.reason")}
-          value={reason}
-          onChange={setReason}
-          placeholder={t("cases.form.reasonPlaceholder")}
-          maxLength={TEXT_MAX}
-          error={missingReason}
-        />
-      </Section>
-      <MeasureSection title={t("cases.form.measure")} actions={actions} caseType={type} value={measure} onChange={setMeasure} />
+        <MeasureFields actions={actions} caseType={type} value={measure} onChange={setMeasure} />
+      </ModalFields>
+      <NoteText value={measure} onChange={setMeasure} />
     </Modal>
   )
 }

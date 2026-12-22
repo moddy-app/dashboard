@@ -14,6 +14,8 @@ import {
   LinkRow,
   MessageRow,
   Modal,
+  ModalFields,
+  ModalOption,
   Notice,
   Section,
   SelectRow,
@@ -173,24 +175,22 @@ function NewRuleModal({ config, go, templates, onCreate: create }: NewRuleModalP
 
   return (
     <Modal title={t("modules.automod_ai.sanctions.addTitle")} onClose={() => go({ family: "custom" })}>
-      <Section>
-        <LinkRow
+      <ModalFields>
+        <ModalOption
+          icon={AddIcon}
           label={t("modules.automod_ai.custom.fromScratch")}
           description={t("modules.automod_ai.custom.fromScratchHint")}
           onClick={() => create(blankInfraction(config.newInfractionId()))}
         />
-      </Section>
-      {templates.length > 0 && (
-        <Section title={t("modules.automod_ai.sanctions.fromTemplate")}>
-          {templates.map((template) => (
-            <LinkRow
-              key={template.id}
-              label={pickLocalized(template.nom, lang) || template.id}
-              onClick={() => create(infractionFromTemplate(template, config.newInfractionId(), lang))}
-            />
-          ))}
-        </Section>
-      )}
+        {templates.map((template) => (
+          <ModalOption
+            key={template.id}
+            icon={InfractionIcon}
+            label={pickLocalized(template.nom, lang) || template.id}
+            onClick={() => create(infractionFromTemplate(template, config.newInfractionId(), lang))}
+          />
+        ))}
+      </ModalFields>
     </Modal>
   )
 }

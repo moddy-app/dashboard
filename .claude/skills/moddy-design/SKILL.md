@@ -36,6 +36,7 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite et grise, posée par le kit |
 | Petits textes gris empilés sous un nom, avec une action en texte (« Sans fin », note, « Lever ») | `RecordRow` : nom et note à gauche, durée et bouton à droite |
 | Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
+| Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |
 | Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
 | Fil d'Ariane arrêté au module sur une sous-page | `back`, et `back.parent` au-delà d'un niveau |
 
