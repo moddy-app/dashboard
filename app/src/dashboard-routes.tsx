@@ -6,6 +6,7 @@ import { ViolationsPage } from "@/pages/ViolationsPage"
 import { GuildOverviewPage } from "@/pages/GuildOverviewPage"
 import { GuildCasesPage } from "@/pages/GuildCasesPage"
 import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
+import { GuildAppealsPage } from "@/pages/GuildAppealsPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
@@ -21,6 +22,7 @@ import { LogsPage } from "@/pages/modules/LogsPage"
 import { TicketsPage } from "@/pages/modules/TicketsPage"
 import { MemberApplicationsPage } from "@/pages/modules/MemberApplicationsPage"
 import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
+import { SanctionAppealsPage } from "@/pages/modules/SanctionAppealsPage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -33,6 +35,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId", element: <GuildOverviewPage /> },
   { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
   { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
+  { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
@@ -50,6 +53,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/tickets", element: <TicketsPage /> },
   { path: "servers/:guildId/modules/member_applications", element: <MemberApplicationsPage /> },
   { path: "servers/:guildId/modules/bump_reminder", element: <BumpReminderPage /> },
+  { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },

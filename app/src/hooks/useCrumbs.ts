@@ -3,6 +3,7 @@ import type { Location } from "react-router-dom"
 
 import {
   AiIcon,
+  AppealIcon,
   CasesIcon,
   CrownIcon,
   InfractionIcon,
@@ -97,6 +98,14 @@ export function useCrumbs() {
       ]
     }
 
+    // /servers/:guildId/appeals — les appels reçus
+    if (path.match(/^\/servers\/\d+\/appeals$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('appeals.title') },
+      ]
+    }
+
     // /servers/:guildId/settings — réglages du serveur
     if (path.match(/^\/servers\/\d+\/settings$/)) {
       return [
@@ -166,6 +175,7 @@ export function pageIcon(pathname: string): KitIcon {
   if (pathname === "/violations") return InfractionIcon
   if (pathname.endsWith("/cases")) return CasesIcon
   if (pathname.endsWith("/tickets")) return TicketIcon
+  if (pathname.endsWith("/appeals")) return AppealIcon
   if (pathname.endsWith("/settings")) return SettingsIcon
   if (pathname.endsWith("/brocoli")) return AiIcon
   return OverviewIcon
