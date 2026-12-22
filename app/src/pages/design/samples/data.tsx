@@ -32,8 +32,11 @@ import {
   TimelineEvent,
   type KitIcon,
   type Tone,
+  LauncherGrid,
+  LauncherPage,
+  LauncherTile,
 } from "@/components/kit"
-import {
+import { CrownIcon,
   AddIcon,
   BanIcon,
   CheckIcon,
@@ -48,8 +51,7 @@ import {
   TicketIcon,
   UserAddIcon,
   WarningIcon,
-  WelcomeIcon,
-} from "@/components/kit/icons"
+  WelcomeIcon } from "@/components/kit/icons"
 
 const TICKETS = [
   { ref: "0148", title: "Impossible de lier mon compte", by: "pixelle", cat: "Aide générale", staff: null, at: "12 min" },
@@ -312,5 +314,27 @@ export function CatalogSample() {
         </CatalogGrid>
       ))}
     </CatalogPage>
+  )
+}
+
+/** Page d'arrivée : qui l'on est, puis où l'on va. */
+export function LauncherSample() {
+  const [query, setQuery] = useState("")
+  const servers = ["Café des Devs", "Studio Pixel", "Club de lecture", "Les Randonneurs", "Atelier photo"]
+  return (
+    <LauncherPage
+      person={{ name: "Jules" }}
+      title="Bonjour Jules"
+      description="Quel serveur voulez-vous gérer ?"
+      search={{ value: query, onChange: setQuery, placeholder: "Rechercher un serveur", onSubmit: () => undefined }}
+    >
+      <LauncherGrid>
+        {servers
+          .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
+          .map((name, i) => (
+            <LauncherTile key={name} title={name} tag={i === 0 && <Tag icon={CrownIcon} label="Moddy Max" />} onOpen={() => undefined} />
+          ))}
+      </LauncherGrid>
+    </LauncherPage>
   )
 }

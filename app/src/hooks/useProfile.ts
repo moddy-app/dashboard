@@ -6,6 +6,7 @@ import {
   getPublicGuild,
 } from '@/services/cases'
 import type { DiscordUserProfile, DiscordGuildProfile } from '@/types/cases'
+import { getAvatarUrl } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 
 // Cache module-level partagé entre tous les composants — un ID donné n'est
@@ -24,6 +25,8 @@ function loadUser(id: string): Promise<DiscordUserProfile> {
   if (!p) {
     p = getUserProfile(id)
       .catch(() => getPublicUser(id))
+      // L'adresse de l'image manque souvent : toujours en donner une, à défaut l'avatar de Discord.
+      .then((user) => ({ ...user, avatar_url: getAvatarUrl(id, user.avatar, user.avatar_url) }))
       .catch((e) => {
         userCache.delete(id) // autorise un nouvel essai plus tard
         throw e

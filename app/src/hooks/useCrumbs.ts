@@ -7,6 +7,7 @@ import {
   CrownIcon,
   InfractionIcon,
   OverviewIcon,
+  ServersIcon,
   SettingsIcon,
   ShieldIcon,
   TicketIcon,
@@ -150,7 +151,7 @@ export function useCrumbs() {
     // /
     return [
       { label: t('dashboard.breadcrumb.app') },
-      { label: t('dashboard.breadcrumb.overview') },
+      { label: t('dashboard.breadcrumb.servers') },
     ]
   }
 }
@@ -159,6 +160,7 @@ export function useCrumbs() {
 export function pageIcon(pathname: string): KitIcon {
   const moduleId = pathname.match(/^\/servers\/\d+\/modules\/(\w+)/)?.[1]
   if (moduleId) return getModuleDefinition(moduleId)?.icon ?? OverviewIcon
+  if (pathname === "/") return ServersIcon
   if (pathname === "/staff") return ShieldIcon
   if (pathname === "/premium") return CrownIcon
   if (pathname === "/violations") return InfractionIcon

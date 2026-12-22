@@ -1,173 +1,105 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { cn } from "@/lib/utils"
-import { ArrowUpRightIcon, PlusIcon, CrownIcon } from '@/components/icons'
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Card, CardContent } from "@/components/ui/card"
+import { useNavigate } from "react-router-dom"
+
+import { Action, EmptyState, LauncherGrid, LauncherPage, LauncherTile, LinkRow, Section, Status, Tag } from "@/components/kit"
+import { AddIcon, CrownIcon, SearchIcon, ServersIcon } from "@/components/kit/icons"
+import { VerifiedBadge } from "@/components/verified-badge"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctions } from "@/contexts/SanctionContext"
-import { usePremiumGuilds } from "@/hooks/usePremiumGuilds"
 import { useGuildAttributes } from "@/hooks/useGuildAttributes"
-import { VerifiedBadge } from "@/components/verified-badge"
-import { LevelPill } from "@/components/violations/violation-badges"
+import { usePremiumGuilds } from "@/hooks/usePremiumGuilds"
+import { getAvatarUrl, getDisplayName, getGuildIconUrl } from "@/lib/auth"
 import { resolveVerifiedKind } from "@/lib/verified"
-import { getGuildIconUrl } from "@/lib/auth"
-import { ServerIcon } from "@/components/icons"
+
+const INVITE_URL = "https://discord.com/oauth2/authorize?client_id=1373916203814490194"
+/** En dessous, tout se voit d'un coup d'œil : chercher serait plus long. */
+const SEARCH_FROM = 7
+
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
 
 export function GuildSelectionView() {
   const { t } = useTranslation()
-  const { guilds, selectGuild } = useGuildContext()
+  const navigate = useNavigate()
+  const { guilds, selectGuild, user } = useGuildContext()
   const premiumIds = usePremiumGuilds()
-  const guildAttributes = useGuildAttributes()
-  const { guildLevel } = useSanctions()
+  const attributes = useGuildAttributes()
+  const { guildLevel, user: sanction } = useSanctions()
+  const [query, setQuery] = useState("")
 
-  if (guilds.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center min-h-[60vh]">
-        <Empty className="border border-dashed max-w-md">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ServerIcon />
-            </EmptyMedia>
-            <EmptyTitle>{t('dashboard.noServer.title')}</EmptyTitle>
-            <EmptyDescription>
-              {t('dashboard.noServer.description')}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent className="flex-row justify-center gap-2">
-            <Button
-              onClick={() =>
-                window.open(
-                  "https://discord.com/oauth2/authorize?client_id=1373916203814490194",
-                  "_blank",
-                  "noopener,noreferrer"
-                )
-              }
-            >
-              <PlusIcon className="size-4" />
-              {t('dashboard.noServer.addModdy')}
-            </Button>
-          </EmptyContent>
-          <Button variant="link" asChild className="text-muted-foreground" size="sm">
-            <a href="https://docs.moddy.app" target="_blank" rel="noopener noreferrer">
-              {t('dashboard.noServer.learnMore')} <ArrowUpRightIcon className="size-3" />
-            </a>
-          </Button>
-        </Empty>
-      </div>
-    )
-  }
+  const servers = guilds.map((g) => ({ id: String(g.id), name: g.name, icon: g.icon, level: guildLevel(String(g.id)) }))
+  const found = servers.filter((s) => plain(s.name ?? "").includes(plain(query.trim())))
+  const invite = () => window.open(INVITE_URL, "_blank", "noopener,noreferrer")
+  const name = getDisplayName(user)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t('guildSelection.title')}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1.5">
-          {t('guildSelection.description')}
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {guilds.map((guild) => {
-          const iconUrl = getGuildIconUrl(guild.id, guild.icon)
-          const initials = guild.name?.slice(0, 2)?.toUpperCase() ?? '??'
-          const kind = resolveVerifiedKind(guildAttributes.get(String(guild.id)), undefined)
-          // Les serveurs officiels n'affichent pas d'indicateur Max.
-          const showMax = premiumIds.has(String(guild.id)) && kind !== 'official'
-          // Un serveur suspendu n'est plus administrable : tous ses endpoints
-          // renvoient 403 et le bot l'a quitté.
-          const level = guildLevel(String(guild.id))
-          const suspended = level === 'suspended'
-          const restricted = suspended || level === 'limited'
-
-          return (
-            <Card
-              key={guild.id}
-              aria-disabled={suspended || undefined}
-              className={cn(
-                'transition-all group py-0',
-                suspended
-                  ? 'cursor-not-allowed opacity-60 border-destructive/30'
-                  : 'cursor-pointer hover:bg-accent hover:text-accent-foreground hover:shadow-sm'
-              )}
-              onClick={() => !suspended && selectGuild(String(guild.id))}
-            >
-              <CardContent className="flex items-center gap-3.5 p-6">
-                <Avatar className="size-11 rounded-xl shrink-0 after:rounded-xl">
-                  <AvatarImage
-                    src={iconUrl ?? undefined}
-                    alt={guild.name}
-                    referrerPolicy="no-referrer"
-                    className="rounded-xl"
-                    onError={() => console.warn('[avatar] GuildSelection failed to load', guild.id, iconUrl)}
-                  />
-                  <AvatarFallback className="rounded-xl text-sm font-semibold">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="font-semibold truncate">{guild.name}</p>
-                    {kind && <VerifiedBadge kind={kind} className="-ml-1 shrink-0" />}
-                    {showMax && (
-                      <Badge className="shrink-0 gap-0.5 px-1.5 py-0 text-[10px] bg-primary/10 text-primary border-primary/30">
-                        <CrownIcon className="size-2.5" />
-                        Max
-                      </Badge>
-                    )}
-                    {/* Un `warn` ne verrouille rien : le signaler ici serait
-                        une alerte pour une situation qui ne change rien. */}
-                    {restricted && <LevelPill level={level} size="xs" className="shrink-0" />}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {suspended ? t('violations.guildSuspendedShort') : t('guildSelection.manage')}
-                  </p>
-                </div>
-                {!suspended && (
-                  <ArrowUpRightIcon className="size-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                )}
-              </CardContent>
-            </Card>
-          )
-        })}
-
-        {/* Carte "Ajouter Moddy" */}
-        <Card
-          className="cursor-pointer transition-all hover:bg-accent hover:text-accent-foreground hover:shadow-sm border-dashed group py-0"
-          onClick={() =>
-            window.open(
-              "https://discord.com/oauth2/authorize?client_id=1373916203814490194",
-              "_blank",
-              "noopener,noreferrer"
+    <LauncherPage
+      person={{ name, image: getAvatarUrl(user.user_id, user.avatar, user.avatar_url) }}
+      title={t("guildSelection.greeting", { name })}
+      description={t(servers.length > 0 ? "guildSelection.description" : "guildSelection.descriptionEmpty")}
+      search={
+        servers.length >= SEARCH_FROM
+          ? {
+              value: query,
+              onChange: setQuery,
+              placeholder: t("guildSelection.search"),
+              onSubmit: () => {
+                const first = found.find((s) => s.level !== "suspended")
+                if (query.trim() && first) selectGuild(first.id)
+              },
+            }
+          : undefined
+      }
+    >
+      {servers.length === 0 ? (
+        <EmptyState
+          icon={ServersIcon}
+          title={t("dashboard.noServer.title")}
+          description={t("dashboard.noServer.description")}
+          action={<Action icon={AddIcon} label={t("dashboard.noServer.addModdy")} onClick={invite} />}
+        />
+      ) : found.length === 0 ? (
+        <EmptyState icon={SearchIcon} title={t("guildSelection.noMatch", { query: query.trim() })} />
+      ) : (
+        <LauncherGrid>
+          {found.map(({ id, name: title, icon, level }) => {
+            const kind = resolveVerifiedKind(attributes.get(id), undefined)
+            const restricted = level === "suspended" || level === "limited"
+            return (
+              <LauncherTile
+                key={id}
+                title={title}
+                image={getGuildIconUrl(id, icon)}
+                mark={kind && <VerifiedBadge kind={kind} />}
+                tag={
+                  // Un avertissement ne verrouille rien : le signaler ici inquiéterait pour rien.
+                  restricted ? (
+                    <Status tone={level === "suspended" ? "danger" : "warning"} label={t(`violations.level.${level}`)} />
+                  ) : (
+                    // Un serveur officiel n'affiche rien de l'offre payante.
+                    premiumIds.has(id) && kind !== "official" && <Tag icon={CrownIcon} label="Moddy Max" />
+                  )
+                }
+                disabled={level === "suspended"}
+                onOpen={() => selectGuild(id)}
+              />
             )
-          }
-        >
-          <CardContent className="flex items-center gap-3.5 p-5">
-            <div className="size-11 rounded-xl bg-muted flex items-center justify-center shrink-0 transition-colors group-hover:bg-background">
-              <PlusIcon className="size-5 text-muted-foreground" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-muted-foreground">
-                {t('dashboard.noServer.addModdy')}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t('guildSelection.addDescription')}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          })}
+        </LauncherGrid>
+      )}
+
+      <Section>
+        {servers.length > 0 && (
+          <LinkRow label={t("dashboard.noServer.addModdy")} description={t("guildSelection.addDescription")} onClick={invite} />
+        )}
+        <LinkRow label={t("cases.my.title")} description={t("guildSelection.casesDescription")} onClick={() => navigate("/cases")} />
+        <LinkRow
+          label={t("violations.title")}
+          description={t("guildSelection.violationsDescription")}
+          value={t(`violations.level.${sanction.level}`)}
+          onClick={() => navigate("/violations")}
+        />
+      </Section>
+    </LauncherPage>
   )
 }

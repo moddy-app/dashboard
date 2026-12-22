@@ -78,6 +78,8 @@ function Dashboard({ user }: DashboardPageProps) {
   useViewportHeight()
 
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
+  // Ouverte par le « + » des onglets : la page choisie prend son propre onglet.
+  const [searchForTab, setSearchForTab] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -137,6 +139,12 @@ function Dashboard({ user }: DashboardPageProps) {
   }, [])
 
   const handleOpenCommandMenu = useCallback(() => {
+    setSearchForTab(false)
+    setCommandMenuOpen(true)
+  }, [])
+
+  const handleNewTab = useCallback(() => {
+    setSearchForTab(true)
     setCommandMenuOpen(true)
   }, [])
 
@@ -196,7 +204,7 @@ function Dashboard({ user }: DashboardPageProps) {
         />
         {/* Un seul cadre : barre latérale et onglets ; la page est une feuille posée dedans. */}
         <SidebarInset className="overflow-hidden bg-sidebar">
-          <TabStrip />
+          <TabStrip onNew={handleNewTab} />
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-xl">
             {/* Sur téléphone, l'onglet actif dit déjà où l'on est. */}
             <header data-frame className="hidden h-10 shrink-0 items-end px-6 md:flex">
@@ -243,7 +251,12 @@ function Dashboard({ user }: DashboardPageProps) {
 
         <CommandMenu
           open={commandMenuOpen}
-          onOpenChange={setCommandMenuOpen}
+          onOpenChange={(open) => {
+            setCommandMenuOpen(open)
+            // Au clavier, la recherche navigue dans l'onglet en cours.
+            if (open) setSearchForTab(false)
+          }}
+          newTab={searchForTab}
           servers={servers}
           onSelectServer={selectGuild}
           onLogoutRequest={handleLogoutRequest}

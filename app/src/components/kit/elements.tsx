@@ -40,8 +40,8 @@ export function Action({ label, icon: Icon, iconOnly, onClick, to, pending, disa
   )
   const props = {
     variant: iconOnly || quiet ? "ghost" : "outline",
-    size: iconOnly ? (quiet ? "icon-sm" : "icon") : quiet ? "xs" : "default",
-    className: cn((iconOnly || quiet) && "text-muted-foreground", quiet && "font-normal"),
+    size: iconOnly ? (quiet ? "icon-sm" : "icon") : quiet ? "sm" : "default",
+    className: cn(iconOnly && "text-foreground", quiet && !iconOnly && "text-link hover:text-link"),
     "aria-label": iconOnly ? label : undefined,
   } as const
   return to ? (
@@ -96,29 +96,27 @@ const DOT: Record<Tone, string> = {
   info: "bg-info",
 }
 
+// Fond pâle et texte foncé de la même teinte, lisibles en clair comme en sombre.
+const TINT: Record<Tone, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  success: "bg-success/15 text-[color-mix(in_oklab,var(--success)_50%,var(--foreground))]",
+  warning: "bg-warning/20 text-[color-mix(in_oklab,var(--warning)_45%,var(--foreground))]",
+  danger: "bg-destructive/12 text-[color-mix(in_oklab,var(--destructive)_65%,var(--foreground))]",
+  info: "bg-info/15 text-[color-mix(in_oklab,var(--info)_45%,var(--foreground))]",
+}
+
 const TEXT: Record<Tone, string> = {
-  neutral: "text-muted-foreground",
+  neutral: "text-foreground",
   success: "text-success",
   warning: "text-warning",
   danger: "text-destructive",
   info: "text-info",
 }
 
-/**
- * État : un point de couleur et un mot, jamais la couleur seule. Sans fond ni
- * contour (`plain`) à côté d'un titre, où un badge ferait concurrence aux boutons.
- */
-export function Status({ tone = "neutral", label, plain }: { tone?: Tone; label: string; plain?: boolean }) {
-  if (plain) {
-    return (
-      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-        <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
-        {label}
-      </span>
-    )
-  }
+/** État : une pastille teintée, un point et un mot. Jamais la couleur seule. */
+export function Status({ tone = "neutral", label }: { tone?: Tone; label: string }) {
   return (
-    <Badge variant="outline" className="font-normal">
+    <Badge variant="outline" className={cn("w-fit border-transparent", TINT[tone])}>
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
       {label}
     </Badge>
@@ -135,12 +133,20 @@ export function Tag({ icon: Icon, tone = "neutral", label }: { icon: KitIcon; to
   )
 }
 
-export function PersonAvatar({ name, image, icon: Icon, large }: KitPerson & { large?: boolean }) {
+const AVATAR = {
+  small: { root: "size-5", text: "text-[9px]", icon: "size-3" },
+  large: { root: "size-8", text: "text-xs", icon: "size-4" },
+  tile: { root: "size-10 @[420px]/kit:size-16", text: "text-sm @[420px]/kit:text-xl", icon: "size-5 @[420px]/kit:size-7" },
+  hero: { root: "size-20", text: "text-2xl", icon: "size-8" },
+}
+
+export function PersonAvatar({ name, image, icon: Icon, size = "small" }: KitPerson & { size?: keyof typeof AVATAR }) {
+  const look = AVATAR[size]
   return (
-    <Avatar className={large ? "size-8" : "size-5"}>
+    <Avatar className={look.root}>
       {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
-      <AvatarFallback className={cn("font-medium", large ? "text-xs" : "text-[9px]")}>
-        {Icon ? <Icon aria-hidden className={large ? "size-4" : "size-3"} /> : name.slice(0, 2).toUpperCase()}
+      <AvatarFallback className={look.text}>
+        {Icon ? <Icon aria-hidden className={look.icon} /> : name.slice(0, 2).toUpperCase()}
       </AvatarFallback>
     </Avatar>
   )
@@ -148,7 +154,7 @@ export function PersonAvatar({ name, image, icon: Icon, large }: KitPerson & { l
 
 export function Person({ name, image, icon }: KitPerson) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <span className="flex min-w-0 items-center gap-2">
       <PersonAvatar name={name} image={image} icon={icon} />
       <span className="truncate">{name}</span>
     </span>

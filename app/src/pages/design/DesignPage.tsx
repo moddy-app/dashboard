@@ -18,7 +18,7 @@ import {
 import { GuildContext, type GuildContextValue } from "@/contexts/GuildContext"
 import type { Channel, Role } from "@/types/api"
 import { CollectionSample, EditorSample } from "@/pages/design/samples/collection"
-import { CatalogSample, ListSample, SplitSample } from "@/pages/design/samples/data"
+import { CatalogSample, LauncherSample, ListSample, SplitSample } from "@/pages/design/samples/data"
 import { SettingsSample } from "@/pages/design/samples/settings"
 import { StatesSample } from "@/pages/design/samples/states"
 
@@ -47,6 +47,7 @@ const PAGES = [
   { id: "list", label: "Liste" },
   { id: "split", label: "Liste et dossier" },
   { id: "catalog", label: "Catalogue" },
+  { id: "launcher", label: "Accueil" },
   { id: "states", label: "États" },
 ]
 
@@ -93,6 +94,7 @@ export function DesignPage() {
               {current.id === "list" && <ListSample />}
               {current.id === "split" && <SplitSample />}
               {current.id === "catalog" && <CatalogSample />}
+              {current.id === "launcher" && <LauncherSample />}
               {current.id === "states" && <StatesSample />}
             </div>
           </SidebarInset>

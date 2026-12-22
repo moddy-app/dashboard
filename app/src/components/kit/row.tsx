@@ -39,7 +39,7 @@ export function FieldRow({ id, label, description, error, disabled, wide, stack,
       )}
     >
       <FieldContent className={cn("min-w-0", space.hint)}>
-        <FieldLabel htmlFor={id} className="leading-5 font-normal text-foreground">
+        <FieldLabel htmlFor={id} className="text-base leading-6 font-medium text-foreground">
           {label}
         </FieldLabel>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}

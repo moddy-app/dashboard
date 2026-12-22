@@ -61,12 +61,12 @@ export function SplitPage({
 }: SplitPageProps) {
   return (
     <PageRoot fixed>
-      <div className="grid h-full grid-cols-1 grid-rows-1 @[760px]/kit:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid h-full grid-cols-1 grid-rows-1 @[760px]/kit:grid-cols-[352px_minmax(0,1fr)]">
         <div
           className={cn("min-h-0 min-w-0 flex-col @[760px]/kit:flex @[760px]/kit:border-r", detail ? "hidden" : "flex")}
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-2 pr-4 pl-6">
-            <h1 className="truncate text-base font-medium">{title}</h1>
+            <h1 className="truncate text-xl font-medium">{title}</h1>
             {actions && <div className="flex items-center">{actions}</div>}
           </div>
           {(search || filter) && (
@@ -171,16 +171,16 @@ export function SplitRow({ person, title, description, icon, meta, selected, mut
               {checked && <TickIcon />}
             </span>
           ) : (
-            <PersonAvatar {...person} large />
+            <PersonAvatar {...person} size="large" />
           )}
         </ItemMedia>
         <ItemContent className={cn("min-w-0", space.hint)}>
-          <ItemTitle className={cn("block w-full truncate leading-5", muted && "font-normal text-muted-foreground")}>
+          <ItemTitle className={cn("block w-full truncate text-base leading-6 font-medium", muted && "font-normal text-muted-foreground")}>
             {title}
           </ItemTitle>
-          <ItemDescription className="line-clamp-1 text-xs leading-4">{description}</ItemDescription>
+          <ItemDescription className="line-clamp-1 text-sm leading-5">{description}</ItemDescription>
         </ItemContent>
-        <ItemActions className="flex-col items-end gap-1 text-xs leading-4 text-muted-foreground">
+        <ItemActions className="flex-col items-end gap-1 text-xs text-muted-foreground">
           <span className="flex h-5 items-center">{icon && <IconOnly {...icon} />}</span>
           {meta}
         </ItemActions>
@@ -204,7 +204,7 @@ export function SplitRow({ person, title, description, icon, meta, selected, mut
 }
 
 const ICON_TONE: Record<Tone, string> = {
-  neutral: "text-muted-foreground",
+  neutral: "text-foreground",
   success: "text-success",
   warning: "text-warning",
   danger: "text-destructive",
@@ -290,7 +290,7 @@ export function Detail({ title, description, actions, properties, children }: De
       <div className="mx-auto grid max-w-[640px] grid-cols-1 gap-x-12 gap-y-8 px-5 pt-4 pb-28 @[640px]/detail:px-8 @[640px]/detail:pt-10 @[760px]/detail:max-w-[980px] @[760px]/detail:grid-cols-[minmax(0,1fr)_180px] @[760px]/detail:grid-rows-[auto_1fr]">
         <header className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-4">
-            <h1 className="min-w-0 text-xl leading-7 font-medium text-balance">{title}</h1>
+            <h1 className="min-w-0 text-xl leading-8 font-medium text-balance">{title}</h1>
             {actions && <div className="-my-1 flex shrink-0 items-center gap-1">{actions}</div>}
           </div>
           {description && <p className="text-base leading-6 text-pretty">{description}</p>}
@@ -307,7 +307,7 @@ export function Detail({ title, description, actions, properties, children }: De
 export function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <dt className="text-xs leading-4 text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 flex-col gap-1.5 leading-5">{children}</dd>
     </div>
   )
@@ -336,7 +336,7 @@ export function RecordRow({ icon: Icon, tone = "neutral", label, note, meta, mut
     <div className={cn("flex items-center gap-3", space.row, muted && "text-muted-foreground")}>
       <Icon aria-hidden className={cn("size-5 shrink-0", ICON_TONE[muted ? "neutral" : tone])} />
       <span className={cn("flex min-w-0 flex-1 flex-col", space.hint)}>
-        <span className={cn("leading-5", !muted && "font-medium")}>{label}</span>
+        <span className={cn("text-base leading-6", !muted && "font-medium")}>{label}</span>
         {note && <span className="wrap-break-word text-muted-foreground">{note}</span>}
       </span>
       {meta && <span className="shrink-0 text-right text-muted-foreground">{meta}</span>}

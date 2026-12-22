@@ -23,6 +23,7 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
+| Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
 | Choisir parmi des éléments | `CatalogPage` + `CatalogGrid` / `CatalogCard` |
 
 Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`,
@@ -44,9 +45,10 @@ page), `FilterSelect` pour un filtre, `Pager` pour les pages.
 7. Les distances viennent toutes de `kit/space.ts` : 2, 8, 12, 16, 40, 48.
 8. Une action courte (créer, ajouter, choisir, modifier un texte) s'ouvre dans une
    fenêtre (`Modal`) qui tient sans défiler. Ce qui se règle dans le temps a sa page.
-9. Icônes : `@/components/kit/icons` (Phosphor).
+9. Icônes : `@/components/kit/icons`. **Une seule librairie, Lucide**, dans tout le dashboard,
+   en couleur de texte normale (jamais grises). Seuls les logos de marque sont des SVG à part.
 10. Jamais d'onglets dans une page : un `LinkRow` avec son résumé, vers une sous-page.
-11. À côté d'un titre de section, une `Action` est petite, grise et sans fond. C'est
+11. À côté d'un titre de section, une `Action` est petite, bleue et sans fond. C'est
     automatique : ne pas chercher à la rendre plus visible.
 
 ## Le cadre
@@ -60,13 +62,43 @@ page sans la dominer :
   latérale ; l'onglet actif et la feuille ne font qu'un, sans trait ;
 - le fil d'Ariane va jusqu'à la sous-page ouverte. Il se remplit seul depuis `title` et
   `back` ; au-delà d'un niveau, donner `back.parent` ;
-- entrées de 32 px (40 au doigt), graisse normale, icônes Phosphor adoucies ;
+- entrées de 32 px (40 au doigt), graisse 500, page ouverte sur fond bleu clair ;
+- barre repliée, une section (« Modules ») s'ouvre en menu à côté de son icône ;
+- le « + » ouvre la recherche : la page choisie prend un nouvel onglet, ou affiche
+  celui où elle est déjà ouverte ;
+- les animations reprennent celles de shadcn (fondu et léger zoom, 100 à 200 ms) et
+  s'effacent si la personne a réduit les animations de son système ;
+- au zoom à deux doigts, le cadre ne se recalcule pas (`useViewportHeight`) ;
 - les modules n'ont pas d'icône dans la barre, et un point n'apparaît que pour
   un état à signaler (en pause, simulation, à compléter) ;
 - le pied ne garde que Moddy Max et la recherche. Aide et documentation sont dans
   le menu du compte, l'actualisation dans le menu des serveurs.
 
-La graisse 500 est réservée au titre de page et aux titres de section.
+## Texte et couleur
+
+Google Sans est une police **variable** : graisse 400 à 700, taille optique 17 à 18, `GRAD`.
+Le navigateur choisit seul le dessin adapté à la taille (`font-optical-sizing: auto`) : ne
+jamais fixer `opsz` à la main. En sombre, `GRAD` à -20 évite que le texte clair bave.
+
+| Taille | Emploi |
+|---|---|
+| 28 / 500 | Titre de page |
+| 22 / 500 | Titre d'un dossier ou d'une fenêtre de lecture |
+| 18 / 500 | Titre de section |
+| 16 / 500 | Nom d'un réglage, d'une ligne |
+| 14 / 400 | Description, valeur, bouton |
+| 13 / 400 | Date, étiquette. Rien en dessous |
+
+Le fond et les gris sont légèrement bleutés. La couleur vient des états (`Status`, en
+pastille teintée), des actions en texte (`text-link`), de la page ouverte et des fonds
+d'avatar ou d'icône (`bg-tint`). Une page sans aucune couleur paraît triste ; une couleur
+différente par ligne paraît générée.
+
+## Notifications
+
+Fenêtre avec le même fond que les pages : messages groupés par période, l'expéditeur en
+image, un point bleu si non lu. Ouvrir un message le marque lu et l'affiche à la place de
+la liste. Sur mobile, un tiroir (`notification-drawer.tsx`).
 
 ## Dossiers
 

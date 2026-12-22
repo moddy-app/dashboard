@@ -163,9 +163,9 @@ export function AppSidebar({
     : !isOnStaffPage
     ? [
         {
-          title: t("dashboard.breadcrumb.overview"),
+          title: t("dashboard.breadcrumb.servers"),
           url: "/",
-          icon: OverviewIcon,
+          icon: ServersIcon,
           isActive: location.pathname === "/",
         },
       ]

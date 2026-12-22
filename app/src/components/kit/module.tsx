@@ -107,7 +107,7 @@ export function ModulePage({ moduleId, link, onReset, children, ...page }: Modul
       <SettingsPage
         title={t(def.titleKey)}
         description={t(def.descriptionKey)}
-        status={<Status plain tone={TONE[status]} label={t(`modules.status.${status}`)} />}
+        status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
         // Rien à arrêter ni à effacer tant que le module n'a jamais servi.
         actions={
           status !== "not_configured" && (

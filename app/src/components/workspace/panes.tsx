@@ -52,7 +52,8 @@ const Pane = memo(function Pane({ id, location, active, navigateHidden }: PanePr
   }, [navigation, id, navigateHidden])
 
   return (
-    <div hidden={!active} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
+    <div hidden={!active} // Rejoue à chaque retour sur l'onglet : un élément caché perd son animation.
+      className="flex min-h-0 flex-1 animate-in flex-col gap-6 overflow-y-auto p-6 duration-200 fade-in-0 motion-reduce:animate-none">
       <PaneContext.Provider value={pane}>
         <UNSAFE_NavigationContext.Provider value={scoped}>
           <PaneRoutes location={location} />

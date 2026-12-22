@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { AutomodIcon, ExternalIcon, ServersIcon, SettingsIcon, StaffIcon } from "@/components/kit/icons"
 import type { KitIcon, KitPerson } from "@/components/kit"
 import { useGuildProfile, useUserProfile } from "@/hooks/useProfile"
-import { getAvatarUrl, getGuildIconUrl } from "@/lib/auth"
+import { getGuildIconUrl } from "@/lib/auth"
 import type { AuthorType, IssuerType, SubjectType } from "@/types/cases"
 
 const ACTOR: Record<string, KitIcon> = {
@@ -27,7 +27,7 @@ export function useEntity(
     const profile = user.data
     return {
       name: profile?.display_name ?? (user.loading ? "…" : id),
-      image: profile ? getAvatarUrl(profile.user_id, profile.avatar, profile.avatar_url) : null,
+      image: profile?.avatar_url,
     }
   }
   if (kind === "discord_guild" && id) {

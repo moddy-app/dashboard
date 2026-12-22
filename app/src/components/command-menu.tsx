@@ -15,12 +15,12 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar"
-import { BellIcon, BookOpenIcon, CreditCardIcon, GavelIcon, InfoIcon, LogOutIcon, PlusIcon, ServerIcon, SettingsIcon, ShieldAlertIcon, ShieldIcon, SparkleIcon, SparklesIcon, TicketIcon } from '@/components/icons'
+import { BellIcon, BookOpenIcon, CreditCardIcon, GavelIcon, InfoIcon, LogOutIcon, PlusIcon, ServerIcon, SettingsIcon, ShieldAlertIcon, ShieldIcon, SparklesIcon, TicketIcon } from '@/components/icons'
 import { useNavigate } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { getGuildIconUrl } from "@/lib/auth"
-import { useAiStatus } from "@/hooks/useAiStatus"
-import { useGuildContext } from "@/contexts/GuildContext"
+import { useSearchPages } from "@/hooks/useSearchPages"
+import { useWorkspace } from "@/contexts/WorkspaceContext"
 import { logger } from "@/lib/logger"
 
 interface Server {
@@ -30,6 +30,8 @@ interface Server {
 }
 
 interface CommandMenuProps {
+  /** La page choisie s'ouvre dans un nouvel onglet. */
+  newTab?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   servers?: Server[]
@@ -43,6 +45,7 @@ interface CommandMenuProps {
 }
 
 export function CommandMenu({
+  newTab = false,
   open,
   onOpenChange,
   servers = [],
@@ -69,9 +72,9 @@ export function CommandMenu({
   }, [open, onOpenChange])
 
   const navigate = useNavigate()
-  const { selectedGuildId } = useGuildContext()
-  // Entrée **masquée** si l'assistant est coupé côté backend, jamais grisée.
-  const { enabled: isBrocoliEnabled } = useAiStatus()
+  const { openNew } = useWorkspace()
+  const pages = useSearchPages()
+  const openPage = (path: string) => runCommand(() => (newTab ? openNew(path) : navigate(path)))
 
   const runCommand = (fn: () => void) => {
     onOpenChange(false)
@@ -85,33 +88,22 @@ export function CommandMenu({
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <Command>
-        <CommandInput placeholder={t('commandMenu.placeholder')} />
-        <CommandList>
+        <CommandInput placeholder={t(newTab ? 'commandMenu.newTabPlaceholder' : 'commandMenu.placeholder')} />
+        <CommandList className="max-h-[min(420px,60vh)]">
           <CommandEmpty>{t('commandMenu.noResults')}</CommandEmpty>
 
-          {/* Brocoli — seulement dans le contexte d'un serveur : une
-              conversation de configuration en exige un. */}
-          {isBrocoliEnabled && selectedGuildId && (
-            <>
-              <CommandGroup heading={t('commandMenu.groups.assistant')}>
-                <CommandItem
-                  onSelect={() =>
-                    runCommand(() => navigate(`/servers/${selectedGuildId}/brocoli`))
-                  }
-                >
-                  <SparkleIcon />
-                  <span>{t('commandMenu.items.brocoli')}</span>
-                  <Badge
-                    variant="secondary"
-                    className="ml-auto h-4.5 px-1.5 text-[10px]"
-                  >
-                    {t('brocoli.beta')}
-                  </Badge>
+          {pages.map(({ heading, items }) => (
+            <CommandGroup key={heading} heading={heading}>
+              {items.map(({ path, label, badge, icon: Icon }) => (
+                // Un module et sa page de données peuvent porter le même nom : l'adresse les distingue.
+                <CommandItem key={path} value={`${label} ${path}`} onSelect={() => openPage(path)}>
+                  <Icon />
+                  <span>{label}</span>
+                  {badge && <Badge variant="secondary" >{badge}</Badge>}
                 </CommandItem>
-              </CommandGroup>
-              <CommandSeparator />
-            </>
-          )}
+              ))}
+            </CommandGroup>
+          ))}
 
           {/* Mes serveurs */}
           <CommandGroup heading={t('commandMenu.groups.myServers')}>
@@ -197,11 +189,11 @@ export function CommandMenu({
 
           {/* Mon compte */}
           <CommandGroup heading={t('commandMenu.groups.myAccount')}>
-            <CommandItem onSelect={() => runCommand(() => {})}>
+            <CommandItem onSelect={() => openPage("/cases")}>
               <GavelIcon />
               <span>{t('commandMenu.items.myPunishments')}</span>
             </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => navigate('/violations'))}>
+            <CommandItem onSelect={() => openPage("/violations")}>
               <ShieldAlertIcon />
               <span>{t('violations.title')}</span>
             </CommandItem>

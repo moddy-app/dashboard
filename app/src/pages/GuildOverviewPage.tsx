@@ -127,7 +127,7 @@ export function GuildOverviewPage() {
           {/* Un serveur officiel n'affiche rien de l'offre payante. */}
           {isPremium && verified !== "official" && <Tag icon={CrownIcon} label={t("guildOverview.premium.title")} />}
           {guildDetail.attributes?.BLACKLISTED === true && (
-            <Status plain tone="danger" label={t("guildOverview.blacklisted")} />
+            <Status tone="danger" label={t("guildOverview.blacklisted")} />
           )}
         </>
       }
@@ -152,7 +152,7 @@ export function GuildOverviewPage() {
               to={def.path(selectedGuildId)}
               icon={def.icon}
               title={t(def.titleKey)}
-              status={<Status plain tone={TONE[status]} label={t(`modules.status.${status}`)} />}
+              status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
             />
           ))}
         </CatalogGrid>
@@ -169,7 +169,7 @@ export function GuildOverviewPage() {
               description={t(def.descriptionKey)}
               // Une sanction interdit d'en activer un nouveau.
               status={
-                gates.canEnableNewModule ? undefined : <Status plain tone="warning" label={t("violations.locked")} />
+                gates.canEnableNewModule ? undefined : <Status tone="warning" label={t("violations.locked")} />
               }
             />
           ))}

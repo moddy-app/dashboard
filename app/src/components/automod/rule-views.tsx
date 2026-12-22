@@ -418,7 +418,7 @@ function SanctionView({ config, go, page, catalog, rule }: CatalogViewProps & { 
     <SettingsPage
       title={rule.custom ? t("modules.automod_ai.scale.sanction") : rule.name}
       description={rule.description || undefined}
-      status={rule.banOnSight && <Status plain tone="danger" label={t("modules.automod_ai.scale.banOnSight")} />}
+      status={rule.banOnSight && <Status tone="danger" label={t("modules.automod_ai.scale.banOnSight")} />}
       back={
         rule.custom
           ? {

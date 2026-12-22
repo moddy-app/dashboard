@@ -59,7 +59,7 @@ export function ListRow({ reference, person, title, wrap, cells, meta, pending, 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 @[800px]/kit:flex-row @[800px]/kit:items-center @[800px]/kit:gap-4">
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {person && <PersonAvatar {...person} />}
-          <span className={cn("min-w-0", wrap ? "wrap-break-word" : "truncate")}>{title}</span>
+          <span className={cn("min-w-0 text-base leading-6", wrap ? "wrap-break-word" : "truncate")}>{title}</span>
         </span>
         {cells && (
           <span className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground @[800px]/kit:contents @[800px]/kit:text-sm">
@@ -118,7 +118,7 @@ export function Figures({ items }: { items: { label: string; value: string; to?:
               item.label
             )}
           </dt>
-          <dd className="text-lg leading-6 font-medium tabular-nums">{item.value}</dd>
+          <dd className="text-2xl leading-8 font-medium tabular-nums">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -184,7 +184,7 @@ export function CatalogGrid({ title, children }: { title?: string; children: Rea
   return (
     <section aria-labelledby={title ? id : undefined} className={cn("flex flex-col", space.heading)}>
       {title && (
-        <h2 id={id} className={cn("text-base leading-6 font-medium", space.inset)}>
+        <h2 id={id} className={cn("text-lg leading-7 font-medium", space.inset)}>
           {title}
         </h2>
       )}
@@ -198,7 +198,7 @@ interface CatalogCardProps {
   title: string
   /** À quoi il sert. Inutile une fois l'élément en service : son état suffit. */
   description?: string
-  /** `<Status plain>`. */
+  /** `<Status>`. */
   status?: ReactNode
   to: string
 }
@@ -212,15 +212,58 @@ export function CatalogCard({ icon: Icon, title, description, status, to }: Cata
           !description && "items-center"
         )}
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-tint">
           <Icon aria-hidden className="size-4.5" />
         </span>
         <span className={cn("flex min-w-0 flex-1 flex-col", space.hint)}>
-          <span className="truncate leading-5 font-medium">{title}</span>
+          <span className="truncate text-base leading-6 font-medium">{title}</span>
           {status}
           {description && <span className="text-pretty text-muted-foreground">{description}</span>}
         </span>
       </Card>
     </Link>
+  )
+}
+
+/* ---------------------------------------------------------- page d'accueil */
+
+/** Destinations de la page d'accueil : on les reconnaît à leur image. */
+export function LauncherGrid({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-1 gap-3 @[420px]/kit:grid-cols-2 @[680px]/kit:grid-cols-3">{children}</div>
+}
+
+interface LauncherTileProps {
+  title: string
+  image?: string | null
+  /** Coche à côté du nom. */
+  mark?: ReactNode
+  /** `<Status>` ou `<Tag>`, seulement s'il apprend quelque chose. */
+  tag?: ReactNode
+  disabled?: boolean
+  onOpen: () => void
+}
+
+export function LauncherTile({ title, image, mark, tag, disabled, onOpen }: LauncherTileProps) {
+  return (
+    <Card className="relative flex-row items-center gap-4 px-4 py-3 shadow-xs @[420px]/kit:flex-col @[420px]/kit:gap-3 @[420px]/kit:py-6 @[420px]/kit:text-center ring-0 transition-colors has-[button:enabled:hover]:bg-tint">
+      <span className={cn("contents", disabled && "[&>*]:opacity-50")}>
+        <PersonAvatar name={title} image={image} size="tile" />
+      </span>
+      <span className="flex w-full min-w-0 flex-col items-start gap-1.5 @[420px]/kit:items-center">
+        <span className="flex max-w-full items-center gap-1.5">
+          {/* Le bouton couvre la tuile : une seule cible, un seul arrêt au clavier. */}
+          <button
+            type="button"
+            onClick={onOpen}
+            disabled={disabled}
+            className="min-w-0 truncate text-base leading-6 font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring/50"
+          >
+            {title}
+          </button>
+          {mark && <span className="relative z-10 flex shrink-0">{mark}</span>}
+        </span>
+        {tag}
+      </span>
+    </Card>
   )
 }

@@ -17,7 +17,7 @@ import { UnsavedBar } from "@/components/unsaved-bar"
 import { Notice, PersonAvatar } from "@/components/kit/elements"
 import { BackIcon, ErrorIcon, SearchIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
-import type { KitBack, KitForm, KitIcon, KitPrimaryAction } from "@/components/kit/types"
+import type { KitBack, KitForm, KitIcon, KitPerson, KitPrimaryAction } from "@/components/kit/types"
 import { useTrail } from "@/contexts/WorkspaceContext"
 import { cn } from "@/lib/utils"
 
@@ -73,8 +73,8 @@ function Heading({ title, image, description, status, actions, primary, back }: 
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3">
-          {image && <PersonAvatar name={title} image={image.src} large />}
-          <h1 className="min-w-0 text-xl leading-9 font-medium text-balance">{title}</h1>
+          {image && <PersonAvatar name={title} image={image.src} size="large" />}
+          <h1 className="min-w-0 text-2xl leading-9 font-medium text-balance">{title}</h1>
           {status}
         </div>
       {(actions || primary) && (
@@ -115,7 +115,7 @@ export function EmptyState({ icon: Icon, title, description, action }: EmptyStat
         <EmptyMedia variant="icon">
           <Icon />
         </EmptyMedia>
-        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        <EmptyTitle className="text-lg">{title}</EmptyTitle>
         {description && <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
       {action && <EmptyContent>{action}</EmptyContent>}
@@ -285,6 +285,58 @@ export function CatalogPage({ loading, error, onRetry, figures, children, ...hea
         ) : (
           <div className={cn("flex flex-col", space.sections)}>{children}</div>
         )}
+      </div>
+    </PageRoot>
+  )
+}
+
+interface LauncherPageProps {
+  /** « Bonjour Jules ». */
+  title: string
+  description: string
+  person: KitPerson
+  /** Au-delà de quelques éléments ; Entrée ouvre le premier résultat. */
+  search?: ListPageProps["search"] & { onSubmit: () => void }
+  /** `<LauncherGrid>` puis des `<Section>`. */
+  children: ReactNode
+}
+
+/** Page d'arrivée : qui l'on est, puis où l'on va. */
+export function LauncherPage({ title, description, person, search, children }: LauncherPageProps) {
+  return (
+    <PageRoot>
+      <div className={cn("mx-auto flex max-w-[784px] flex-col", space.page, space.sections)}>
+        <header className={cn("flex flex-col items-center gap-4 text-center", space.inset)}>
+          <PersonAvatar {...person} size="hero" />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl leading-9 font-medium text-balance">{title}</h1>
+            <p className="text-base text-pretty text-muted-foreground">{description}</p>
+          </div>
+          {search && (
+            <form
+              className="mt-2 w-full max-w-[480px]"
+              onSubmit={(e) => {
+                e.preventDefault()
+                search.onSubmit()
+              }}
+            >
+              <InputGroup className="h-12 border-transparent bg-card shadow-xs">
+                <InputGroupAddon className="pl-4">
+                  <SearchIcon />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  value={search.value}
+                  onChange={(e) => search.onChange(e.target.value)}
+                  placeholder={search.placeholder}
+                  aria-label={search.placeholder}
+                  className="text-base"
+                />
+              </InputGroup>
+            </form>
+          )}
+        </header>
+        {children}
       </div>
     </PageRoot>
   )

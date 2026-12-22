@@ -79,11 +79,11 @@ export function QuoteCard({ person, meta, text, emptyText, images, details, sour
     <Card className="gap-3 p-4 shadow-xs ring-0">
       <div className="flex items-center gap-2">
         <PersonAvatar {...person} />
-        <span className="min-w-0 flex-1 truncate">{person.name}</span>
+        <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>
       </div>
       {(text || !images?.length) && (
-        <p className={cn("wrap-break-word whitespace-pre-wrap", !text && "text-muted-foreground")}>{text || emptyText}</p>
+        <p className={cn("text-base leading-6 wrap-break-word whitespace-pre-wrap", !text && "text-muted-foreground")}>{text || emptyText}</p>
       )}
       {images && images.length > 0 && <Images urls={images} />}
       {details && details.length > 0 && (

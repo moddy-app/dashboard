@@ -33,11 +33,13 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Composants shadcn redessinés, angles carrés | Les composants tels quels |
 | Cadre épais, chargé, multiplication des traits | Barre latérale, onglets et feuille d'un seul tenant |
 | Champ sous son nom | Champ à droite de son nom |
-| Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite et grise, posée par le kit |
+| Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite, en texte bleu, posée par le kit |
 | Petits textes gris empilés sous un nom, avec une action en texte (« Sans fin », note, « Lever ») | `RecordRow` : nom et note à gauche, durée et bouton à droite |
 | Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
 | Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |
 | Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
+| Écran de chargement travaillé (logo, phrases) | Un simple `Spinner` centré |
+| Icônes grises, ou venant de plusieurs librairies | Lucide, noires |
 | Fil d'Ariane arrêté au module sur une sous-page | `back`, et `back.parent` au-delà d'un niveau |
 
 ## Concevoir une page
@@ -67,11 +69,15 @@ Une erreur sur une sous-page se signale aussi sur la ligne qui y mène.
   que le mauvais niveau est utilisé, pas qu'il manque une marge.
 - **Une seule ligne de départ** : titre de page, titres de section et texte des
   lignes s'alignent à gauche au pixel près.
-- **Hiérarchie par la taille et le gris**, pas par le gras : graisse 500 pour les
-  titres seulement, normale ailleurs.
-- **La couleur est une information** (actif, à corriger, danger). Si on peut
-  l'enlever sans rien perdre, on l'enlève.
-- **Un état s'écrit** : point et mot (`Status plain`), jamais un point seul, sauf
+- **Hiérarchie par la taille et le gris** : graisse 500 pour les titres et le nom des
+  lignes, normale ailleurs. Jules trouve vite les textes trop petits : 16 px pour ce
+  qu'on lit d'abord, 14 pour le reste, jamais moins de 13.
+- **La couleur est une information** (actif, à corriger, danger). Mais une
+  page toute noire et grise « fait triste » : état en pastille teintée, action en bleu,
+  fond légèrement bleuté.
+- **Une seule librairie d'icônes, Lucide**, en noir, jamais en gris.
+- **Animations** : celles de shadcn (fondu, léger zoom, 100 à 200 ms), rien d'autre.
+- **Un état s'écrit** : point et mot (`Status`), jamais un point seul, sauf
   dans la barre latérale.
 - **Une seule action principale**, et le danger en dernier, seul dans sa carte,
   avec une confirmation qui dit ce qui sera perdu.

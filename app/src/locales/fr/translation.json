@@ -105,12 +105,13 @@
   "dashboard": {
     "breadcrumb": {
       "app": "Tableau de bord",
-      "overview": "Vue d'ensemble"
+      "overview": "Vue d'ensemble",
+      "servers": "Vos serveurs"
     },
     "noServer": {
-      "title": "Aucun serveur sélectionné",
-      "description": "Sélectionnez un serveur dans la barre latérale ou ajoutez Moddy à l'un de vos serveurs Discord pour commencer.",
-      "addModdy": "Ajouter Moddy",
+      "title": "Aucun serveur",
+      "description": "Ajoutez Moddy à un serveur Discord que vous gérez : il apparaîtra ici.",
+      "addModdy": "Ajouter Moddy à un serveur",
       "browseServers": "Parcourir les serveurs",
       "learnMore": "En savoir plus"
     },
@@ -120,10 +121,14 @@
     }
   },
   "guildSelection": {
-    "title": "Mes serveurs",
-    "description": "Sélectionnez un serveur pour gérer sa configuration.",
-    "manage": "Gérer le serveur",
-    "addDescription": "Ajouter Moddy à un nouveau serveur"
+    "greeting": "Bonjour {{name}}",
+    "description": "Quel serveur voulez-vous gérer ?",
+    "descriptionEmpty": "Ajoutez Moddy à un serveur pour commencer.",
+    "search": "Rechercher un serveur",
+    "noMatch": "Aucun serveur ne correspond à « {{query}} »",
+    "addDescription": "Vous devez pouvoir gérer ce serveur sur Discord",
+    "casesDescription": "Ce que des serveurs ont décidé à votre sujet",
+    "violationsDescription": "Le respect des conditions d'utilisation de Moddy"
   },
   "guildOverview": {
     "refresh": "Actualiser",
@@ -2091,7 +2096,8 @@
       "myServers": "Mes serveurs",
       "usefulLinks": "Liens utiles",
       "myAccount": "Mon compte",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "pages": "Pages du serveur"
     },
     "items": {
       "addModdyToServer": "Ajouter Moddy à un serveur",
@@ -2106,7 +2112,8 @@
       "settings": "Paramètres",
       "logOut": "Se déconnecter",
       "brocoli": "Demander à Brocoli"
-    }
+    },
+    "newTabPlaceholder": "Ouvrir une page dans un nouvel onglet"
   },
   "notFound": {
     "title": "404 — Page introuvable",
@@ -2134,15 +2141,11 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "Vous n'avez aucune notification",
-    "unreadCount": "{{count}} non lue(s)",
-    "markAsRead": "Marquer comme lu",
+    "empty": "Aucune notification",
     "markAllAsRead": "Tout marquer comme lu",
-    "close": "Fermer",
-    "loadMore": "Charger plus",
-    "refresh": "Rafraîchir",
     "origin": {
-      "moddy": "Moddy"
+      "moddy": "Moddy",
+      "server": "Un serveur"
     },
     "mention": {
       "user": "utilisateur",
@@ -2156,6 +2159,15 @@
     "reportBlock": {
       "moddy_authored": "Ce message est rédigé par Moddy.",
       "official_guild": "Ce serveur est un serveur officiel Moddy."
+    },
+    "unread": "Non lue",
+    "back": "Retour aux notifications",
+    "emptyDescription": "Les messages de vos serveurs et de Moddy arriveront ici.",
+    "loadError": "Les notifications n'ont pas pu être chargées.",
+    "period": {
+      "today": "Aujourd'hui",
+      "week": "Ces sept derniers jours",
+      "older": "Plus ancien"
     }
   },
   "premium": {

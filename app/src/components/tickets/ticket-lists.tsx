@@ -13,6 +13,7 @@ import {
   MoreMenu,
   Notice,
   Pager,
+  Person,
   Status,
 } from "@/components/kit"
 import { SettingsIcon, StarIcon, TicketIcon, UsersIcon } from "@/components/kit/icons"
@@ -261,7 +262,7 @@ function OpenRow({ ticket }: { ticket: Ticket }) {
       title={name}
       cells={[
         ticket.close_requested_by && <Status tone="info" label={t("modules.tickets.list.closeRequested")} />,
-        ticket.claimed_by && (claimer?.display_name ?? ticket.claimed_by),
+        ticket.claimed_by && <Person name={claimer?.display_name ?? ticket.claimed_by} image={claimer?.avatar_url} />,
         ticket.category?.name ?? <Status tone="warning" label={t("modules.tickets.list.orphan")} />,
       ]}
       meta={relativeTime(ticket.opened_at, i18n.language)}
@@ -366,10 +367,12 @@ function ArchiveRow({ transcript, locale }: { transcript: TranscriptSummary; loc
   // Le nom porté au moment de la fermeture, pas celui d'aujourd'hui.
   const owner = transcript.speakers.find((s) => s.author_id === transcript.owner_id)
   const name = authorName(owner, transcript.owner_id)
+  // Resté muet, son auteur n'est pas dans l'archive : sa photo vient de son profil.
+  const profile = useUserProfile(owner?.avatar_url ? null : transcript.owner_id).data
   return (
     <ListRow
       reference={`#${transcript.ticket_number}`}
-      person={{ name, image: owner?.avatar_url }}
+      person={{ name, image: owner?.avatar_url ?? profile?.avatar_url }}
       title={name}
       cells={[
         transcript.truncated ? (
@@ -527,9 +530,11 @@ function RatingRow({ rating, locale }: { rating: TicketRating; locale: string })
       cells={[
         <Status tone={tone} label={t(`modules.tickets.ratings.scores.${rating.score_key}`)} />,
         // `null` est une vraie réponse : « personne en particulier ».
-        rating.rated_staff_id
-          ? (staff?.display_name ?? rating.rated_staff_id)
-          : t("modules.tickets.ratings.noStaff"),
+        rating.rated_staff_id ? (
+          <Person name={staff?.display_name ?? rating.rated_staff_id} image={staff?.avatar_url} />
+        ) : (
+          t("modules.tickets.ratings.noStaff")
+        ),
         rating.category_name,
       ]}
       meta={relativeTime(rating.created_at, locale)}

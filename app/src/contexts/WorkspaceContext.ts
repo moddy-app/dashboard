@@ -23,8 +23,8 @@ export interface Workspace {
   canOpen: boolean
   activate: (id: string) => void
   close: (id: string) => void
-  /** Ouvre un onglet vierge et l'affiche. */
-  openNew: () => void
+  /** Ouvre une page dans un nouvel onglet et l'affiche, ou va à celui où elle est déjà. */
+  openNew: (path: string) => void
   /** Ouvre une page dans un onglet, en arrière-plan. */
   openInBackground: (path: string) => void
   move: (id: string, overId: string) => void

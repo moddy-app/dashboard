@@ -6,7 +6,6 @@ import { dashboardRoutes } from "@/dashboard-routes"
 import {
   MAX_TABS,
   addTab,
-  homePath,
   keepsDraft,
   land,
   newId,
@@ -114,7 +113,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (id === activeId) go(neighbour)
       },
       // Nommer un onglet qui n'existe pas encore suffit à le créer.
-      openNew: () => go({ id: newId(), location: toLocation(homePath(scope)) }),
+      openNew: (path) => {
+        const location = toLocation(path)
+        // Une page n'est jamais ouverte deux fois. Le panneau staff, lui, distingue ses vues par `?tab=`.
+        const same = (t: { location: Parameters<typeof pathOf>[0] }) =>
+          scope === "staff" ? pathOf(t.location) === path : t.location.pathname === location.pathname
+        const open = tabs.find(same)
+        if (open || (tabs.length < MAX_TABS && scopeOf(location.pathname) === scope)) {
+          go(open ?? { id: newId(), location })
+        } else {
+          navigate(path)
+        }
+      },
       move: (id, overId) =>
         setState((s) =>
           withSet(s, scope, (set) => {
@@ -134,7 +144,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           }))
         ),
     }),
-    [tabs, activeId, dirty, alert, setDirty, trails, setTrail, openInBackground, scope, go]
+    [tabs, activeId, dirty, alert, setDirty, trails, setTrail, openInBackground, scope, go, navigate]
   )
 
   // Ctrl, ⌘ ou clic molette sur un lien du dashboard : un onglet du dashboard.

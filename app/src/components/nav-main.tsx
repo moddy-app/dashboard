@@ -12,6 +12,13 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
@@ -20,6 +27,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
 
@@ -69,6 +77,36 @@ function NavBadge({ children }: { children: string }) {
   )
 }
 
+/** Barre repliée : il n'y a plus la place de déplier la section, elle s'ouvre en menu à côté. */
+function NavFlyout({ item, current }: { item: NavItem; current: string }) {
+  const inside = item.items?.some((sub) => sub.url === current)
+  return (
+    <SidebarMenuItem>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton isActive={inside} aria-label={item.title} title={item.title}>
+            {item.icon && <item.icon />}
+          </SidebarMenuButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-56">
+          {item.items?.map((sub) => (
+            <React.Fragment key={sub.url}>
+              {sub.group && <DropdownMenuLabel>{sub.group}</DropdownMenuLabel>}
+              <DropdownMenuItem asChild disabled={sub.disabled} className={cn(sub.url === current && "bg-accent font-medium")}>
+                <Link to={sub.url} aria-current={sub.url === current ? "page" : undefined}>
+                  {sub.icon && <sub.icon />}
+                  <span className="truncate">{sub.title}</span>
+                  {sub.status && <NavStatus status={sub.status} />}
+                </Link>
+              </DropdownMenuItem>
+            </React.Fragment>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SidebarMenuItem>
+  )
+}
+
 export function NavMain({
   items,
   label,
@@ -77,6 +115,8 @@ export function NavMain({
   label?: string
 }) {
   const location = useLocation()
+  const { state, isMobile } = useSidebar()
+  const folded = state === "collapsed" && !isMobile
 
   return (
     <SidebarGroup>
@@ -88,6 +128,7 @@ export function NavMain({
             item.isActive ?? location.pathname === item.url
 
           // Item avec sous-menu
+          if (hasChildren && folded) return <NavFlyout key={item.title} item={item} current={location.pathname} />
           if (hasChildren) {
             const isSubActive = item.items?.some(
               (sub) => location.pathname === sub.url

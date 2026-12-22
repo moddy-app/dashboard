@@ -42,7 +42,7 @@
 │   │   ├── fonts.css     # @font-face Google Sans (auto-généré, ne pas éditer)
 │   │   └── index.css     # Styles globaux + design tokens
 │   ├── public/           # Fichiers statiques publics
-│   │   └── fonts/        # Google Sans woff2 (56 fichiers, self-hostés)
+│   │   └── fonts/        # Google Sans variable en woff2 (16 fichiers, self-hostés)
 │   ├── .env.local        # Variables d'environnement (dev local uniquement)
 │   ├── index.html        # Point d'entrée HTML
 │   ├── package.json      # Dépendances et scripts
@@ -53,7 +53,7 @@
 │   └── tsconfig.*.json   # Configurations TypeScript
 ├── vercel.json           # Rewrites SPA pour Vercel (racine)
 ├── scripts/              # Outillage de build
-│   └── build-fonts.py    # Génère les woff2 Google Sans depuis les TTF sources
+│   └── build-fonts.py    # Génère les woff2 Google Sans variables
 ├── docs/                 # Documentation
 │   ├── CLAUDE.md         # Documentation technique pour Claude (ce fichier)
 │   ├── backend-integration/  # Documentation d'intégration API
@@ -73,7 +73,7 @@
 - **Tailwind CSS 4.1.17** - Framework CSS utility-first
 - **shadcn/ui 3.8.4** - Bibliothèque de composants pré-construits et personnalisables
 - **Radix UI 1.4.3** - Composants UI headless (base de shadcn)
-- **Material Symbols Rounded (plein)** - Icônes, compilées en composants SVG par `unplugin-icons` + `@iconify-json/material-symbols`, exposées **uniquement** par le barrel `src/components/icons.ts` (`lucide-react` et Hugeicons sont abandonnés)
+- **Lucide** - **Seule** librairie d'icônes du dashboard, compilée en composants SVG par `unplugin-icons` + `@iconify-json/lucide`, exposée uniquement par `src/components/kit/icons.ts` (kit) et `src/components/icons.ts` (écrans non convertis). Phosphor, Material Symbols, Hugeicons et le paquet `lucide-react` ne sont plus utilisés
 - **react-colorful** - Zone de couleur du `ColorPicker`
 - **emojibase-data** - Émojis Unicode du `EmojiPicker` (chargés en `import()` paresseux)
 - **Recharts 3.8.0** - Moteur des graphiques, via le composant shadcn `chart`
@@ -121,7 +121,7 @@ Configuration TypeScript :
 Configuration shadcn/ui :
 - Style : "radix-maia" (système de design basé sur Radix)
 - Framework CSS : Tailwind (avec variables CSS pour le theming)
-- Bibliothèque d'icônes : `hugeicons` (valeur de la CLI) — les icônes ajoutées par `npx shadcn add` sont **remplacées** par le barrel Material Symbols
+- Bibliothèque d'icônes : `lucide` — les imports `lucide-react` posés par `npx shadcn add` sont **remplacés** par le barrel
 - Alias pour les imports de composants :
   - `@/components` → composants
   - `@/lib/utils` → utilitaires
@@ -165,15 +165,15 @@ Variables CSS définies dans `src/index.css` :
 
 ### Typographie
 - **Police** : **Google Sans** (self-hostée, aucun CDN)
-- **Graisses réelles** : 400 (regular), 500 (medium), 600 (semibold), 700 (bold) + les 4 italiques correspondantes — pas de gras synthétique
-- **Convention** : le 600 sert de graisse « gras » par défaut (`font-semibold`), le 700 (`font-bold`) est réservé aux usages plus marqués — le vrai 700 de Google Sans est visuellement lourd en inline
+- **Police variable** : graisse 400 à 700, taille optique (`opsz`) 17 à 18, `GRAD`. `font-optical-sizing: auto` choisit le dessin selon la taille ; les anciens fichiers fixes utilisaient partout le dessin des grands titres, d'où des textes qui paraissaient petits
+- **Échelle et usages** : voir « Texte et couleur » dans `docs/design-system.md`
 - **Mono** : pas de Google Sans Mono fournie → `--font-mono` pointe vers la stack monospace système (`ui-monospace`, SF Mono, Menlo, Consolas…)
 
 #### Intégration (self-host, façon shadcn/ui)
 
 1. **Fichiers locaux** — `app/public/fonts/google-sans-*.woff2`, jamais de `<link>` vers `fonts.googleapis.com` ni de `@fontsource-*`.
-2. **Découpage par plage Unicode** — chaque face est découpée en 7 sous-ensembles (`latin`, `latin-ext`, `greek`, `greek-ext`, `cyrillic`, `cyrillic-ext`, `vietnamese`), exactement comme les feuilles servies par Google Fonts. Soit 8 faces × 7 plages = **56 fichiers, ~716 Ko sur disque**, mais le navigateur ne télécharge que ce qu'il rend réellement (~100 Ko en pratique : latin 400/500/600/700). La couverture cyrillique / grecque reste disponible pour les pseudos Discord non latins.
-3. **`@font-face` générés** — `app/src/fonts.css` (56 blocs avec `font-display: swap` + `unicode-range`), importé par `index.css`. **Fichier auto-généré, ne pas éditer à la main.**
+2. **Découpage par plage Unicode** — 8 plages (`latin`, `latin-ext`, `greek`, `greek-ext`, `cyrillic`, `cyrillic-ext`, `vietnamese`, `symbols` pour les flèches) × normal et italique = **16 fichiers, 552 Ko sur disque** ; le navigateur ne télécharge que ce qu'il rend.
+3. **`@font-face` générés** — `app/src/fonts.css` (16 blocs avec `font-display: swap` + `unicode-range`), importé par `index.css`. **Fichier auto-généré, ne pas éditer à la main.**
 
 #### Polices des « name styles » Discord
 
@@ -204,18 +204,11 @@ uniquement (U+0020–U+0237) : ni cyrillique, ni grec, ni CJK — d'où la pile 
 >
 > Les scripts non couverts par le découpage Google Fonts (hébreu, arménien, géorgien, thaï, indiens, éthiopien, khmer) tombent volontairement en fallback système, comme c'était déjà le cas avec Inter/Geist.
 4. **Branchement sur les tokens** — `--font-sans` / `--font-mono` sont redéfinis dans le bloc `@theme inline` de `index.css`, donc **tous** les composants shadcn héritent automatiquement via `font-sans` / `font-mono`, sans toucher un seul composant. Fallback système solide tant que la police n'a pas chargé.
-5. **Preload ciblé** — `app/index.html` précharge uniquement `google-sans-400-latin.woff2` et `google-sans-600-latin.woff2` (les deux graisses au-dessus de la ligne de flottaison). Le reste se charge à la demande.
+5. **Preload ciblé** — `app/index.html` précharge uniquement `google-sans-latin.woff2`.
 
 #### Régénérer les woff2
 
-Les TTF sources ne sont pas versionnés. Pour régénérer les fichiers :
-
-```bash
-pip install fonttools brotli
-python3 scripts/build-fonts.py <dossier-contenant-les-ttf>
-```
-
-Le script écrit dans `app/public/fonts/`. Si la liste des faces change, régénérer aussi `app/src/fonts.css` en conséquence.
+La source est le paquet npm `@fontsource-variable/google-sans` (licence OFL). Le mode d'emploi est en tête de `scripts/build-fonts.py`, qui écrit les woff2 et `app/src/fonts.css`.
 
 ### Design tokens
 Variables CSS complètes pour :
@@ -402,7 +395,7 @@ Le système utilise :
 - **TooltipProvider** wrappant l'app dans `main.tsx`
 - **Système de notifications** (boîte de réception branchée sur l'API — voir la section dédiée ci-dessous)
 - **Dark mode** (ThemeProvider, cookie `moddy_preferences.theme`, sélecteur dans `/debug`)
-- **Notifications** — boîte de réception du compte connecté (menu utilisateur → Notifications, ⌘K, pastille de non-lues). Ce n'est **pas** un module : le système est centralisé et partagé avec le bot (quatre tables PostgreSQL dont il est propriétaire), mais **contrairement au bot, l'API servie au dashboard rend déjà tout** — `content` n'a plus d'accolades `{like_this}`, `icon_url` est une URL CDN prête, `accent_color` un hex CSS. Le dashboard **ne fait aucune substitution** ; trois points portés par le code. **1. Le texte vient d'un admin de serveur** : `body`/`sections[].body` passent par `DiscordMarkup` (rendu contrôlé — jamais de `dangerouslySetInnerHTML`, donc jamais d'injection HTML même si le texte est hostile) ; les liens sont rendus avec `rel="noopener noreferrer"`, `isSafeNotificationUrl()` n'étant qu'une seconde ligne de défense (l'API filtre déjà `https://`). Le corps peut porter de la syntaxe que seul le client Discord sait rendre (`<@id>`, `<@&id>`, `<#id>`, `<t:…:R>`) — `DiscordMarkup` ne la comprend pas, `degradeDiscordSyntax()` la dégrade en texte lisible avant rendu ; seule la mention du lecteur est résolue (`selfId`), c'est la seule identité disponible et de loin la plus fréquente. **2. L'origine** (`source`) est **`null` uniquement** quand `kind = 'official'` — Moddy en tant qu'institution n'a personne d'autre à nommer ; sinon un serveur (icône via `getGuildIconUrl()` — `guild_icon` est un hash, pas une URL — nom, coche `verified`/`official`, lien `guild_url` déjà construit) prime sur un simple service (`service_label` déjà résolu par l'API). Une énumération inconnue (`kind`, `author`, `report_block`, `status` de livraison) dégrade silencieusement vers une valeur sûre — le bot peut livrer de nouveaux expéditeurs sans coordonner un déploiement de l'API. **3. `delivery.discord`** est optionnel et n'existe que quand le bot a quelque chose à en dire : un `failed`/`skipped` s'affiche (« Moddy n'a pas pu vous envoyer ce message sur Discord ») — c'est précisément ce qui justifie une boîte de réception sur le dashboard. Aucun accusé de lecture n'existe côté API : le lu/non-lu vit dans `localStorage` (`moddy_notifications_read`), avec une borne temporelle pour « tout marquer comme lu » plutôt qu'une énumération d'ids — les pages non encore chargées sont couvertes elles aussi ; confort d'affichage, pas une donnée de référence. Pagination **keyset** : `next` est un curseur opaque renvoyé par l'API et repassé tel quel dans `?before=` (jamais construit à la main, jamais d'`OFFSET` ; `next: null` = dernière page). La locale du **chrome** vient de `notification.locale` (la langue dans laquelle le message a été rendu), pas de celle du lecteur. **Pas de bouton « signaler »** : `reportable`/`report_block` n'expliquent aujourd'hui que l'absence du bouton — déposer un signalement publie aussi le panneau de revue Discord côté bot, cette tâche n'existe pas encore. Un `404` sur une notification illisible (pas la mienne, ou inexistante) reste un écran générique, jamais distingué. Endpoints `GET /notifications`, `GET /notifications/{id}`, `GET /guilds/{id}/notifications[?service=]` (envoyés par le serveur) et `.../notifications/inbox` (reçus par le serveur) — seuls les deux premiers sont branchés à ce stade, les deux derniers exposés en service pour un futur onglet serveur. Types dans `src/types/notifications.ts`, helpers `src/lib/notifications.ts` et `src/lib/notification-read-state.ts`, service `src/services/notifications.ts`, hook `src/hooks/useNotifications.ts`, composant `src/components/notification-drawer.tsx`.
+- **Notifications** — boîte de réception du compte connecté (menu utilisateur → Notifications, ⌘K, pastille de non-lues ; liste groupée par période, puis le message ouvert à sa place, ce qui le marque lu ; l'ouverture de la boîte la rafraîchit). Ce n'est **pas** un module : le système est centralisé et partagé avec le bot (quatre tables PostgreSQL dont il est propriétaire), mais **contrairement au bot, l'API servie au dashboard rend déjà tout** — `content` n'a plus d'accolades `{like_this}`, `icon_url` est une URL CDN prête, `accent_color` un hex CSS. Le dashboard **ne fait aucune substitution** ; trois points portés par le code. **1. Le texte vient d'un admin de serveur** : `body`/`sections[].body` passent par `DiscordMarkup` (rendu contrôlé — jamais de `dangerouslySetInnerHTML`, donc jamais d'injection HTML même si le texte est hostile) ; les liens sont rendus avec `rel="noopener noreferrer"`, `isSafeNotificationUrl()` n'étant qu'une seconde ligne de défense (l'API filtre déjà `https://`). Le corps peut porter de la syntaxe que seul le client Discord sait rendre (`<@id>`, `<@&id>`, `<#id>`, `<t:…:R>`) — `DiscordMarkup` ne la comprend pas, `degradeDiscordSyntax()` la dégrade en texte lisible avant rendu ; seule la mention du lecteur est résolue (`selfId`), c'est la seule identité disponible et de loin la plus fréquente. **2. L'origine** (`source`) est **`null` uniquement** quand `kind = 'official'` — Moddy en tant qu'institution n'a personne d'autre à nommer ; sinon un serveur (icône via `getGuildIconUrl()` — `guild_icon` est un hash, pas une URL — nom, coche `verified`/`official`, lien `guild_url` déjà construit) prime sur un simple service (`service_label` déjà résolu par l'API). Une énumération inconnue (`kind`, `author`, `report_block`, `status` de livraison) dégrade silencieusement vers une valeur sûre — le bot peut livrer de nouveaux expéditeurs sans coordonner un déploiement de l'API. **3. `delivery.discord`** est optionnel et n'existe que quand le bot a quelque chose à en dire : un `failed`/`skipped` s'affiche (« Moddy n'a pas pu vous envoyer ce message sur Discord ») — c'est précisément ce qui justifie une boîte de réception sur le dashboard. Aucun accusé de lecture n'existe côté API : le lu/non-lu vit dans `localStorage` (`moddy_notifications_read`), avec une borne temporelle pour « tout marquer comme lu » plutôt qu'une énumération d'ids — les pages non encore chargées sont couvertes elles aussi ; confort d'affichage, pas une donnée de référence. Pagination **keyset** : `next` est un curseur opaque renvoyé par l'API et repassé tel quel dans `?before=` (jamais construit à la main, jamais d'`OFFSET` ; `next: null` = dernière page). La locale du **chrome** vient de `notification.locale` (la langue dans laquelle le message a été rendu), pas de celle du lecteur. **Pas de bouton « signaler »** : `reportable`/`report_block` n'expliquent aujourd'hui que l'absence du bouton — déposer un signalement publie aussi le panneau de revue Discord côté bot, cette tâche n'existe pas encore. Un `404` sur une notification illisible (pas la mienne, ou inexistante) reste un écran générique, jamais distingué. Endpoints `GET /notifications`, `GET /notifications/{id}`, `GET /guilds/{id}/notifications[?service=]` (envoyés par le serveur) et `.../notifications/inbox` (reçus par le serveur) — seuls les deux premiers sont branchés à ce stade, les deux derniers exposés en service pour un futur onglet serveur. Types dans `src/types/notifications.ts`, helpers `src/lib/notifications.ts` et `src/lib/notification-read-state.ts`, service `src/services/notifications.ts`, hook `src/hooks/useNotifications.ts`, composant `src/components/notification-drawer.tsx`.
 
 - **Module Welcome Messages** (`/servers/:guildId/modules/welcome_channel`) — config **v2** : liste de jusqu'à 5 messages de bienvenue indépendants (un par salon), **plus aucun embed Discord** (Container Components V2 : texte + barre d'accent). Page du **kit** : liste, puis page d'édition d'un message (`?message=<id>|new`, `UnsavedBar`) ; chaque écriture renvoie la liste complète (liste vidée = DELETE). Pas de clé `enabled` à la racine — le module est actif si au moins un message est activé et rattaché à un salon (`isWelcomeActive`). Ids `wm_xxxxxxxx` générés côté client (jamais réutilisés), snowflakes gardés en chaînes, couleur d'accent hex ↔ entier décimal. Dans la liste, chaque message est **rendu** (placeholders substitués + `DiscordMarkup`, 3 lignes) par `src/components/welcome/welcome-preview.tsx` — jamais le gabarit brut. La pause du module passe par le menu de `ModulePage` (route d'état), la pause d'un message par son `enabled`. Helpers dans `src/lib/welcome.ts`, types dans `src/types/api.ts`, page `src/pages/modules/WelcomeChannelPage.tsx`.
 - **Module Welcome DM** (`/servers/:guildId/modules/welcome_dm`) — jumeau de `welcome_channel` : jusqu'à **3** messages privés envoyés au membre qui rejoint, config **v2** (`{ version: 2, messages: [...] }`), aucun embed Discord (texte + barre d'accent). Une seule différence structurelle : **pas de `channel_id`** — d'où un id préfixé `wdm_` (8 hex minuscules), 3 entrées au lieu de 5, et un rang d'envoi (« Message 1/2/3 ») en guise de titre de ligne. **Rien n'est partagé avec `welcome_channel` sauf les fonctions pures** (`generateMessageId(prefix, ids)`, `accentIntToHex(color, fallback)` dans `src/lib/welcome.ts`) : les constantes et le préfixe passent en paramètre, jamais en constante commune. Écriture immédiate, liste complète à chaque action (liste vidée = DELETE), pas de clé `enabled` à la racine — le module est actif dès qu'un message l'est (`isWelcomeDmActive`). Ids générés une seule fois et conservés à l'identique (le bot matche les entrées par id), `created_by`/`created_at` repris tels quels, snowflakes en chaînes, couleur hex ↔ entier (`null` = défaut `#5865F2`). Le `404` du GET vaut « jamais configuré » (le contexte guild omet simplement le module) et les configs v1 sont migrées côté backend à la lecture (id `wdm_00000000`, à conserver) — aucune détection de v1 côté front. L'édition a sa propre page (`?message=`), pas de fenêtre. L'aperçu substitue les placeholders **littéralement** (`split().join()`, un token inconnu reste visible) et rend `<t:…:R>` en date lisible pour ne pas afficher une balise brute — `Date.now()` est figé à l'ouverture du formulaire (`useState(() => …)`), un appel en rendu rendrait le composant impur. Helpers dans `src/lib/welcome-dm.ts`, types dans `src/types/api.ts`, page `src/pages/modules/WelcomeDmPage.tsx`.
@@ -449,6 +442,12 @@ Le système utilise :
 - **Châssis des modules et sélecteurs partagés** — voir « Règles UI obligatoires ». `src/lib/modules.ts` (registre `MODULES`, `getModuleStatus()`, `readModuleState()`), `ModulePage` du kit (en-tête, état, pause, réinitialisation), `src/components/module/module-status-dot.tsx` (point de la barre latérale), `src/components/pickers/` (`ChannelPicker`/`ChannelMultiPicker`, `RolePicker`/`RoleMultiPicker`, `MemberPicker`/`MemberMultiPicker` sur `GET /members/search` + `/members/resolve` via `src/services/members.ts`, `EmojiPicker` avec `unicodeOnly`, émojis serveur via `useGuildEmojis`, `ColorPicker` sur `react-colorful`), `src/lib/color.ts`. L'état d'un module s'écrit par `PUT /guilds/{id}/modules/{id}/state` (`setModuleState` du `GuildContext`, repli GET + PUT complet seulement si la route répond 404/405 sur un module configuré).
 
 - **Onglets du cadre** : la barre du haut fonctionne comme les onglets d'un navigateur. Chaque onglet garde sa page **montée et cachée**, donc son brouillon ; liste dans `sessionStorage` (`moddy_tabs`), logique dans `src/lib/workspace-tabs.ts`, routes des pages dans `dashboard-routes.tsx`. Un seul `useBlocker` central demande confirmation avant de perdre un brouillon. Ce sont les **seuls** onglets du dashboard : jamais d'onglets dans une page. Le fil d'Ariane descend jusqu'à la sous-page : `useTrail()` (`WorkspaceContext`), appelé par l'en-tête du kit, publie `title` et la chaîne `back` → `back.parent`.
+
+- **Recherche et nouvel onglet** : le « + » des onglets ouvre la palette de commandes en mode « nouvel onglet » (`newTab` de `CommandMenu`, `openNew(path)` du `WorkspaceContext`) ; une page déjà ouverte est affichée, jamais dupliquée. ⌘K navigue dans l'onglet en cours. Pages proposées : `src/hooks/useSearchPages.ts`. Barre repliée, `NavMain` ouvre une section en menu (`NavFlyout`).
+
+- **Accueil** (`GuildSelectionView`) : `LauncherPage` du kit, un serveur par tuile, recherche à partir de 7 serveurs. L'arrivée n'affiche qu'un `Spinner` (`HomePage`).
+
+- **Images Discord** : `AvatarImage` mesure sa taille et demande l'image adaptée (`src/lib/discord-image.ts`), sinon une grande image réduite pixelise.
 
 - **Vue d'ensemble du serveur** (`GuildOverviewPage`) : page du kit, ce qui demande un geste d'abord, puis les derniers dossiers et tickets.
 
@@ -530,7 +529,7 @@ npx shadcn@latest add [component-name]
 
 ### Auth Guard
 La page d'accueil vérifie l'authentification :
-- **Loading** → Spinner centré
+- **Loading** → `Spinner` centré, rien d'autre
 - **Non connecté** → Redirect vers `https://moddy.app/sign-in?url=<URL actuelle encodée>`
 - **Connecté** → Affiche le contenu de la page
 
@@ -638,7 +637,7 @@ i18n.changeLanguage('fr')
 > Lire aussi `app/.agents/skills/shadcn/SKILL.md` et ses `rules/*.md`.
 
 ### Kit de page (à lire en premier : `.claude/skills/moddy-design/SKILL.md`, puis `docs/design-system.md`, galerie `/design`)
-- Toute page nouvelle ou refaite s'assemble **uniquement** avec `@/components/kit` ; ces règles **priment** sur les suivantes pour les pages converties (listées dans `KIT_PAGES`, `app/eslint.config.js`) : icônes `kit/icons` (Phosphor), `ModulePage` du kit, édition d'un élément de collection sur sa propre page.
+- Toute page nouvelle ou refaite s'assemble **uniquement** avec `@/components/kit` ; ces règles **priment** sur les suivantes pour les pages converties (listées dans `KIT_PAGES`, `app/eslint.config.js`) : icônes `kit/icons` (Lucide), `ModulePage` du kit, édition d'un élément de collection sur sa propre page.
 - Le kit assemble les composants shadcn **Maia tels quels** (angles très arrondis) : ne jamais les redessiner.
 - Une page = un sujet, courte (un écran environ, 8 lignes et 3 sections au plus) ; le reste s'ouvre sur sa propre page par `LinkRow`.
 - Champ à droite du nom, carte sans contour, configuration et données réelles jamais sur la même page.
@@ -647,9 +646,9 @@ i18n.changeLanguage('fr')
 - Brique manquante : l'ajouter au kit et à la galerie, jamais dans la page. Ne pas convertir un module sans demande.
 
 ### Icônes
-- **Uniquement** `import { XxxIcon } from '@/components/icons'` — Material Symbols **Rounded, plein**. Jamais `lucide-react`, jamais Hugeicons, jamais `-outline`/`-sharp`.
-- Icône manquante : l'ajouter au barrel (`import X from '~icons/material-symbols/<nom>-rounded'`, vérifier le nom dans `@iconify-json/material-symbols/icons.json`). Type : `IconComponent`.
-- Un composant ajouté par `npx shadcn add` arrive avec des icônes Hugeicons/lucide (`components.json` dit `hugeicons`) : **les remplacer** par le barrel avant de commiter.
+- **Une seule librairie : Lucide**, par `@/components/kit/icons` (pages du kit) ou `@/components/icons` (le reste). Icônes en couleur de texte, **jamais grises**. Les logos de marque (`social-icons.tsx`, Moddy, Discord) sont les seuls SVG à part.
+- Icône manquante : l'ajouter au barrel (`import X from '~icons/lucide/<nom>'`, nom vérifié dans `@iconify-json/lucide/icons.json`).
+- Un composant ajouté par `npx shadcn add` importe `lucide-react` : **remplacer** par le barrel avant de commiter.
 - Dans un `Button` : `data-icon="inline-start|inline-end"`, **aucune** classe de taille.
 
 ### Pages de module
@@ -769,4 +768,4 @@ Ce fichier sert de :
 
 ---
 
-*Dernière mise à jour : 2026-12-22 (kit de page, onglets du cadre, tous les modules, la vue d'ensemble et la modération convertis)*
+*Dernière mise à jour : 2026-12-22 (kit de page, onglets du cadre, modules et modération convertis, Lucide, police variable, accueil et notifications refaits)*

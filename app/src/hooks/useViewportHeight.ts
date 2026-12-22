@@ -15,9 +15,8 @@ import { useEffect } from 'react'
  * précisément la zone visible : il n'y a plus rien à faire défiler, donc plus
  * rien à pousser hors de l'écran.
  *
- * Le recalage `scrollTo(0, 0)` ne s'applique qu'à un viewport non zoomé
- * (`scale <= 1`) : sous les doigts d'un utilisateur qui a pincé pour zoomer, le
- * décalage est *voulu* et le corriger lui arracherait la page.
+ * Rien de tout ça pendant un zoom à deux doigts (`scale > 1`) : la hauteur et le
+ * décalage changent alors parce que la personne le veut.
  */
 export function useViewportHeight() {
   useEffect(() => {
@@ -25,11 +24,14 @@ export function useViewportHeight() {
     if (!viewport) return
 
     const apply = () => {
+      // Zoom à deux doigts : la partie visible rétrécit, pas la fenêtre. Suivre
+      // sa hauteur écraserait le cadre pendant le geste.
+      if (viewport.scale > 1.01) return
       document.documentElement.style.setProperty(
         '--app-height',
         `${Math.round(viewport.height)}px`
       )
-      if (viewport.offsetTop > 0 && viewport.scale <= 1) window.scrollTo(0, 0)
+      if (viewport.offsetTop > 0) window.scrollTo(0, 0)
     }
 
     apply()

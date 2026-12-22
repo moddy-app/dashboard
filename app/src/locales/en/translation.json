@@ -105,12 +105,13 @@
   "dashboard": {
     "breadcrumb": {
       "app": "Dashboard",
-      "overview": "Overview"
+      "overview": "Overview",
+      "servers": "Your servers"
     },
     "noServer": {
-      "title": "No server selected",
-      "description": "Select a server from the sidebar or add Moddy to one of your Discord servers to get started.",
-      "addModdy": "Add Moddy",
+      "title": "No server yet",
+      "description": "Add Moddy to a Discord server you manage and it will show up here.",
+      "addModdy": "Add Moddy to a server",
       "browseServers": "Browse servers",
       "learnMore": "Learn more"
     },
@@ -120,10 +121,14 @@
     }
   },
   "guildSelection": {
-    "title": "My Servers",
-    "description": "Select a server to manage its configuration.",
-    "manage": "Manage server",
-    "addDescription": "Add Moddy to a new server"
+    "greeting": "Hello {{name}}",
+    "description": "Which server do you want to manage?",
+    "descriptionEmpty": "Add Moddy to a server to get started.",
+    "search": "Search for a server",
+    "noMatch": "No server matches \"{{query}}\"",
+    "addDescription": "You need permission to manage that server on Discord",
+    "casesDescription": "What servers have decided about you",
+    "violationsDescription": "How your account stands with Moddy's terms of service"
   },
   "guildOverview": {
     "refresh": "Refresh",
@@ -2091,7 +2096,8 @@
       "myServers": "My Servers",
       "usefulLinks": "Useful Links",
       "myAccount": "My Account",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "pages": "Server pages"
     },
     "items": {
       "addModdyToServer": "Add Moddy to a server",
@@ -2106,7 +2112,8 @@
       "settings": "Settings",
       "logOut": "Log out",
       "brocoli": "Ask Brocoli"
-    }
+    },
+    "newTabPlaceholder": "Open a page in a new tab"
   },
   "notFound": {
     "title": "404 — Page not found",
@@ -2134,15 +2141,11 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "You have no notifications",
-    "unreadCount": "{{count}} unread",
-    "markAsRead": "Mark as read",
+    "empty": "No notifications",
     "markAllAsRead": "Mark all as read",
-    "close": "Close",
-    "loadMore": "Load more",
-    "refresh": "Refresh",
     "origin": {
-      "moddy": "Moddy"
+      "moddy": "Moddy",
+      "server": "A server"
     },
     "mention": {
       "user": "user",
@@ -2156,6 +2159,15 @@
     "reportBlock": {
       "moddy_authored": "This message is written by Moddy.",
       "official_guild": "This server is an official Moddy server."
+    },
+    "unread": "Unread",
+    "back": "Back to notifications",
+    "emptyDescription": "Messages from your servers and from Moddy will show up here.",
+    "loadError": "Your notifications could not be loaded.",
+    "period": {
+      "today": "Today",
+      "week": "Last seven days",
+      "older": "Older"
     }
   },
   "premium": {

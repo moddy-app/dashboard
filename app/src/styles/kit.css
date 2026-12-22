@@ -12,18 +12,24 @@
 
 [data-kit],
 [data-frame],
+[data-kit-modal],
 [data-slot="sidebar-container"],
 [data-slot="sidebar"][data-mobile="true"],
 body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) {
   /* La racine est à 106,25 % : en rem, un pas de 4 px en fait 4,25 et plus
      aucun bord ne tombe sur un pixel. */
   --spacing: 4px;
-  --text-xs: 12px;
+  /* L'échelle de Google : 16 pour ce qu'on lit d'abord, 14 pour ce qui
+     l'accompagne, 13 au plus petit, puis 18, 22 et 28 pour les titres. */
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
   --text-sm: 14px;
+  --text-sm--line-height: 20px;
   --text-base: 16px;
+  --text-base--line-height: 24px;
   --text-lg: 18px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
   --radius: 14px;
 
   font-size: 14px;
@@ -38,35 +44,38 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
 }
 
 :root:not(.dark) {
-  --sidebar: oklch(0.955 0 0);
-  --sidebar-accent: oklch(0.915 0 0);
-  --sidebar-border: oklch(0.88 0 0);
+  --sidebar: oklch(0.948 0.016 264);
+  --sidebar-accent: oklch(0.915 0.028 264);
+  --sidebar-border: oklch(0.86 0.024 264);
+  --nav-active: oklch(0.87 0.07 264);
+  --nav-active-foreground: oklch(0.3 0.14 264);
 }
 
-.dark {
-  --sidebar: oklch(0.175 0 0);
-  --sidebar-accent: oklch(0.25 0 0);
+:root.dark {
+  --sidebar: oklch(0.19 0.016 264);
+  --sidebar-accent: oklch(0.26 0.024 264);
   --sidebar-border: oklch(1 0 0 / 14%);
+  --nav-active: oklch(0.36 0.09 264);
+  --nav-active-foreground: oklch(0.93 0.035 264);
 }
 
-/* La navigation accompagne, elle ne domine pas : entrées de 32 px, icônes et
-   textes adoucis, seule la page ouverte est en pleine couleur. */
+/* Entrées de 32 px. La page ouverte est la seule touche de bleu du cadre. */
 [data-sidebar="menu-button"]:not([aria-haspopup="menu"]),
 [data-sidebar="menu-sub-button"] {
   min-height: 32px;
   height: 32px;
   padding-block: 0;
-  font-weight: 400;
-  color: color-mix(in oklab, var(--sidebar-foreground) 78%, transparent);
+  font-weight: 500;
+  color: var(--sidebar-foreground);
 
-  > svg:first-child {
-    color: var(--muted-foreground);
+  > svg {
+    color: inherit;
   }
 
-  &:hover,
   &[data-active="true"],
-  &[data-active="true"] > svg:first-child {
-    color: var(--sidebar-foreground);
+  &[data-active="true"]:hover {
+    background: var(--nav-active);
+    color: var(--nav-active-foreground);
   }
 }
 
@@ -79,19 +88,19 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
 /* L'onglet actif, le fil d'Ariane et la page forment une seule feuille : même fond.
    Seule la page affichée compte, les autres onglets restent montés mais cachés. */
 :root:not(.dark) :is([data-kit], main:has(div:not([hidden]) > [data-kit])) {
-  --background: oklch(0.985 0 0);
+  --background: oklch(0.984 0.005 264);
 }
 
 /* Une fenêtre reprend l'idée de la page : un fond gris, des encadrés blancs. */
 :root:not(.dark) [data-kit-modal] {
-  --background: oklch(0.965 0 0);
+  --background: oklch(0.962 0.012 264);
 }
 
 /* --------------------------------------------------------------------- pages */
 
 :root:not(.dark) [data-kit] {
-  --muted: oklch(0.955 0 0);
-  --accent: oklch(0.955 0 0);
+  --muted: oklch(0.952 0.013 264);
+  --accent: oklch(0.952 0.013 264);
 }
 
 @media (pointer: coarse) {
@@ -121,4 +130,53 @@ div:has(> [data-kit]) {
 
 div:has(> [data-kit]) > :not([data-kit]) {
   margin: 16px 16px 0;
+}
+
+/* ------------------------------------------------------------------- onglets */
+
+/* Même recette que les composants shadcn : fondu et zoom à 95 % (menus, fenêtres),
+   et la place qui s'ouvre ou se referme comme la hauteur d'un accordéon. */
+@keyframes tab-in {
+  from {
+    max-width: 0;
+    min-width: 0;
+    margin-right: -4px;
+    opacity: 0;
+    overflow: hidden;
+    transform: scale(0.95);
+  }
+  to {
+    max-width: 192px;
+    overflow: hidden;
+  }
+}
+
+@keyframes tab-out {
+  from {
+    max-width: 192px;
+    overflow: hidden;
+  }
+  to {
+    max-width: 0;
+    min-width: 0;
+    margin-right: -4px;
+    opacity: 0;
+    overflow: hidden;
+    transform: scale(0.95);
+  }
+}
+
+[data-tab][data-state="open"] {
+  animation: tab-in 200ms ease-out;
+}
+
+[data-tab][data-state="closed"] {
+  animation: tab-out 200ms ease-out forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tab][data-state] {
+    animation-duration: 1ms;
+  }
 }
