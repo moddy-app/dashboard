@@ -183,7 +183,8 @@
     "addServer": "Add server",
     "refreshServers": "Refresh list",
     "staffPanel": "Moddy Staff",
-    "noServerSelected": "No server selected"
+    "noServerSelected": "No server selected",
+    "refreshCurrent": "Refresh this server"
   },
   "modules": {
     "noChannels": "No channels available",

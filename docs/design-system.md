@@ -40,6 +40,23 @@ Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`
 8. Un élément de collection se modifie sur sa page, pas dans une fenêtre.
 9. Icônes : `@/components/kit/icons` (Phosphor).
 
+## Le cadre
+
+Barre latérale à gauche et fil d'Ariane en haut, toujours. Ils accompagnent la
+page sans la dominer :
+
+- barre du haut de 44 px, du même fond que la page, avec un simple filet ;
+- entrées de 32 px (40 au doigt), graisse normale, icônes Phosphor adoucies ;
+- les modules n'ont pas d'icône dans la barre, et un point n'apparaît que pour
+  un état à signaler (en pause, simulation, à compléter) ;
+- le pied ne garde que Moddy Max et la recherche. Aide et documentation sont dans
+  le menu du compte, l'actualisation dans le menu des serveurs.
+
+La graisse 500 est réservée au titre de page et aux titres de section.
+
+Dans un dossier, les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
+(`Comment` et `TimelineEvent` du kit).
+
 ## Garde-fous
 
 Aucune brique n'accepte `className`. Dans les fichiers listés dans `KIT_PAGES`

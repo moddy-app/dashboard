@@ -9,6 +9,9 @@
 - Règles ESLint `KIT_PAGES`.
 - Retouches antérieures des composants `ui/*` annulées : elles touchaient tous les modules.
 
+- Cadre allégé : barre latérale et barre du haut (`app-sidebar`, `nav-main`, `team-switcher`, `nav-user`, `DashboardPage`, `ui/sidebar` pour l'icône du bouton), icônes Phosphor dans le registre des modules, liens du fil d'Ariane sans rechargement.
+- Dossiers du kit : échanges en `Message` / `Bubble` / `Marker` de shadcn.
+
 ## Fichiers
 - Créés : `components/kit/*`, `styles/kit.css`, `pages/design/*`, `docs/design-system.md`.
 - Modifiés : `AltGuardPage.tsx`, `WelcomeChannelPage.tsx`, `welcome-preview.tsx` (prop `variant`), `GuildContext.tsx` (contexte exporté pour la galerie), `main.tsx` (route), `index.css` (import), traductions, `eslint.config.js`, `package.json` (`@iconify-json/ph`).

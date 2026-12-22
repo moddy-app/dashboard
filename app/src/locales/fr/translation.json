@@ -183,7 +183,8 @@
     "addServer": "Ajouter un serveur",
     "refreshServers": "Actualiser la liste",
     "staffPanel": "Moddy Staff",
-    "noServerSelected": "Aucun serveur sélectionné"
+    "noServerSelected": "Aucun serveur sélectionné",
+    "refreshCurrent": "Actualiser ce serveur"
   },
   "modules": {
     "noChannels": "Aucun salon disponible",

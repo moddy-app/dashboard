@@ -105,7 +105,7 @@ const TEXT: Record<Tone, string> = {
 /** État : un badge, un point de couleur et un mot. La couleur ne porte jamais l'info seule. */
 export function Status({ tone = "neutral", label }: { tone?: Tone; label: string }) {
   return (
-    <Badge variant="outline">
+    <Badge variant="outline" className="font-normal">
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
       {label}
     </Badge>

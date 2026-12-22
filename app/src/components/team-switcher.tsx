@@ -1,6 +1,7 @@
 import { Spinner } from '@/components/ui/spinner'
 import { useState } from "react"
-import { ChevronsUpDownIcon, CrownIcon, PlusIcon, RefreshCwIcon, ServerIcon, ShieldIcon } from '@/components/icons'
+import type { IconComponent } from '@/components/icons'
+import { AddIcon, CrownIcon, RefreshIcon, ServersIcon, ShieldIcon, SwitchIcon } from '@/components/kit/icons'
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router-dom"
 
@@ -31,9 +32,19 @@ import { logger } from "@/lib/logger"
 
 interface TeamSwitcherProps {
   onRefreshGuilds?: () => void
+  /** Recharge le serveur ouvert (salons, rôles, modules). */
+  onRefreshGuild?: () => Promise<void> | void
 }
 
-export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
+function TriggerIcon({ icon: Icon }: { icon: IconComponent }) {
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <Icon className="size-3.5!" />
+    </span>
+  )
+}
+
+export function TeamSwitcher({ onRefreshGuilds, onRefreshGuild }: TeamSwitcherProps) {
   const { isMobile } = useSidebar()
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -70,15 +81,8 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
     if (isOnStaffPage) {
       return (
         <>
-          <div className="bg-primary/10 text-primary flex aspect-square size-8 items-center justify-center rounded-lg shrink-0">
-            <ShieldIcon className="size-4" />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">{t("staff.title")}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {t("teamSwitcher.staffPanel")}
-            </span>
-          </div>
+          <TriggerIcon icon={ShieldIcon} />
+          <span className="truncate">{t("staff.title")}</span>
         </>
       )
     }
@@ -87,24 +91,17 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
     if (activeName) {
       return (
         <>
-          <Avatar className="size-8 rounded-lg shrink-0">
+          <Avatar className="size-6 shrink-0">
             <AvatarImage
               src={activeIconUrl ?? undefined}
-              alt={activeName}
+              alt=""
               referrerPolicy="no-referrer"
               onError={() => logger.warn("avatar", `Failed to load guild icon ${activeId}`, activeIconUrl)}
               onLoad={() => logger.debug("avatar", `Loaded guild icon ${activeId}`)}
             />
-            <AvatarFallback className="rounded-lg text-xs">
-              {activeInitial}
-            </AvatarFallback>
+            <AvatarFallback className="text-[10px]">{activeInitial}</AvatarFallback>
           </Avatar>
-          <div className="grid flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">{activeName}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {t("teamSwitcher.server")}
-            </span>
-          </div>
+          <span className="truncate">{activeName}</span>
         </>
       )
     }
@@ -112,15 +109,8 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
     // Aucun serveur sélectionné
     return (
       <>
-        <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg shrink-0">
-          <ServerIcon className="size-4" />
-        </div>
-        <div className="grid flex-1 text-left text-sm leading-tight">
-          <span className="truncate font-medium">{t("teamSwitcher.noServerSelected")}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {t("teamSwitcher.selectServer")}
-          </span>
-        </div>
+        <TriggerIcon icon={ServersIcon} />
+        <span className="truncate">{t("teamSwitcher.selectServer")}</span>
       </>
     )
   }
@@ -131,11 +121,10 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="h-10 px-2 group-data-[collapsible=icon]:p-1! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               {renderTriggerContent()}
-              <ChevronsUpDownIcon className="ml-auto size-4 shrink-0" />
+              <SwitchIcon className="ml-auto size-3.5! text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -169,14 +158,14 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
                     disabled={suspended}
                     title={suspended ? t("violations.guildSuspendedShort") : undefined}
                   >
-                    <Avatar className="size-6 rounded-sm shrink-0">
+                    <Avatar className="size-6  shrink-0">
                       <AvatarImage
                         src={iconUrl ?? undefined}
                         alt={guild.name}
                         referrerPolicy="no-referrer"
                         onError={() => logger.warn("avatar", `Failed to load guild icon ${guild.id}`, iconUrl)}
                       />
-                      <AvatarFallback className="rounded-sm text-[10px]">
+                      <AvatarFallback className=" text-[10px]">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
@@ -206,7 +195,7 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
               })
             ) : (
               <DropdownMenuItem disabled className="gap-2 p-2">
-                <ServerIcon className="size-4 text-muted-foreground" />
+                <ServersIcon className="size-4 text-muted-foreground" />
                 <span className="text-muted-foreground text-sm">
                   {t("teamSwitcher.noServers")}
                 </span>
@@ -225,13 +214,22 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
                 )
               }
             >
-              <div className="bg-background flex size-6 items-center justify-center rounded-md border shrink-0">
-                <PlusIcon className="size-4" />
+              <div className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+                <AddIcon className="size-4" />
               </div>
-              <span className="font-medium text-muted-foreground">
+              <span className="truncate">
                 {t("teamSwitcher.addServer")}
               </span>
             </DropdownMenuItem>
+
+            {onRefreshGuild && !isOnStaffPage && (
+              <DropdownMenuItem className="gap-2 p-2" onClick={() => void onRefreshGuild()}>
+                <div className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+                  <RefreshIcon className="size-4" />
+                </div>
+                <span className="truncate">{t("teamSwitcher.refreshCurrent")}</span>
+              </DropdownMenuItem>
+            )}
 
             {onRefreshGuilds && (
               <DropdownMenuItem
@@ -242,14 +240,14 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
                 }}
                 disabled={isRefreshing}
               >
-                <div className="bg-background flex size-6 items-center justify-center rounded-md border shrink-0">
+                <div className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
                   {isRefreshing ? (
                     <Spinner />
                   ) : (
-                    <RefreshCwIcon className="size-4" />
+                    <RefreshIcon className="size-4" />
                   )}
                 </div>
-                <span className="font-medium text-muted-foreground">
+                <span className="truncate">
                   {t("teamSwitcher.refreshServers")}
                 </span>
               </DropdownMenuItem>
@@ -267,8 +265,8 @@ export function TeamSwitcher({ onRefreshGuilds }: TeamSwitcherProps) {
                   onClick={() => navigate("/staff")}
                   data-active={isOnStaffPage}
                 >
-                  <div className="bg-primary/10 flex size-6 items-center justify-center rounded-md shrink-0">
-                    <ShieldIcon className="size-3.5 text-primary" />
+                  <div className="flex size-6 shrink-0 items-center justify-center">
+                    <ShieldIcon className="size-4 text-muted-foreground" />
                   </div>
                   <span className="truncate">{t("staff.title")}</span>
                   {isOnStaffPage && (

@@ -69,7 +69,7 @@ function Heading({ title, description, status, actions, primary, back }: Heading
         </Button>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h1 className="min-w-0 text-2xl leading-9 font-medium text-balance">{title}</h1>
+        <h1 className="min-w-0 text-xl leading-9 font-medium text-balance">{title}</h1>
       {(status || actions || primary) && (
         <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2">
           {status}

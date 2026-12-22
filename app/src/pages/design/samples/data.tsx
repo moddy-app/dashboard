@@ -200,8 +200,11 @@ export function SplitSample() {
                 <Comment person={{ name: "nox" }} meta="il y a 2 h">
                   Vu avec l'équipe, on garde la mesure telle quelle.
                 </Comment>
+                <Comment person={{ name: "Jules" }} meta="il y a 1 h" own>
+                  D'accord avec vous, je laisse le dossier ouvert jusqu'à demain.
+                </Comment>
                 {sent.map((text, i) => (
-                  <Comment key={i} person={{ name: "Jules" }} meta="à l'instant">
+                  <Comment key={i} person={{ name: "Jules" }} meta="à l'instant" own>
                     {text}
                   </Comment>
                 ))}

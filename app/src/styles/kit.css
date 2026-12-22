@@ -5,11 +5,15 @@
    remettre les tailles sur une grille de 4 px, et poser un fond légèrement gris
    pour que les cartes se détachent sans contour.
 
-   Tout est borné à [data-kit] : une page non migrée ne change pas. Quand tout
+   Portée : les pages du kit ([data-kit]) et le cadre du dashboard (barre latérale,
+   barre du haut). L'intérieur d'une page non migrée ne change pas. Quand tout
    sera migré, ces valeurs remonteront dans :root. Les menus et fenêtres sont
    rendus au bout du <body> : la deuxième ligne du sélecteur les couvre aussi. */
 
 [data-kit],
+[data-frame],
+[data-slot="sidebar-container"],
+[data-slot="sidebar"][data-mobile="true"],
 body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]) {
   /* La racine est à 106,25 % : en rem, un pas de 4 px en fait 4,25 et plus
      aucun bord ne tombe sur un pixel. */
@@ -26,10 +30,69 @@ body:has([data-kit]) > :is([data-radix-popper-content-wrapper], [role="dialog"],
   line-height: 20px;
 }
 
+/* --------------------------------------------------------------------- cadre */
+
+[data-slot="sidebar-wrapper"] {
+  --sidebar-width: 248px !important;
+  --sidebar-width-icon: 48px !important;
+}
+
+:root:not(.dark) {
+  --sidebar: oklch(0.97 0 0);
+  --sidebar-accent: oklch(0.93 0 0);
+  --sidebar-border: oklch(0.925 0 0);
+}
+
+.dark {
+  --sidebar: oklch(0.175 0 0);
+  --sidebar-accent: oklch(0.25 0 0);
+  --sidebar-border: oklch(1 0 0 / 8%);
+}
+
+/* La navigation accompagne, elle ne domine pas : entrées de 32 px, icônes et
+   textes adoucis, seule la page ouverte est en pleine couleur. */
+[data-sidebar="menu-button"]:not([aria-haspopup="menu"]),
+[data-sidebar="menu-sub-button"] {
+  min-height: 32px;
+  height: 32px;
+  padding-block: 0;
+  font-weight: 400;
+  color: color-mix(in oklab, var(--sidebar-foreground) 78%, transparent);
+
+  > svg:first-child {
+    color: var(--muted-foreground);
+  }
+
+  &:hover,
+  &[data-active="true"],
+  &[data-active="true"] > svg:first-child {
+    color: var(--sidebar-foreground);
+  }
+}
+
+[data-slot="sidebar-group-label"] {
+  height: 28px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+/* La barre du haut prolonge la page : même fond, simple filet. */
+:root:not(.dark) :is([data-kit], main:has([data-kit]) > [data-frame]) {
+  --background: oklch(0.985 0 0);
+}
+
+/* --------------------------------------------------------------------- pages */
+
 :root:not(.dark) [data-kit] {
-  --background: oklch(0.98 0 0);
   --muted: oklch(0.955 0 0);
   --accent: oklch(0.955 0 0);
+}
+
+@media (pointer: coarse) {
+  [data-sidebar="menu-button"]:not([aria-haspopup="menu"]),
+  [data-sidebar="menu-sub-button"] {
+    height: 40px;
+  }
 }
 
 /* Au doigt : cibles plus hautes, et 16 px dans les champs, sinon iOS zoome. */

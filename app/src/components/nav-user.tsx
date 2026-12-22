@@ -1,7 +1,7 @@
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from "@/lib/utils"
 import { useState } from "react"
-import { BellIcon, CreditCardIcon, ScaleIcon, ShieldAlertIcon, LogOutIcon, SparklesIcon, ChevronsUpDownIcon, SettingsIcon } from '@/components/icons'
+import { BellIcon, BillingIcon, CrownIcon, DocsIcon, HelpIcon, InfractionIcon, LogOutIcon, ScaleIcon, SettingsIcon, SwitchIcon } from '@/components/kit/icons'
 import { useTranslation } from "react-i18next"
 import type { NavigateFunction } from "react-router-dom"
 import { toast } from "sonner"
@@ -73,22 +73,16 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
-                size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                className="h-10 px-2 group-data-[collapsible=icon]:p-1! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
-                <Avatar className="size-8 rounded-lg">
-                  <AvatarImage src={user.avatar} alt={user.name} referrerPolicy="no-referrer" />
-                  <AvatarFallback className="rounded-lg">
+                <Avatar className="size-6 shrink-0">
+                  <AvatarImage src={user.avatar} alt="" referrerPolicy="no-referrer" />
+                  <AvatarFallback className="text-[10px]">
                     {user.name?.slice(0, 2)?.toUpperCase() ?? '??'}
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">@{user.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user.email ?? fullUser?.user_id ?? t('navUser.discordAccount')}
-                  </span>
-                </div>
-                <ChevronsUpDownIcon className="ml-auto size-4" />
+                <span className="truncate">{user.name}</span>
+                <SwitchIcon className="ml-auto size-3.5! text-muted-foreground" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -106,7 +100,7 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium text-foreground">@{user.name}</span>
+                    <span className="truncate text-foreground">@{user.name}</span>
                     <span className="truncate text-xs text-foreground/70">
                       {user.email ?? fullUser?.user_id ?? t('navUser.discordAccount')}
                     </span>
@@ -117,7 +111,7 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <a href="https://www.moddy.app/navigation/subscriptions/" target="_blank" rel="noopener noreferrer">
-                    <SparklesIcon />
+                    <CrownIcon />
                     {t('navUser.upgradeToMax')}
                   </a>
                 </DropdownMenuItem>
@@ -132,7 +126,7 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                   {billingLoading ? (
                     <Spinner />
                   ) : (
-                    <CreditCardIcon />
+                    <BillingIcon />
                   )}
                   {t('navUser.billing')}
                 </DropdownMenuItem>
@@ -153,7 +147,7 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                   {t('navUser.myPunishments')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onNavigate?.('/violations')}>
-                  <ShieldAlertIcon />
+                  <InfractionIcon />
                   {t('violations.title')}
                   {sanction.level !== 'none' && (
                     <span
@@ -161,6 +155,21 @@ export function NavUser({ user, fullUser, onLogoutRequest, onOpenNotifications, 
                       aria-hidden
                     />
                   )}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                  <a href="https://moddy.app/support" target="_blank" rel="noopener noreferrer">
+                    <HelpIcon />
+                    {t('sidebar.getHelp')}
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a href="https://docs.moddy.app" target="_blank" rel="noopener noreferrer">
+                    <DocsIcon />
+                    {t('sidebar.documentation')}
+                  </a>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />

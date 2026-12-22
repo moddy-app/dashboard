@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
+import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Card } from "@/components/ui/card"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
+import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
+import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/message"
 import { Spinner } from "@/components/ui/spinner"
 import { PersonAvatar } from "@/components/kit/elements"
 import { ArrowUpIcon, BackIcon } from "@/components/kit/icons"
@@ -217,14 +220,15 @@ interface TimelineEventProps {
 
 export function TimelineEvent({ person, icon, meta, children }: TimelineEventProps) {
   return (
-    <li className="flex gap-3 text-muted-foreground">
-      {/* 16 px à gauche : l'événement s'aligne sur l'avatar des commentaires. */}
-      <span className="ml-4 flex size-5 shrink-0 items-center justify-center">
-        {person ? <PersonAvatar name={person.name} image={person.image} /> : icon}
-      </span>
-      <p className="min-w-0 text-pretty">
-        {children} <span className="whitespace-nowrap">· {meta}</span>
-      </p>
+    <li>
+      <Marker>
+        <MarkerIcon className="size-5 [&_svg]:mx-auto [&_svg]:h-full">
+          {person ? <PersonAvatar name={person.name} image={person.image} /> : icon}
+        </MarkerIcon>
+        <MarkerContent>
+          {children} <span className="whitespace-nowrap">· {meta}</span>
+        </MarkerContent>
+      </Marker>
     </li>
   )
 }
@@ -232,22 +236,34 @@ export function TimelineEvent({ person, icon, meta, children }: TimelineEventPro
 interface CommentProps {
   person: { name: string; image?: string | null }
   meta: string
+  /** Écrit par la personne connectée : à droite, dans la couleur principale. */
+  own?: boolean
   actions?: ReactNode
   children: ReactNode
 }
 
-export function Comment({ person, meta, actions, children }: CommentProps) {
+/** Message d'un dossier : composants `Message` et `Bubble` de shadcn. */
+export function Comment({ person, meta, own, actions, children }: CommentProps) {
+  const align = own ? "end" : "start"
   return (
-    <li className="list-none">
-      <Card className="gap-2 px-4 py-3 shadow-xs ring-0">
-        <div className="flex min-h-5 items-center gap-3">
-          <PersonAvatar name={person.name} image={person.image} />
-          <span className="truncate font-medium">{person.name}</span>
-          <span className="shrink-0 text-muted-foreground">{meta}</span>
-          {actions && <span className="ml-auto">{actions}</span>}
-        </div>
-        <div className="pl-8 text-pretty">{children}</div>
-      </Card>
+    <li>
+      <Message align={align}>
+        {!own && (
+          <MessageAvatar className="min-w-5 self-start bg-transparent pt-0.5">
+            <PersonAvatar name={person.name} image={person.image} />
+          </MessageAvatar>
+        )}
+        <MessageContent className="gap-1">
+          <MessageHeader className="gap-2 px-0 font-normal">
+            {!own && <span className="truncate text-foreground">{person.name}</span>}
+            <span className="shrink-0">{meta}</span>
+            {actions}
+          </MessageHeader>
+          <Bubble variant={own ? "default" : "muted"} align={align}>
+            <BubbleContent>{children}</BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     </li>
   )
 }

@@ -49,7 +49,7 @@ export function Section({ title, description, action, children }: SectionProps) 
       {(title || action) && (
         <div className={cn("flex items-end justify-between gap-4", space.inset)}>
           <div className={cn("flex min-w-0 flex-col", space.hint)}>
-            <h2 id={id} className="text-base leading-6 font-medium">
+            <h2 id={id} className="text-[15px] leading-6 font-medium">
               {title}
             </h2>
             {description && <p className="text-pretty text-muted-foreground">{description}</p>}
@@ -97,7 +97,7 @@ function FieldRow({ id, label, description, error, disabled, wide, children }: F
       )}
     >
       <FieldContent className={cn("min-w-0", space.hint)}>
-        <FieldLabel htmlFor={id} className="leading-5 text-foreground">
+        <FieldLabel htmlFor={id} className="leading-5 font-normal text-foreground">
           {label}
         </FieldLabel>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
@@ -291,7 +291,7 @@ export function MessageRow({ label, description, error, disabled, value, onChang
   return (
     <Field data-disabled={disabled || undefined} data-invalid={error ? true : undefined} className="gap-2 py-4">
       <div className="flex items-baseline justify-between gap-4">
-        <FieldLabel htmlFor={id} className="text-foreground">
+        <FieldLabel htmlFor={id} className="font-normal text-foreground">
           {label}
         </FieldLabel>
         {maxLength && (
@@ -338,7 +338,7 @@ export function DiscordMessageRow({
 }: DiscordMessageRowProps) {
   return (
     <Field data-disabled={disabled || undefined} data-invalid={error ? true : undefined} className="gap-2 py-4">
-      <FieldTitle className="text-foreground">{label}</FieldTitle>
+      <FieldTitle className="text-foreground font-normal">{label}</FieldTitle>
       <MessageEditor
         value={value}
         onChange={onChange}
@@ -392,7 +392,7 @@ export function LinkRow({ label, description, value, to, onClick }: LinkRowProps
   const body = (
     <>
       <FieldContent className={cn("min-w-0", space.hint)}>
-        <FieldTitle className="leading-5">{label}</FieldTitle>
+        <FieldTitle className="leading-5 font-normal">{label}</FieldTitle>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
       </FieldContent>
       <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
@@ -449,7 +449,7 @@ export function ItemRow({
       )}
       {accent && <AccentBar color={accent} />}
       <ItemContent className={cn("min-w-0", space.hint, off && "opacity-60")}>
-        <ItemTitle className="leading-5">
+        <ItemTitle className="leading-5 font-normal">
           {/* Le bouton couvre la ligne : une seule cible, un seul arrêt au clavier. */}
           <button type="button" onClick={onOpen} className="text-left outline-none after:absolute after:-inset-x-4 after:inset-y-0">
             {title}
@@ -537,7 +537,7 @@ export function DangerRow({ label, description, action, confirm, onConfirm }: Da
   return (
     <div className={cn("flex items-center justify-between gap-6", space.row)}>
       <FieldContent className={cn("min-w-0", space.hint)}>
-        <FieldTitle className="leading-5">{label}</FieldTitle>
+        <FieldTitle className="leading-5 font-normal">{label}</FieldTitle>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
       </FieldContent>
       <Button

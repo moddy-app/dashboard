@@ -1,9 +1,10 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from "react"
-import { Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useViewportHeight } from "@/hooks/useViewportHeight"
+import { OpenRowIcon } from "@/components/kit/icons"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
   Breadcrumb,
@@ -298,31 +299,34 @@ export function DashboardPage({ user }: DashboardPageProps) {
         onRefreshGuilds={handleRefreshGuilds}
       />
       <SidebarInset className="overflow-hidden">
-        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <div aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+        <header data-frame className="z-10 flex h-11 shrink-0 items-center border-b bg-background">
+          <div className="flex min-w-0 items-center gap-2 px-3">
+            <SidebarTrigger />
             <Breadcrumb>
-              <BreadcrumbList>
+              <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
                 {breadcrumbItems.map((crumb, i) => {
                   const isLast = i === breadcrumbItems.length - 1
                   return (
                     <Fragment key={`${crumb.label}-${i}`}>
-                      <BreadcrumbItem className={isLast ? undefined : 'hidden md:block'}>
+                      <BreadcrumbItem className={isLast ? 'min-w-0' : 'hidden md:block'}>
                         {isLast ? (
-                          <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                          <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
                         ) : crumb.href ? (
-                          <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>
+                          <BreadcrumbLink asChild>
+                            <Link to={crumb.href}>{crumb.label}</Link>
+                          </BreadcrumbLink>
                         ) : (
-                          <span className="text-foreground font-medium">{crumb.label}</span>
+                          <span>{crumb.label}</span>
                         )}
                         {isLast && crumb.badge && (
-                          <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px]">
-                            {crumb.badge}
-                          </Badge>
+                          <Badge variant="outline">{crumb.badge}</Badge>
                         )}
                       </BreadcrumbItem>
-                      {!isLast && <BreadcrumbSeparator className="hidden md:block" />}
+                      {!isLast && (
+                        <BreadcrumbSeparator className="hidden opacity-60 md:block [&>svg]:size-3">
+                          <OpenRowIcon />
+                        </BreadcrumbSeparator>
+                      )}
                     </Fragment>
                   )
                 })}

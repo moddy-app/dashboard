@@ -634,6 +634,8 @@ i18n.changeLanguage('fr')
 - Toute page nouvelle ou refaite s'assemble **uniquement** avec `@/components/kit` ; ces règles **priment** sur les suivantes pour les pages converties (listées dans `KIT_PAGES`, `app/eslint.config.js`) : icônes `kit/icons` (Phosphor), `ModulePage` du kit, édition d'un élément de collection sur sa propre page.
 - Le kit assemble les composants shadcn **Maia tels quels** (angles très arrondis) : ne jamais les redessiner.
 - Champ à droite du nom, carte sans contour, configuration et données réelles jamais sur la même page.
+- Cadre (barre latérale, fil d'Ariane) : structure conservée, léger et peu chargé, voir « Le cadre » dans `docs/design-system.md`. Icônes `kit/icons` dans le cadre et dans le registre `MODULES`.
+- Messages d'un dossier : composants shadcn `Message` / `Bubble` / `Marker`.
 - Brique manquante : l'ajouter au kit et à la galerie, jamais dans la page. Ne pas convertir un module sans demande.
 
 ### Icônes
@@ -644,7 +646,7 @@ i18n.changeLanguage('fr')
 
 ### Pages de module
 - Toute page de module = `ModulePage` + `ModuleHeader` (`src/components/module/`). Pas d'en-tête fait main, pas de tuile d'icône colorée.
-- Le statut vient **uniquement** de `getModuleStatus()` / registre `MODULES` (`src/lib/modules.ts`) et s'affiche **toujours** (`ModuleStatusBadge` dans l'en-tête, la vue d'ensemble et la sidebar). Une règle « actif » se modifie dans le registre, jamais dans une page.
+- Le statut vient **uniquement** de `getModuleStatus()` / registre `MODULES` (`src/lib/modules.ts`) et s'affiche **toujours** dans l'en-tête et la vue d'ensemble (`ModuleStatusBadge`) ; dans la sidebar, un point seulement pour un état à signaler (pause, simulation, à compléter). Une règle « actif » se modifie dans le registre, jamais dans une page.
 - Pause / reprise / simulation / réinitialisation : `ModuleStateControl` dans les actions de l'en-tête. L'état s'écrit par `PUT /guilds/{id}/modules/{id}/state` (`setModuleState` du `GuildContext`) — **jamais** `{state}` seul au PUT générique (il remplace toute la config). `bot_customization` ne se met pas en pause.
 - Nouveau module : l'ajouter à `MODULES` (id, groupe, icône, `isActive`, `supportsPause`, `supportsSimulation`) — la sidebar et la vue d'ensemble suivent.
 

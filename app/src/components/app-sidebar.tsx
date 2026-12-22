@@ -1,23 +1,19 @@
 import * as React from "react"
 import {
   ActivityIcon,
-  AlertTriangleIcon,
-  BookOpenIcon,
-  ChartLineIcon,
-  ClipboardListIcon,
+  AiIcon,
+  AnalyticsIcon,
+  AutomodIcon,
+  CasesIcon,
   CrownIcon,
-  LayoutDashboardIcon,
-  LifeBuoyIcon,
-  PuzzleIcon,
-  RefreshCwIcon,
+  FormsIcon,
+  ModulesIcon,
+  OverviewIcon,
   SearchIcon,
-  ServerIcon,
+  ServersIcon,
   SettingsIcon,
-  ShieldAlertIcon,
-  SparkleIcon,
-  SparklesIcon,
   UsersIcon,
-} from "@/components/icons"
+} from "@/components/kit/icons"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useLocation } from "react-router-dom"
 
@@ -89,8 +85,6 @@ export function AppSidebar({
     if (isMobile) setOpenMobile(false)
   }, [location.pathname, isMobile, setOpenMobile])
 
-  const [isRefreshing, setIsRefreshing] = React.useState(false)
-
   const isOnStaffPage = location.pathname === "/staff"
 
   const navUser = {
@@ -100,21 +94,11 @@ export function AppSidebar({
     isStaff: user?.is_staff ?? false,
   }
 
-  const handleRefreshGuildData = async () => {
-    setIsRefreshing(true)
-    try {
-      await refreshGuildData()
-    } finally {
-      setIsRefreshing(false)
-    }
-  }
-
   // Modules du registre, dans l'ordre des groupes, avec leur statut.
   const moduleNavItems = selectedGuildId
     ? MODULES.map((m, i) => ({
         title: t(m.titleKey),
         url: m.path(selectedGuildId),
-        icon: m.icon,
         status: getModuleStatus(m.id, modules[m.id]),
         group: i === 0 || MODULES[i - 1].group !== m.group ? t(`modules.groups.${m.group}`) : undefined,
       }))
@@ -126,13 +110,13 @@ export function AppSidebar({
         {
           title: t("sidebar.guild.overview"),
           url: `/servers/${selectedGuildId}`,
-          icon: LayoutDashboardIcon,
+          icon: OverviewIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}`,
         },
         {
           title: t("cases.guild.navTitle"),
           url: `/servers/${selectedGuildId}/cases`,
-          icon: ShieldAlertIcon,
+          icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
         },
         ...(isBrocoliEnabled
@@ -141,7 +125,7 @@ export function AppSidebar({
                 title: t("brocoli.title"),
                 badge: t("brocoli.beta"),
                 url: `/servers/${selectedGuildId}/brocoli`,
-                icon: SparkleIcon,
+                icon: AiIcon,
                 isActive: location.pathname === `/servers/${selectedGuildId}/brocoli`,
               },
             ]
@@ -154,7 +138,7 @@ export function AppSidebar({
           // donc on ne perd pas le repère de « où je suis ».
           title: t("sidebar.guild.modules"),
           url: "#",
-          icon: PuzzleIcon,
+          icon: ModulesIcon,
           items: moduleNavItems,
         },
         {
@@ -169,7 +153,7 @@ export function AppSidebar({
         {
           title: t("dashboard.breadcrumb.overview"),
           url: "/",
-          icon: LayoutDashboardIcon,
+          icon: OverviewIcon,
           isActive: location.pathname === "/",
         },
       ]
@@ -188,13 +172,13 @@ export function AppSidebar({
         {
           title: t("staff.tabs.analytics"),
           url: "/staff?tab=analytics",
-          icon: ChartLineIcon,
+          icon: AnalyticsIcon,
           isActive: staffTab === "analytics",
         },
         {
           title: t("staff.tabs.guilds"),
           url: "/staff?tab=guilds",
-          icon: ServerIcon,
+          icon: ServersIcon,
           isActive: staffTab === "guilds",
         },
         {
@@ -206,19 +190,19 @@ export function AppSidebar({
         {
           title: t("staff.tabs.cases"),
           url: "/staff?tab=cases",
-          icon: AlertTriangleIcon,
+          icon: CasesIcon,
           isActive: staffTab === "cases",
         },
         {
           title: t("staff.tabs.forms"),
           url: "/staff?tab=forms",
-          icon: ClipboardListIcon,
+          icon: FormsIcon,
           isActive: staffTab === "forms",
         },
         {
           title: t("staff.tabs.automodBudget"),
           url: "/staff?tab=automod_budget",
-          icon: SparklesIcon,
+          icon: AutomodIcon,
           isActive: staffTab === "automod_budget",
         },
       ]
@@ -235,32 +219,19 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher onRefreshGuilds={onRefreshGuilds} />
+        <TeamSwitcher onRefreshGuilds={onRefreshGuilds} onRefreshGuild={selectedGuildId ? refreshGuildData : undefined} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navItems} label={navLabel} />
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu className="gap-0.5">
-          {selectedGuildId && !isOnStaffPage && (
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                tooltip={t("guildOverview.refresh")}
-                onClick={handleRefreshGuildData}
-                disabled={isRefreshing}
-              >
-                <RefreshCwIcon className={isRefreshing ? "animate-spin" : ""} />
-                <span>{t("guildOverview.refresh")}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
+      <SidebarFooter className="gap-1">
+        <SidebarMenu className="gap-px">
           {!hidePremiumEntry && (
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={hasBilling ? t("sidebar.manageSubscription") : "Moddy Max"}
               onClick={() => navigate(hasBilling ? "/?openSettings=billing" : "/premium")}
               isActive={location.pathname === "/premium"}
-              className="text-primary hover:bg-primary/10 hover:text-primary data-[active=true]:bg-primary/10 data-[active=true]:text-primary"
             >
               <CrownIcon />
               <span>{hasBilling ? t("sidebar.manageSubscription") : "Moddy Max"}</span>
@@ -271,22 +242,6 @@ export function AppSidebar({
             <SidebarMenuButton tooltip={t("sidebar.search")} onClick={onOpenCommandMenu}>
               <SearchIcon />
               <span>{t("sidebar.search")}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t("sidebar.getHelp")}>
-              <a href="https://moddy.app/support" target="_blank" rel="noopener noreferrer">
-                <LifeBuoyIcon />
-                <span>{t("sidebar.getHelp")}</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t("sidebar.documentation")}>
-              <a href="https://docs.moddy.app" target="_blank" rel="noopener noreferrer">
-                <BookOpenIcon />
-                <span>{t("sidebar.documentation")}</span>
-              </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
