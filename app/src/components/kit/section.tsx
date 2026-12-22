@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
-import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, RoleMultiPicker, RolePicker } from "@/components/pickers"
+import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, MemberPicker, RoleMultiPicker, RolePicker, UserIdPicker } from "@/components/pickers"
 import type { ChannelKind } from "@/components/pickers/channel-picker"
 import {
   AlertDialog,
@@ -25,6 +25,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OpenRowIcon } from "@/components/kit/icons"
+import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
 import type { KitIcon } from "@/components/kit/types"
@@ -56,9 +57,12 @@ export function Section({ title, description, action, children }: SectionProps) 
             </h2>
             {description && <p className="text-pretty text-muted-foreground">{description}</p>}
           </div>
-          {/* Sans description, le bouton est plus haut que le titre : il ne doit
-              pas éloigner la carte de plus que la distance prévue. */}
-          {action && <div className={cn("shrink-0", !description && "-my-1.5")}>{action}</div>}
+          {/* Discret, et son texte finit à l'aplomb de celui des lignes. */}
+          {action && (
+            <div className="-mr-2.5 shrink-0">
+              <QuietActions value={true}>{action}</QuietActions>
+            </div>
+          )}
         </div>
       )}
       <Card className={cn("@container/card gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
@@ -110,7 +114,7 @@ export function SelectRow({ value, onChange, options, placeholder, ...row }: Sel
 interface TextRowProps extends ValueRowProps<string> {
   placeholder?: string
   maxLength?: number
-  type?: "text" | "url"
+  type?: "text" | "url" | "date"
 }
 
 export function TextRow({ value, onChange, placeholder, maxLength, type, ...row }: TextRowProps) {
@@ -127,6 +131,21 @@ export function TextRow({ value, onChange, placeholder, maxLength, type, ...row 
         disabled={row.disabled}
         aria-invalid={row.error ? true : undefined}
       />
+    </FieldRow>
+  )
+}
+
+interface UserRowProps extends ValueRowProps<string | null> {
+  /** Recherche par nom parmi les membres de ce serveur. Sinon, identifiant ou mention. */
+  guildId?: string
+}
+
+export function UserRow({ value, onChange, guildId, ...row }: UserRowProps) {
+  const id = useId()
+  const props = { id, value, onChange, disabled: row.disabled, "aria-invalid": row.error ? true : undefined }
+  return (
+    <FieldRow id={id} wide {...row}>
+      {guildId ? <MemberPicker guildId={guildId} {...props} /> : <UserIdPicker {...props} />}
     </FieldRow>
   )
 }
@@ -489,18 +508,25 @@ interface ConfirmDialogProps {
   /** Ce qui sera perdu. */
   description: string
   action: string
-  onConfirm: () => Promise<void> | void
+  /** Mot facultatif joint à l'action, par exemple la raison d'une levée. */
+  note?: { placeholder: string; maxLength?: number }
+  /** Une erreur levée ici laisse la fenêtre ouverte. */
+  onConfirm: (note: string) => Promise<void> | void
 }
 
-export function ConfirmDialog({ open, onOpenChange, title, description, action, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, action, note, onConfirm }: ConfirmDialogProps) {
   const { t } = useTranslation()
   const [pending, setPending] = useState(false)
+  const [text, setText] = useState("")
 
   const run = async () => {
     setPending(true)
     try {
-      await onConfirm()
+      await onConfirm(text.trim())
+      setText("")
       onOpenChange(false)
+    } catch {
+      // L'appelant a déjà dit ce qui n'allait pas.
     } finally {
       setPending(false)
     }
@@ -513,6 +539,16 @@ export function ConfirmDialog({ open, onOpenChange, title, description, action, 
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {note && (
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={note.placeholder}
+            aria-label={note.placeholder}
+            maxLength={note.maxLength}
+            disabled={pending}
+          />
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction

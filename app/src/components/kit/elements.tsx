@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useContext, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { CheckIcon, CloseIcon, ErrorIcon, InfoIcon, MoreIcon, WarningIcon } from "@/components/kit/icons"
-import type { KitIcon } from "@/components/kit/types"
+import { QuietActions } from "@/components/kit/quiet"
+import type { KitIcon, KitPerson } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
 
 interface ActionProps {
@@ -30,6 +31,7 @@ interface ActionProps {
 
 /** Bouton secondaire. L'action principale passe par `primary` de la page. */
 export function Action({ label, icon: Icon, iconOnly, onClick, to, pending, disabled }: ActionProps) {
+  const quiet = useContext(QuietActions)
   const content = (
     <>
       {pending ? <Spinner data-icon="inline-start" /> : Icon && <Icon data-icon={iconOnly ? undefined : "inline-start"} />}
@@ -37,9 +39,9 @@ export function Action({ label, icon: Icon, iconOnly, onClick, to, pending, disa
     </>
   )
   const props = {
-    variant: iconOnly ? "ghost" : "outline",
-    size: iconOnly ? "icon" : "default",
-    className: cn(iconOnly && "text-muted-foreground"),
+    variant: iconOnly || quiet ? "ghost" : "outline",
+    size: iconOnly ? (quiet ? "icon-sm" : "icon") : quiet ? "xs" : "default",
+    className: cn((iconOnly || quiet) && "text-muted-foreground", quiet && "font-normal"),
     "aria-label": iconOnly ? label : undefined,
   } as const
   return to ? (
@@ -133,21 +135,21 @@ export function Tag({ icon: Icon, tone = "neutral", label }: { icon: KitIcon; to
   )
 }
 
-export function PersonAvatar({ name, image, large }: { name: string; image?: string | null; large?: boolean }) {
+export function PersonAvatar({ name, image, icon: Icon, large }: KitPerson & { large?: boolean }) {
   return (
     <Avatar className={large ? "size-8" : "size-5"}>
-      {image && <AvatarImage src={image} alt="" />}
+      {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
       <AvatarFallback className={cn("font-medium", large ? "text-xs" : "text-[9px]")}>
-        {name.slice(0, 2).toUpperCase()}
+        {Icon ? <Icon aria-hidden className={large ? "size-4" : "size-3"} /> : name.slice(0, 2).toUpperCase()}
       </AvatarFallback>
     </Avatar>
   )
 }
 
-export function Person({ name, image }: { name: string; image?: string | null }) {
+export function Person({ name, image, icon }: KitPerson) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <PersonAvatar name={name} image={image} />
+      <PersonAvatar name={name} image={image} icon={icon} />
       <span className="truncate">{name}</span>
     </span>
   )

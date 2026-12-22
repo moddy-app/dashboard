@@ -2333,7 +2333,10 @@
       "choose": "Choose",
       "replace": "Replace",
       "remove": "Remove: {{name}}"
-    }
+    },
+    "closeSelection": "Exit selection",
+    "removeFilter": "Remove filter: {{name}}",
+    "openImage": "Enlarge image"
   },
   "common": {
     "yes": "Yes",
@@ -2373,17 +2376,17 @@
       "external": "External"
     },
     "action": {
-      "warn": "Warn",
-      "mute": "Mute",
+      "warn": "Warning",
+      "mute": "Timeout",
       "ban": "Ban",
       "kick": "Kick",
-      "restrict": "Restrict",
-      "revoke_access": "Revoke access"
+      "restrict": "Restriction",
+      "revoke_access": "Access removed"
     },
     "sanctionStatus": {
-      "active": "Active",
-      "expired": "Expired",
-      "revoked": "Revoked"
+      "active": "In effect",
+      "expired": "Ended",
+      "revoked": "Lifted"
     },
     "subjectType": {
       "discord_user": "Discord user",
@@ -2391,191 +2394,93 @@
       "moddy_user": "Moddy account",
       "external": "External"
     },
+    "subject": {
+      "member": "Member",
+      "guild": "Server"
+    },
     "scopeType": {
       "discord_guild": "Server",
       "network": "Network",
-      "platform": "Platform",
+      "platform": "Whole platform",
       "external_service": "External service"
     },
-    "appealRoute": {
-      "server": "Server moderators",
-      "team": "Moddy team"
-    },
     "appealStatus": {
-      "pending": "Pending",
-      "accepted": "Accepted",
-      "refused": "Refused",
-      "transformed": "Transformed",
-      "cancelled": "Cancelled"
-    },
-    "trigger": {
-      "manual": "manually",
-      "expiration": "on expiry",
-      "revocation": "after revocation",
-      "system": "by the system"
+      "pending": "pending",
+      "accepted": "accepted",
+      "refused": "refused",
+      "transformed": "measure changed",
+      "cancelled": "cancelled"
     },
     "actor": {
-      "moddy_staff": "Moddy Staff",
-      "automod": "AutoMod",
-      "system": "System",
-      "external": "External"
+      "moddy_staff": "Moddy team",
+      "automod": "Automod",
+      "system": "Moddy",
+      "external": "External service"
     },
-    "cancel": "Cancel",
+    "copied": "Copied",
+    "copyReference": "Copy reference",
+    "copySubjectId": "Copy member ID",
+    "copyGroupId": "Copy group ID",
     "my": {
-      "navTitle": "My cases",
-      "title": "My cases",
-      "description": "Every moderation case involving you across all servers.",
-      "emptyTitle": "No cases",
-      "emptyDescription": "You have no moderation cases. Good standing!"
+      "title": "My sanctions",
+      "emptyTitle": "No sanctions",
+      "emptyDescription": "You have never been sanctioned by a server that uses Moddy."
     },
     "guild": {
       "navTitle": "Moderation",
       "title": "Moderation",
-      "description": "Moderation cases scoped to {{guild}}.",
       "emptyTitle": "No cases",
-      "emptyDescription": "No moderation case has been opened for this server yet."
+      "emptyDescription": "Every sanction given on this server will open a case here."
+    },
+    "staff": {
+      "title": "Sanctions",
+      "emptyTitle": "No cases",
+      "emptyDescription": "Global and network sanctions will appear here."
     },
     "list": {
-      "searchPlaceholder": "Search by reference, reason or ID…",
-      "statusAll": "All statuses",
-      "actionAll": "All actions",
-      "emptyTitle": "No cases",
-      "emptyDescription": "No case matches the current filters.",
-      "loadMore": "Load more"
+      "search": "Search",
+      "noMatch": "No results",
+      "noMatchDescription": "Try another word, a reference, or remove a filter.",
+      "pick": "Choose a case",
+      "pickDescription": "Its reason, evidence and discussion will show here."
     },
-    "detail": {
-      "back": "Back",
-      "openedOn": "Opened on {{date}}",
-      "addSanction": "Add sanction",
-      "editReason": "Edit reason",
-      "close": "Close case",
-      "reopen": "Reopen case",
-      "activity": "Activity",
-      "subject": "Subject",
-      "scope": "Scope",
-      "issuer": "Issued by",
-      "group": "Group",
-      "dates": "Dates",
-      "created": "Created {{date}}",
-      "updated": "Updated {{date}}",
-      "sanctions": "Sanctions",
-      "appeals": "Appeals",
-      "save": "Save",
-      "closedSuccess": "Case closed.",
-      "reopenedSuccess": "Case reopened.",
-      "statusError": "Could not change the case status.",
-      "reasonSaved": "Reason updated.",
-      "reasonError": "Could not update the reason.",
-      "details": "Details",
-      "copy": "Copy",
-      "copyReference": "Copy reference",
-      "copyId": "Copy ID",
-      "copied": "Copied!"
-    },
-    "timeline": {
-      "empty": "No activity yet.",
-      "you": "You",
-      "internalNote": "Internal note",
-      "evidenceAutomod": "AutoMod evidence",
-      "severity": "Severity",
-      "confidence": "Confidence",
-      "viewMessage": "View message",
-      "appealOpened": "Appeal opened · {{route}}",
-      "appealDecision": "Appeal decision · {{status}}",
-      "sanctionAdded": "{{action}} sanction added",
-      "aSanction": "Sanction",
-      "sanctionRevoked": "Sanction revoked",
-      "sanctionExpired": "{{action}} sanction expired",
-      "status_open": "Case reopened {{trigger}}",
-      "status_closed": "Case closed {{trigger}}",
-      "statusChanged": "Status changed",
-      "evidenceLog": "AutoMod server log"
-    },
-    "composer": {
-      "placeholder": "Write a comment… (⌘+Enter to send)",
-      "notePlaceholder": "Write an internal note…",
-      "comment": "Comment",
-      "note": "Note",
-      "send": "Comment",
-      "addNote": "Add note",
-      "error": "Could not post your comment."
-    },
-    "sanctions": {
-      "empty": "No sanctions on this case.",
-      "until": "Until {{date}}",
-      "permanent": "Permanent",
-      "by": "By",
-      "revoke": "Revoke",
-      "revokeTitle": "Revoke this sanction?",
-      "revokeDescription": "The sanction becomes revoked and the matching Discord action is reversed by the bot.",
-      "revokeNotePlaceholder": "Reason for revocation (optional)…",
-      "revokeSuccess": "Sanction revoked.",
-      "revokeError": "Could not revoke the sanction."
-    },
-    "appeals": {
-      "empty": "No appeals.",
-      "decision": "Decision"
-    },
-    "addSanction": {
-      "title": "Add a sanction",
-      "description": "Add a sanction to this case. Adding an active sanction reopens the case.",
-      "confirm": "Add sanction",
-      "success": "Sanction added.",
-      "error": "Could not add the sanction."
-    },
-    "form": {
-      "caseType": "Case type",
-      "subjectType": "Subject type",
-      "subjectId": "Subject ID",
-      "subjectIdPlaceholder": "Discord ID…",
-      "scopeType": "Scope",
-      "scopeId": "Scope ID",
-      "scopeIdPlaceholder": "e.g. guild ID…",
-      "reason": "Reason",
-      "reasonPlaceholder": "Describe the reason for this case…",
-      "action": "Action",
-      "duration": "Duration",
-      "note": "Note",
-      "sanctionNotePlaceholder": "Note attached to the sanction…",
-      "initialComment": "Initial comment",
-      "initialCommentPlaceholder": "Optional first comment on the case…",
-      "optional": "optional",
-      "notTemporary": "This action is permanent and cannot be timed.",
-      "permanent": "Permanent",
-      "temporary": "Temporary",
-      "subject": "Subject",
-      "scope": "Scope",
-      "scopeIdOptional": "Scope ID (optional)"
-    },
-    "create": {
-      "new": "New case",
-      "title": "Create a case",
-      "description": "Open a new moderation case with an initial sanction.",
-      "confirm": "Create case",
-      "success": "Case {{reference}} created.",
-      "error": "Could not create the case.",
-      "errorSubject": "A subject ID is required.",
-      "errorReason": "A reason is required.",
-      "errorAction": "An action is required.",
-      "descriptionGlobal": "Open a global case (Moddy network). A global ban blacklists the subject."
+    "row": {
+      "open": "Open"
     },
     "toolbar": {
       "refresh": "Refresh",
-      "filter": "Filters",
-      "massAction": "Select multiple"
+      "select": "Select several cases"
+    },
+    "mass": {
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selected_zero": "None selected",
+      "reopen": "Reopen",
+      "close": "Close",
+      "closed_one": "Case closed",
+      "closed_other": "{{count}} cases closed",
+      "reopened_one": "Case reopened",
+      "reopened_other": "{{count}} cases reopened",
+      "failed_one": "{{count}} case could not be changed",
+      "failed_other": "{{count}} cases could not be changed",
+      "confirmTitle_one": "Close this case?",
+      "confirmTitle_other": "Close these {{count}} cases?",
+      "confirmDescription": "Measures in effect stay in effect. You can reopen the cases later."
     },
     "filters": {
-      "subject": "User",
-      "issuer": "Author",
+      "open": "Filter",
       "status": "Status",
-      "action": "Sanction",
+      "action": "Measure",
+      "subject": "Member",
+      "issuer": "Sanctioned by",
       "date": "Date",
+      "all": "All",
+      "allActions": "All",
+      "anyDate": "Any",
+      "custom": "Exact dates",
       "dateFrom": "From",
       "dateTo": "To",
-      "remove": "Remove filter",
-      "add": "Filter",
-      "allUsed": "All filters in use",
-      "custom": "Custom range",
+      "by": "By {{name}}",
       "datePreset": {
         "today": "Today",
         "yesterday": "Yesterday",
@@ -2583,48 +2488,132 @@
         "last7": "Last 7 days",
         "last30": "Last 30 days",
         "thisMonth": "This month"
-      }
+      },
+      "remove": "Remove filter",
+      "add": "Filter"
     },
-    "mass": {
-      "selectOne": "Select case",
-      "selectedCount": "{{count}} selected",
-      "reopen": "Reopen",
-      "close": "Close",
-      "clear": "Clear",
-      "done": "{{count}} case(s) updated.",
-      "partialError": "{{count}} could not be updated.",
-      "confirmCloseTitle": "Close selected cases?",
-      "confirmCloseDescription": "{{count}} case(s) will be closed and locked. This can be reversed by reopening them."
+    "detail": {
+      "titleFor": "{{action}}: {{name}}",
+      "titleOf": "Case: {{name}}",
+      "status": "Status",
+      "sanctions": "Measures",
+      "issuer": "Sanctioned by",
+      "scope": "Scope",
+      "type": "Type",
+      "created": "Opened on",
+      "reference": "Reference",
+      "activity": "Activity",
+      "appeals": "Appeal",
+      "editReason": "Edit reason",
+      "close": "Close case",
+      "reopen": "Reopen case",
+      "save": "Save",
+      "closedSuccess": "Case closed",
+      "reopenedSuccess": "Case reopened",
+      "statusError": "The status could not be changed",
+      "reasonSaved": "Reason updated",
+      "reasonError": "The reason could not be updated"
     },
-    "row": {
-      "openCase": "Open case",
-      "copyReference": "Copy reference",
-      "copySubjectId": "Copy subject ID",
-      "copied": "Copied to clipboard."
+    "timeline": {
+      "internalNote": "Internal note",
+      "someMeasure": "measure",
+      "opened": "{{name}} opened the case",
+      "added": "Measure applied: {{action}}",
+      "added_by": "{{name}} applied a measure: {{action}}",
+      "revoked": "Measure lifted: {{action}}",
+      "revoked_by": "{{name}} lifted a measure: {{action}}",
+      "expired": "Measure ended: {{action}}",
+      "closed": "Case closed",
+      "closed_by": "{{name}} closed the case",
+      "reopened": "Case reopened",
+      "reopened_by": "{{name}} reopened the case",
+      "closedAuto": "Case closed, no measure left in effect",
+      "reopenedAuto": "Case reopened",
+      "appealed": "Sanction appealed",
+      "other": "Case updated",
+      "openedWith": "{{name}} opened the case: {{action}}"
+    },
+    "composer": {
+      "placeholder": "Leave a comment",
+      "error": "Your comment was not sent"
+    },
+    "sanctions": {
+      "empty": "No measure on this case.",
+      "until": "Until {{date}}",
+      "permanent": "No end date",
+      "revoke": "Lift",
+      "revokeTitle": "Lift this measure? ({{action}})",
+      "revokeDescription": "It stops applying on Discord. The case keeps a record of it.",
+      "revokeNote": "Reason, optional",
+      "revokeSuccess": "Measure lifted",
+      "revokeError": "The measure could not be lifted"
+    },
+    "appeals": {
+      "opened_server": "{{name}} appealed to the server: {{action}}",
+      "opened_team": "{{name}} appealed to the Moddy team: {{action}}",
+      "decided": "Appeal {{status}}",
+      "transformed": "Measure replaced with: {{action}}"
+    },
+    "addSanction": {
+      "title": "Add a measure",
+      "reopens": "This case is closed: a new measure reopens it.",
+      "confirm": "Add",
+      "success": "Measure added",
+      "error": "The measure could not be added"
+    },
+    "form": {
+      "measure": "Measure",
+      "action": "Type",
+      "end": "Duration",
+      "permanent": "No end",
+      "temporary": "Limited",
+      "duration": "For",
+      "errorDuration": "Enter a duration",
+      "note": "Note",
+      "notePlaceholder": "Optional",
+      "reason": "Reason",
+      "reasonPlaceholder": "What happened",
+      "target": "Target",
+      "targetId": "ID",
+      "scopeId": "Scope ID",
+      "optional": "Optional"
+    },
+    "create": {
+      "new": "New case",
+      "descriptionGlobal": "The measure applies everywhere Moddy is present.",
+      "confirm": "Open case",
+      "success": "Case {{reference}} opened",
+      "error": "The case could not be opened",
+      "errorSubject": "Enter who is concerned",
+      "errorReason": "Enter the reason"
     },
     "evidence": {
       "title": "Evidence",
-      "citedMessage": "Cited message",
-      "noContent": "No text content.",
+      "noContent": "Message without text",
       "viewOnDiscord": "View on Discord",
-      "profileOrigin": {
-        "profil_avatar": "Profile: avatar",
-        "profil_banniere": "Profile: banner",
-        "profil_pseudo": "Profile: username"
-      },
-      "addedBy": "Added by",
-      "reason": "Reason",
-      "explanation": "Explanation",
-      "signalSource": "Signal source",
-      "detectorScore": "Detector score",
-      "viewContext": "View conversation context",
-      "contextTitle": "Conversation context",
-      "contextDescription": "The messages leading up to the one flagged by AutoMod.",
-      "flagged": "Flagged",
+      "addedBy": "Added by {{name}}",
       "image": "Image",
       "video": "Video",
-      "openOriginal": "Open original",
-      "imagePreview": "Image preview"
+      "file": "File",
+      "openOriginal": "Open",
+      "category": "Violation",
+      "origin": "Origin",
+      "reason": "Reason",
+      "explanation": "Explanation",
+      "severity": "Severity",
+      "confidence": "Confidence",
+      "context": "Conversation",
+      "flagged": "Flagged",
+      "level": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "profileOrigin": {
+        "profil_avatar": "Avatar",
+        "profil_banniere": "Banner",
+        "profil_pseudo": "Display name"
+      }
     }
   },
   "violations": {

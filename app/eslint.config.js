@@ -17,6 +17,9 @@ const KIT_PAGES = [
   'src/components/automod/*-views.tsx',
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
+  'src/components/cases/case{s-browser,-row,-detail,-activity,-evidence,-forms,-filter}.tsx',
+  'src/pages/GuildCasesPage.tsx',
+  'src/pages/MyCasesPage.tsx',
 ]
 
 export default defineConfig([

@@ -121,7 +121,8 @@ export function EmptyState({ icon: Icon, title, description, action }: EmptyStat
   )
 }
 
-function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+/** Le chargement a échoué : la raison, et de quoi réessayer. */
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { t } = useTranslation()
   return (
     <EmptyState

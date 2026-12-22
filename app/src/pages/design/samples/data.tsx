@@ -153,7 +153,7 @@ export function SplitSample() {
           person={{ name: c.member }}
           title={c.title}
           description={`${c.member} · ${c.action}`}
-          icon={<Tag icon={c.icon} tone={c.open ? c.tone : "neutral"} label="" />}
+          icon={{ icon: c.icon, tone: c.open ? c.tone : "neutral", label: c.action }}
           meta={c.at}
           muted={!c.open}
           selected={c.id === openId}
@@ -196,7 +196,7 @@ export function SplitSample() {
                 <TimelineEvent person={{ name: "sarah" }} meta={`il y a ${current.at}`}>
                   sarah a ouvert le dossier
                 </TimelineEvent>
-                <TimelineEvent icon={<Tag icon={current.icon} tone={current.tone} label="" />} meta={`il y a ${current.at}`}>
+                <TimelineEvent icon={current.icon} tone={current.tone} meta={`il y a ${current.at}`}>
                   sarah a appliqué la mesure {`«\u00a0${current.action}\u00a0»`}
                 </TimelineEvent>
                 <Comment person={{ name: "nox" }} meta="il y a 2 h">
