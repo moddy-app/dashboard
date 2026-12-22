@@ -2,7 +2,7 @@
 
 export type AppealSanctionType = 'ban' | 'mute' | 'warn'
 
-/** Une étape du formulaire : une fenêtre côté membre. */
+/** Une étape du formulaire : une page côté membre, sur le site. */
 export interface AppealSection {
   title: string
   questions: string[]
