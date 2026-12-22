@@ -9,6 +9,7 @@ export { CatalogPage, EmptyState, ErrorState, LauncherPage, ListPage, SettingsPa
 export type { SettingsPageProps } from "@/components/kit/page"
 export { ModulePage } from "@/components/kit/module"
 export * from "@/components/kit/modal"
+export * from "@/components/kit/reader"
 export * from "@/components/kit/section"
 export * from "@/components/kit/split"
 export type { KitBack, KitForm, KitIcon, KitPerson, KitPrimaryAction } from "@/components/kit/types"

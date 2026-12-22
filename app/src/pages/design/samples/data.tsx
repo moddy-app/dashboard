@@ -35,8 +35,9 @@ import {
   LauncherGrid,
   LauncherPage,
   LauncherTile,
+  ReaderPage,
 } from "@/components/kit"
-import { CrownIcon,
+import { CrownIcon, DownloadIcon,
   AddIcon,
   BanIcon,
   CheckIcon,
@@ -336,5 +337,32 @@ export function LauncherSample() {
           ))}
       </LauncherGrid>
     </LauncherPage>
+  )
+}
+
+/** Lecture d'un document hors du cadre : l'archive d'un ticket. */
+export function ReaderSample() {
+  const [query, setQuery] = useState("")
+  return (
+    <ReaderPage
+      title="Ticket #42"
+      description="Support · 12 messages"
+      back={{ label: "Retour", onClick: () => undefined }}
+      search={{ value: query, onChange: setQuery, placeholder: "Rechercher dans la conversation" }}
+      actions={<Action icon={DownloadIcon} iconOnly label="Télécharger" onClick={() => undefined} />}
+      properties={{
+        title: "Détails du ticket",
+        content: (
+          <>
+            <Property label="Auteur du ticket">
+              <Person name="sinalys" />
+            </Property>
+            <Property label="Durée">2 h 10 min</Property>
+          </>
+        ),
+      }}
+    >
+      {null}
+    </ReaderPage>
   )
 }

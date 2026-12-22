@@ -1635,15 +1635,10 @@
       },
       "transcript": {
         "title": "Ticket #{{number}}",
-        "closedOn": "Fermé le {{date}}",
         "back": "Retour",
         "backToDashboard": "Retour au dashboard",
         "details": "Détails du ticket",
-        "conversation": "Conversation",
         "staffThread": "Fil de l'équipe",
-        "staffThreadTitle": "Conversation privée de l'équipe",
-        "staffThreadDescription": "Ce fil n'est visible que par l'équipe du serveur, jamais par l'auteur du ticket.",
-        "staffThreadWithheldTitle": "Un fil d'équipe a existé sur ce ticket",
         "staffThreadWithheldDescription": "L'équipe a eu une conversation privée à propos de ce ticket. Son contenu ne fait pas partie de cette archive.",
         "truncatedTitle": "Le début n'a pas été conservé",
         "truncatedDescription": "Ce ticket a dépassé 20 000 messages : seuls les plus récents ont été archivés. Le début de la conversation n'est plus disponible.",
@@ -1651,11 +1646,8 @@
         "copyLinkHint": "Seules les personnes connectées et autorisées à lire cette archive peuvent ouvrir ce lien. Partagez-le avec précaution.",
         "download": "Télécharger",
         "searchPlaceholder": "Rechercher dans la conversation",
-        "clearSearch": "Effacer la recherche",
-        "matchCount": "Résultat {{index}} sur {{count}}",
+        "matchCount": "{{index}} sur {{count}}",
         "noMatch": "Aucun résultat",
-        "previousMatch": "Résultat précédent",
-        "nextMatch": "Résultat suivant",
         "noMessage": "Cette archive ne contient aucun message.",
         "noTextContent": "Sans texte",
         "replyUnavailable": "Le message cité ne fait pas partie de cette archive.",
@@ -1680,10 +1672,7 @@
           "opened": "Ouvert le",
           "closed": "Fermé le",
           "duration": "Durée",
-          "messages": "Messages",
-          "size": "Taille",
-          "participants_one": "{{count}} participant",
-          "participants_other": "{{count}} participants"
+          "others": "Ont aussi participé"
         },
         "system": {
           "unknown": "{{user}} : événement système ({{type}})",
@@ -1717,7 +1706,9 @@
           "openInDiscord": "Ouvrir dans Discord"
         },
         "loadingEarlier_one": "Chargement du bloc précédent…",
-        "loadingEarlier_other": "Chargement de {{count}} blocs précédents…"
+        "loadingEarlier_other": "Chargement de {{count}} blocs précédents…",
+        "linkCopied": "Lien copié",
+        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement"
       },
       "ratings": {
         "title": "Avis",
@@ -2335,7 +2326,10 @@
     },
     "closeSelection": "Quitter la sélection",
     "removeFilter": "Retirer le filtre : {{name}}",
-    "openImage": "Agrandir l'image"
+    "openImage": "Agrandir l'image",
+    "previousMatch": "Résultat précédent",
+    "nextMatch": "Résultat suivant",
+    "clearSearch": "Effacer la recherche"
   },
   "common": {
     "yes": "Oui",

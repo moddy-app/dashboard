@@ -1635,15 +1635,10 @@
       },
       "transcript": {
         "title": "Ticket #{{number}}",
-        "closedOn": "Closed on {{date}}",
         "back": "Back",
         "backToDashboard": "Back to the dashboard",
         "details": "Ticket details",
-        "conversation": "Conversation",
         "staffThread": "Staff thread",
-        "staffThreadTitle": "Private staff conversation",
-        "staffThreadDescription": "This thread is only visible to the server team, never to the ticket author.",
-        "staffThreadWithheldTitle": "A staff thread existed on this ticket",
         "staffThreadWithheldDescription": "The team had a private conversation about this ticket. Its content is not part of this archive.",
         "truncatedTitle": "The beginning was not kept",
         "truncatedDescription": "This ticket exceeded 20,000 messages: only the most recent ones were archived. The beginning of the conversation is no longer available.",
@@ -1651,11 +1646,8 @@
         "copyLinkHint": "Only signed-in people who are allowed to read this archive can open this link. Share it carefully.",
         "download": "Download",
         "searchPlaceholder": "Search this conversation",
-        "clearSearch": "Clear search",
-        "matchCount": "Match {{index}} of {{count}}",
+        "matchCount": "{{index}} of {{count}}",
         "noMatch": "No match",
-        "previousMatch": "Previous match",
-        "nextMatch": "Next match",
         "noMessage": "This archive has no message.",
         "noTextContent": "No text",
         "replyUnavailable": "The replied-to message is not in this archive.",
@@ -1680,10 +1672,7 @@
           "opened": "Opened",
           "closed": "Closed",
           "duration": "Duration",
-          "messages": "Messages",
-          "size": "Size",
-          "participants_one": "{{count}} participant",
-          "participants_other": "{{count}} participants"
+          "others": "Also took part"
         },
         "system": {
           "unknown": "{{user}}: system event ({{type}})",
@@ -1717,7 +1706,9 @@
           "openInDiscord": "Open in Discord"
         },
         "loadingEarlier_one": "Loading the earlier block…",
-        "loadingEarlier_other": "Loading {{count}} earlier blocks…"
+        "loadingEarlier_other": "Loading {{count}} earlier blocks…",
+        "linkCopied": "Link copied",
+        "staffThreadHint": "{{ticket}} · only visible to the team"
       },
       "ratings": {
         "title": "Feedback",
@@ -2335,7 +2326,10 @@
     },
     "closeSelection": "Exit selection",
     "removeFilter": "Remove filter: {{name}}",
-    "openImage": "Enlarge image"
+    "openImage": "Enlarge image",
+    "previousMatch": "Previous result",
+    "nextMatch": "Next result",
+    "clearSearch": "Clear search"
   },
   "common": {
     "yes": "Yes",

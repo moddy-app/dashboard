@@ -1,29 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  DownloadIcon,
-  HashIcon,
-  LinkIcon,
-  LockIcon,
-  MessageSquareIcon,
-  PencilIcon,
-  PinIcon,
-  SearchIcon,
-  StarIcon,
-  UsersIcon,
-  XIcon,
-} from "@/components/icons"
+import { HashIcon, PencilIcon, PinIcon } from "@/components/icons"
+import { Action, EmptyState, Notice, Person, Property, ReaderPage, Status } from "@/components/kit"
+import { DownloadIcon, LinkIcon, LockIcon, MessageIcon } from "@/components/kit/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Bubble, BubbleContent, BubbleReactions } from "@/components/ui/bubble"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
 import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/message"
 import {
@@ -36,20 +20,16 @@ import {
   useMessageScroller,
   useMessageScrollerVisibility,
 } from "@/components/ui/message-scroller"
-import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { DiscordMessageBody, EmojiText } from "@/components/tickets/discord-message"
-import { Notice } from "@/components/tickets/fields"
 import { DiscordMentionProvider } from "@/components/discord-mention"
 import { MessageContextMenu, UserContextMenu } from "@/components/tickets/message-context-menu"
+import { useUserProfile } from "@/hooks/useProfile"
 import { cn } from "@/lib/utils"
 import { formatDuration } from "@/lib/tickets"
 import {
   authorInitials,
   authorName,
-  formatBytes,
   groupTranscriptMessages,
   transcriptDurationSeconds,
   transcriptSearchMatches,
@@ -66,8 +46,8 @@ import type {
 // Quatre décisions portent l'écran :
 //
 // 1. **Le thread privé de l'équipe n'est jamais fusionné dans la conversation.**
-//    Il n'arrive que si `viewer.is_staff`, et il vit dans son propre onglet.
-//    Pour l'auteur du ticket, seul un bandeau discret dit qu'il a existé.
+//    Il n'arrive que si `viewer.is_staff`, et il a sa propre page (`?thread=staff`).
+//    Pour l'auteur du ticket, une propriété dit qu'il a existé.
 // 2. **`authors` est un instantané** pris à la fermeture — on rend ce qui est
 //    stocké, jamais un profil Discord relu en direct. C'est à ça que la
 //    conversation ressemblait.
@@ -86,40 +66,30 @@ export function TranscriptView({
   transcript,
   selfId,
   onBack,
-  className,
 }: {
   transcript: TranscriptDetail
   /**
    * Identifiant Discord du lecteur connecté. **Seuls ses propres messages**
    * passent à droite : un fil de support n'a pas deux camps, il a une personne
-   * qui lit et tous les autres. Sans lui, tout s'aligne à gauche — ce qui est
-   * la bonne lecture d'une conversation à laquelle on n'a pas participé.
+   * qui lit et tous les autres.
    */
   selfId?: string | null
-  onBack?: () => void
-  className?: string
+  onBack: () => void
 }) {
   const { t, i18n } = useTranslation()
-  const [query, setQuery] = useState("")
-  const [copied, setCopied] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [search, setSearch] = useState({ query: "", index: 0 })
+  const viewportRef = useRef<HTMLDivElement>(null)
 
-  const authors = useMemo(() => {
-    const map = new Map<string, TranscriptAuthor>()
-    for (const author of transcript.authors) map.set(author.author_id, author)
-    return map
-  }, [transcript.authors])
-
-  const label = useCallback(
-    (authorId: string) => authorName(authors.get(authorId), authorId),
-    [authors]
+  const authors = useMemo(
+    () => new Map(transcript.authors.map((author) => [author.author_id, author])),
+    [transcript.authors]
   )
+  const label = useCallback((id: string) => authorName(authors.get(id), id), [authors])
 
-  /**
-   * Les mentions `<@id>` ne se résolvent que sur `authors` — l'archive ne stocke
-   * ni la liste des membres, ni celle des rôles ou des salons. Un id absent
-   * reste donc affiché nu : ce composant ne sait rien de plus, et un nom inventé
-   * serait pire qu'un identifiant.
-   */
+  /** Un id absent de l'archive reste à résoudre par la pastille : jamais de nom inventé. */
   const resolveUser = useCallback(
     (id: string) => {
       const author = authors.get(id)
@@ -128,17 +98,52 @@ export function TranscriptView({
     [authors]
   )
 
-  const duration = transcriptDurationSeconds(transcript)
+  // Le fil privé de l'équipe n'arrive que pour elle, et a sa propre page : il
+  // n'est jamais mêlé à la conversation avec le membre.
+  const staff = params.get("thread") === "staff" && Boolean(transcript.staff_thread)
+  const messages = staff ? transcript.staff_thread! : transcript.messages
+
+  const { query, index } = search
+  const matches = useMemo(
+    () =>
+      query.trim()
+        ? messages.filter((m) => transcriptSearchMatches(m, label(m.author_id), query)).map((m) => m.id)
+        : [],
+    [messages, query, label]
+  )
+
+  const jumpTo = useCallback((messageId: string) => {
+    const node = viewportRef.current?.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`)
+    node?.scrollIntoView({ block: "center", behavior: "smooth" })
+    node?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 600 })
+  }, [])
+
+  // Le résultat courant vient sous les yeux, à la frappe comme aux flèches.
+  const current = matches[index]
+  useEffect(() => {
+    if (current) jumpTo(current)
+  }, [current, jumpTo])
+
+  const openStaffThread = () => {
+    setSearch({ query: "", index: 0 })
+    setParams({ thread: "staff" }, { state: { fromTicket: true } })
+  }
+  const closeStaffThread = () => {
+    setSearch({ query: "", index: 0 })
+    // Revenir en arrière plutôt qu'empiler le ticket une seconde fois dans l'historique.
+    if (location.state?.fromTicket) navigate(-1)
+    else setParams({}, { replace: true })
+  }
 
   const copyLink = async () => {
     const url = transcriptUrl(transcript.key)
     try {
       await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
+      toast.success(t("modules.tickets.transcript.linkCopied"), {
+        description: t("modules.tickets.transcript.copyLinkHint"),
+      })
     } catch {
-      // Presse-papiers refusé (contexte non sécurisé, permission) : le lien
-      // reste utile s'il est affiché, donc on le montre au lieu d'échouer.
+      // Presse-papiers refusé : le lien reste utile s'il est affiché.
       toast.info(url)
     }
   }
@@ -155,186 +160,81 @@ export function TranscriptView({
     URL.revokeObjectURL(url)
   }
 
+  const ticket = t("modules.tickets.transcript.title", { number: transcript.ticket_number })
+
   return (
     <DiscordMentionProvider resolveUser={resolveUser} selfId={selfId}>
-    <div className={cn("flex min-h-0 w-full flex-col gap-3 sm:gap-4", className)}>
-      {/* ── En-tête ──────────────────────────────────────────────────────── */}
-      {/* Sur mobile, chaque ligne d'en-tête est prise sur la conversation : le
-          titre et les actions tiennent donc sur **une** rangée, et la méta se
-          résume à une ligne tronquée. */}
-      <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-2 sm:gap-3">
-          {onBack && (
-            <Button variant="ghost" size="icon-sm" onClick={onBack} className="mt-0.5 shrink-0">
-              <ArrowLeftIcon />
-              <span className="sr-only">{t("modules.tickets.transcript.back")}</span>
-            </Button>
-          )}
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold tracking-tight tabular-nums sm:text-xl">
-              {t("modules.tickets.transcript.title", { number: transcript.ticket_number })}
-            </h1>
-            {/* Une seule ligne de méta, ponctuée de points : la catégorie, la
-                date de fermeture, la durée. Trois badges feraient du bruit
-                là où il n'y a qu'un contexte à poser. */}
-            <p className="mt-0.5 flex items-center gap-x-1.5 truncate text-xs text-muted-foreground sm:mt-1 sm:flex-wrap sm:text-sm">
-              {transcript.category_name && (
-                <>
-                  <span className="truncate font-medium text-foreground">
-                    {transcript.category_name}
-                  </span>
-                  <span aria-hidden>·</span>
-                </>
-              )}
-              <span>
-                {t("modules.tickets.transcript.closedOn", {
-                  date: formatDateTime(transcript.closed_at, i18n.language),
-                })}
-              </span>
-              {duration !== null && (
-                <>
-                  <span aria-hidden>·</span>
-                  <span className="tabular-nums">{formatDuration(duration)}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" onClick={copyLink}>
-                {copied ? (
-                  <CheckIcon data-icon="inline-start" />
-                ) : (
-                  <LinkIcon data-icon="inline-start" />
-                )}
-                <span className="hidden sm:inline">
-                  {t("modules.tickets.transcript.copyLink")}
-                </span>
-              </Button>
-            </TooltipTrigger>
-            {/* La clé est le **seul élément secret** du lien : le dire ici évite
-                qu'elle soit collée dans un salon public par inadvertance. */}
-            <TooltipContent>{t("modules.tickets.transcript.copyLinkHint")}</TooltipContent>
-          </Tooltip>
-          <Button variant="outline" size="sm" onClick={download}>
-            <DownloadIcon data-icon="inline-start" />
-            <span className="hidden sm:inline">{t("modules.tickets.transcript.download")}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* ── Avertissements ───────────────────────────────────────────────── */}
-      {/* Le début est **réellement perdu** : plus de 20 000 messages, seuls les
-          plus récents ont été gardés. Le taire ferait lire une conversation
-          amputée comme une conversation complète. */}
-      {transcript.truncated && (
-        <Notice level="warning" title={t("modules.tickets.transcript.truncatedTitle")}>
-          {t("modules.tickets.transcript.truncatedDescription")}
-        </Notice>
-      )}
-
-      {/* L'équipe a eu une conversation privée ; le lecteur n'y a pas droit. On
-          le dit sobrement — le cacher ferait croire à une archive incomplète. */}
-      {transcript.staff_thread_withheld && !transcript.staff_thread && (
-        <Notice level="info" title={t("modules.tickets.transcript.staffThreadWithheldTitle")}>
-          {t("modules.tickets.transcript.staffThreadWithheldDescription")}
-        </Notice>
-      )}
-
-      {/* ── Détails (repliés sur mobile, colonne fixe sur grand écran) ───── */}
-      <Collapsible className="lg:hidden">
-        <CollapsibleTrigger asChild>
-          <Button variant="outline" size="sm" className="w-full justify-between">
-            {t("modules.tickets.transcript.details")}
-            <ChevronDownIcon data-icon="inline-end" />
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className="pt-3">
-          <TranscriptAside transcript={transcript} label={label} />
-        </CollapsibleContent>
-      </Collapsible>
-
-      <div className="flex min-h-0 flex-1 gap-6">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          {/* Recherche + onglets */}
-          <Tabs defaultValue="conversation" className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-wrap items-center gap-2">
-              <TabsList>
-                <TabsTrigger value="conversation">
-                  <MessageSquareIcon />
-                  <span className="ml-1.5">{t("modules.tickets.transcript.conversation")}</span>
-                </TabsTrigger>
-                {/* Présent **uniquement** pour l'équipe : la clé `staff_thread`
-                    est absente de la réponse pour tout autre lecteur. */}
-                {transcript.staff_thread && (
-                  <TabsTrigger value="staff">
-                    <LockIcon />
-                    <span className="ml-1.5">{t("modules.tickets.transcript.staffThread")}</span>
-                  </TabsTrigger>
-                )}
-              </TabsList>
-
-              {/* La recherche partage la rangée des onglets : sur mobile,
-                  chaque ligne d'en-tête est prise sur la conversation. `basis`
-                  lui garde une largeur utilisable, et elle ne passe à la ligne
-                  que si l'écran est vraiment trop étroit. */}
-              <InputGroup className="min-w-0 flex-1 basis-40 sm:max-w-xs">
-                <InputGroupAddon>
-                  <SearchIcon />
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t("modules.tickets.transcript.searchPlaceholder")}
-                />
-                {query && (
-                  <InputGroupAddon align="inline-end">
-                    <Button variant="ghost" size="icon-xs" onClick={() => setQuery("")}>
-                      <XIcon />
-                      <span className="sr-only">{t("modules.tickets.transcript.clearSearch")}</span>
-                    </Button>
-                  </InputGroupAddon>
-                )}
-              </InputGroup>
-            </div>
-
-            <TabsContent value="conversation" className="mt-3 flex min-h-0 flex-1 flex-col">
-              <Thread
-                messages={transcript.messages}
-                transcript={transcript}
-                selfId={selfId}
-                authors={authors}
-                label={label}
-                query={query}
-              />
-            </TabsContent>
-
-            {transcript.staff_thread && (
-              <TabsContent value="staff" className="mt-3 flex min-h-0 flex-1 flex-col gap-3">
-                <Notice level="info" title={t("modules.tickets.transcript.staffThreadTitle")}>
-                  {t("modules.tickets.transcript.staffThreadDescription")}
-                </Notice>
-                <Thread
-                  messages={transcript.staff_thread}
-                  transcript={transcript}
-                  selfId={selfId}
-                  authors={authors}
-                  label={label}
-                  query={query}
-                />
-              </TabsContent>
-            )}
-          </Tabs>
-        </div>
-
-        <aside className="hidden w-72 shrink-0 lg:block xl:w-80">
-          <TranscriptAside transcript={transcript} label={label} />
-        </aside>
-      </div>
-    </div>
+      <ReaderPage
+        title={staff ? t("modules.tickets.transcript.staffThread") : ticket}
+        description={
+          staff
+            ? t("modules.tickets.transcript.staffThreadHint", { ticket })
+            : [
+                transcript.category_name,
+                t("modules.tickets.list.messages", { count: transcript.message_count }),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+        }
+        back={
+          staff
+            ? { label: ticket, onClick: closeStaffThread }
+            : { label: t("modules.tickets.transcript.back"), onClick: onBack }
+        }
+        search={{
+          value: query,
+          onChange: (value) => setSearch({ query: value, index: 0 }),
+          placeholder: t("modules.tickets.transcript.searchPlaceholder"),
+          result: !query.trim()
+            ? undefined
+            : matches.length === 0
+              ? t("modules.tickets.transcript.noMatch")
+              : t("modules.tickets.transcript.matchCount", { index: index + 1, count: matches.length }),
+          onStep:
+            matches.length > 1
+              ? (delta) => setSearch({ query, index: (index + delta + matches.length) % matches.length })
+              : undefined,
+        }}
+        related={
+          transcript.staff_thread && !staff
+            ? { label: t("modules.tickets.transcript.staffThread"), icon: LockIcon, onClick: openStaffThread }
+            : undefined
+        }
+        actions={
+          <>
+            <Action icon={LinkIcon} iconOnly label={t("modules.tickets.transcript.copyLink")} onClick={copyLink} />
+            <Action icon={DownloadIcon} iconOnly label={t("modules.tickets.transcript.download")} onClick={download} />
+          </>
+        }
+        // Le début est réellement perdu : le taire ferait lire une conversation
+        // amputée comme une conversation complète.
+        notice={
+          transcript.truncated &&
+          !staff && (
+            <Notice tone="warning" title={t("modules.tickets.transcript.truncatedTitle")}>
+              {t("modules.tickets.transcript.truncatedDescription")}
+            </Notice>
+          )
+        }
+        properties={{
+          title: t("modules.tickets.transcript.details"),
+          content: <TranscriptProperties transcript={transcript} authors={authors} />,
+        }}
+      >
+        <Thread
+          // Une fenêtre de messages par fil : elle repart de la fin.
+          key={staff ? "staff" : "ticket"}
+          messages={messages}
+          transcript={transcript}
+          selfId={selfId}
+          authors={authors}
+          label={label}
+          matches={matches}
+          expanded={Boolean(query.trim())}
+          viewportRef={viewportRef}
+          onJump={jumpTo}
+        />
+      </ReaderPage>
     </DiscordMentionProvider>
   )
 }
@@ -347,38 +247,31 @@ function Thread({
   selfId,
   authors,
   label,
-  query,
+  matches,
+  expanded,
+  viewportRef,
+  onJump,
 }: {
   messages: TranscriptMessage[]
   transcript: TranscriptDetail
   selfId?: string | null
   authors: Map<string, TranscriptAuthor>
   label: (authorId: string) => string
-  query: string
+  matches: string[]
+  /** Une recherche porte sur **toute** la conversation : tout est monté. */
+  expanded: boolean
+  viewportRef: RefObject<HTMLDivElement | null>
+  onJump: (messageId: string) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [window_, setWindow] = useState(INITIAL_WINDOW)
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const [matchIndex, setMatchIndex] = useState(0)
 
   const blocks = useMemo(() => groupTranscriptMessages(messages), [messages])
-
-  // Les ids des messages qui répondent à la recherche, dans l'ordre du fil :
-  // ils servent à la fois au surlignage et à la navigation de résultat en
-  // résultat.
-  const matches = useMemo(() => {
-    if (!query.trim()) return []
-    return messages
-      .filter((m) => transcriptSearchMatches(m, label(m.author_id), query))
-      .map((m) => m.id)
-  }, [messages, query, label])
 
   const matchSet = useMemo(() => new Set(matches), [matches])
 
   const hidden = Math.max(blocks.length - window_, 0)
-  // Une recherche porte sur **toute** la conversation : on déplie tout dès qu'il
-  // y a des résultats, sinon un message trouvé resterait hors du DOM.
-  const visible = query.trim() ? blocks : blocks.slice(hidden)
+  const visible = expanded ? blocks : blocks.slice(hidden)
 
   // Référence stable : l'effet de `LoadEarlier` ne doit se réarmer que sur un
   // changement réel, jamais à cause d'une fonction recréée à chaque rendu — ce
@@ -409,79 +302,27 @@ function Thread({
     setWindow((w) => w + WINDOW_STEP)
   }, [])
 
-  const jumpTo = useCallback((messageId: string) => {
-    const node = viewportRef.current?.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`)
-    node?.scrollIntoView({ block: "center", behavior: "smooth" })
-    node?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 600 })
-  }, [])
-
-  const goToMatch = (delta: number) => {
-    if (matches.length === 0) return
-    const next = (matchIndex + delta + matches.length) % matches.length
-    setMatchIndex(next)
-    jumpTo(matches[next])
-  }
-
   if (messages.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
-        <MessageSquareIcon className="size-6 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">{t("modules.tickets.transcript.noMessage")}</p>
+      <div className="flex flex-1 items-center justify-center">
+        <EmptyState icon={MessageIcon} title={t("modules.tickets.transcript.noMessage")} />
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      {query.trim() && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-1.5 text-xs">
-          <span className="text-muted-foreground">
-            {matches.length === 0
-              ? t("modules.tickets.transcript.noMatch")
-              : t("modules.tickets.transcript.matchCount", {
-                  index: matchIndex + 1,
-                  count: matches.length,
-                })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              disabled={matches.length === 0}
-              onClick={() => goToMatch(-1)}
-            >
-              <ChevronUpIcon />
-              <span className="sr-only">{t("modules.tickets.transcript.previousMatch")}</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              disabled={matches.length === 0}
-              onClick={() => goToMatch(1)}
-            >
-              <ChevronDownIcon />
-              <span className="sr-only">{t("modules.tickets.transcript.nextMatch")}</span>
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Pleine largeur sur mobile : les marges de la page et les coins arrondis
-          reprenaient une bande de chaque côté d'un écran qui n'en a pas à
-          donner. Le cadre revient dès qu'il y a la place. */}
-      <div className="-mx-3 min-h-0 flex-1 overflow-hidden border-y bg-card sm:mx-0 sm:rounded-xl sm:border">
         <MessageScrollerProvider defaultScrollPosition="end">
           <ScrollAnchor pendingId={pendingAnchor} onSettled={() => setPendingAnchor(null)} />
           <MessageScroller>
             <MessageScrollerViewport
               ref={viewportRef}
               preserveScrollOnPrepend
-              className="px-3 py-4 sm:px-6 sm:py-5"
+              className="px-3 py-5 sm:px-6 sm:py-8"
             >
               <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-5">
                 {/* Fenêtre : le début d'une très longue conversation n'est monté
                     qu'à la demande. Le scroller garde la position au dépliage. */}
-                {hidden > 0 && !query.trim() && (
+                {hidden > 0 && !expanded && (
                   <MessageScrollerItem messageId={LOAD_MORE_ID}>
                     <LoadEarlier remaining={hidden} onReach={loadMore} />
                   </MessageScrollerItem>
@@ -493,7 +334,7 @@ function Thread({
                       <MessageScrollerItem key={block.id} messageId={block.id}>
                         <Marker variant="separator">
                           <MarkerContent className="text-[11px] font-medium">
-                            {formatDay(block.date)}
+                            {formatDay(block.date, i18n.language)}
                           </MarkerContent>
                         </Marker>
                       </MessageScrollerItem>
@@ -518,7 +359,7 @@ function Thread({
                         author={authors.get(block.authorId)}
                         label={label}
                         matches={matchSet}
-                        onJump={jumpTo}
+                        onJump={onJump}
                         allMessages={messages}
                       />
                     </MessageScrollerItem>
@@ -529,8 +370,6 @@ function Thread({
             <MessageScrollerButton />
           </MessageScroller>
         </MessageScrollerProvider>
-      </div>
-    </div>
   )
 }
 
@@ -786,8 +625,10 @@ function isSelfFramed(message: TranscriptMessage): boolean {
  * Aperçu d'une citation : le markdown y serait illisible sur une seule ligne
  * tronquée (`**gras**`, `### titre`), on le retire plutôt que de le rendre.
  */
-function plainPreview(text: string): string {
+function plainPreview(text: string, label: (id: string) => string): string {
   return text
+    .replace(/<@!?(\d+)>/g, (_, id: string) => `@${label(id)}`)
+    .replace(/<a?:(\w+):\d+>/g, ":$1:")
     .replace(/```[\s\S]*?```/g, "…")
     .replace(/[*_~`>|]/g, "")
     .replace(/^#{1,3}\s*/gm, "")
@@ -855,7 +696,7 @@ function ReplyPreview({
         <span className="shrink-0 font-medium">{label(target.author_id)}</span>
         <span className="truncate">
           {target.content
-            ? plainPreview(target.content)
+            ? plainPreview(target.content, label)
             : t("modules.tickets.transcript.noTextContent")}
         </span>
       </button>
@@ -878,7 +719,7 @@ function ReplyPreview({
         </span>
         <span className="truncate">
           {preview.content
-            ? plainPreview(preview.content)
+            ? plainPreview(preview.content, label)
             : t("modules.tickets.transcript.noTextContent")}
         </span>
       </div>
@@ -945,7 +786,7 @@ function SystemRow({
             </span>
             <span className="truncate">
               {preview.content
-                ? plainPreview(preview.content)
+                ? plainPreview(preview.content, label)
                 : t("modules.tickets.transcript.noTextContent")}
             </span>
           </span>
@@ -955,134 +796,83 @@ function SystemRow({
   )
 }
 
-// ─── Colonne de détails ───────────────────────────────────────────────────────
+// ─── Propriétés du ticket ─────────────────────────────────────────────────────
 
-function TranscriptAside({
+function TranscriptProperties({
   transcript,
-  label,
+  authors,
 }: {
   transcript: TranscriptDetail
-  label: (authorId: string) => string
+  authors: Map<string, TranscriptAuthor>
 }) {
   const { t, i18n } = useTranslation()
-  const duration = transcriptDurationSeconds(transcript)
-  const agent = transcript.claimed_by ?? transcript.closed_by
+  const duration = formatDuration(transcriptDurationSeconds(transcript), t("kit.dayShort"))
+  const { owner_id: owner, claimed_by: claimer, closed_by: closer, rating } = transcript
+  // Chacun n'est cité qu'une fois : ceux qui ont déjà un rôle ne reviennent pas ici.
+  const others = transcript.authors.filter((a) => ![owner, claimer, closer].includes(a.author_id))
+  const prop = (key: string) => t(`modules.tickets.transcript.props.${key}`)
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border p-4">
-      <p className="text-xs font-medium text-muted-foreground">
-        {t("modules.tickets.transcript.details")}
-      </p>
-      <div className="flex flex-col gap-3">
-        <PropRow label={t("modules.tickets.transcript.props.author")} value={label(transcript.owner_id)} />
-        {agent && (
-          <PropRow
-            label={t(
-              transcript.claimed_by
-                ? "modules.tickets.transcript.props.claimedBy"
-                : "modules.tickets.transcript.props.closedBy"
-            )}
-            value={label(agent)}
+    <>
+      {rating && (
+        <Property label={t("modules.tickets.ratings.title")}>
+          {/* L'appréciation, jamais `n/5` : la personne n'a vu que ces mots. */}
+          <Status
+            tone={rating.score <= 2 ? "danger" : rating.score >= 4 ? "success" : "neutral"}
+            label={t(`modules.tickets.ratings.scores.${rating.score_key}`)}
           />
-        )}
-        {transcript.close_reason && (
-          <PropRow
-            label={t("modules.tickets.transcript.props.closeReason")}
-            value={transcript.close_reason}
-          />
-        )}
-        <PropRow
-          label={t("modules.tickets.transcript.props.opened")}
-          value={formatDateTime(transcript.opened_at, i18n.language)}
-        />
-        <PropRow
-          label={t("modules.tickets.transcript.props.closed")}
-          value={formatDateTime(transcript.closed_at, i18n.language)}
-        />
-        {duration !== null && (
-          <PropRow
-            label={t("modules.tickets.transcript.props.duration")}
-            value={formatDuration(duration) ?? "—"}
-          />
-        )}
-        <PropRow
-          label={t("modules.tickets.transcript.props.messages")}
-          value={transcript.message_count.toLocaleString(i18n.language)}
-        />
-        <PropRow
-          label={t("modules.tickets.transcript.props.size")}
-          value={formatBytes(transcript.payload_size, i18n.language)}
-        />
-      </div>
-
-      <Separator />
-
-      <div className="flex flex-col gap-2">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <UsersIcon className="size-3.5" />
-          {t("modules.tickets.transcript.props.participants", {
-            count: transcript.authors.length,
-          })}
-        </p>
-        <div className="flex flex-col gap-1.5">
-          {transcript.authors.map((author) => (
-            <UserContextMenu
-              key={author.author_id}
-              userId={author.author_id}
-              label={authorName(author, author.author_id)}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Avatar className="size-6">
-                  {author.avatar_url && <AvatarImage src={author.avatar_url} alt="" />}
-                  <AvatarFallback className="text-[10px]">
-                    {authorInitials(authorName(author, author.author_id))}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="truncate text-sm">{authorName(author, author.author_id)}</span>
-                {author.is_bot && (
-                  <Badge variant="secondary" className="shrink-0 text-[10px]">
-                    {t("modules.tickets.transcript.roles.bot")}
-                  </Badge>
-                )}
-              </div>
-            </UserContextMenu>
-          ))}
-        </div>
-      </div>
-
-      {transcript.rating && (
-        <>
-          <Separator />
-          <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <StarIcon className="size-3.5" />
-              {t("modules.tickets.ratings.title")}
-            </p>
-            {/* L'appréciation, jamais `n/5` : la personne n'a vu que ces mots. */}
-            <Badge variant="secondary" className="w-fit">
-              {t(`modules.tickets.ratings.scores.${transcript.rating.score_key}`)}
-            </Badge>
-            {transcript.rating.comment && (
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                “{transcript.rating.comment}”
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {t(`modules.tickets.ratings.triggers.${transcript.rating.trigger}`)}
-            </p>
-          </div>
-        </>
+          {rating.comment && <span className="wrap-break-word">{rating.comment}</span>}
+        </Property>
       )}
-    </div>
+      <Property label={prop("author")}>
+        <Someone id={owner} author={authors.get(owner)} />
+      </Property>
+      {claimer && (
+        <Property label={prop("claimedBy")}>
+          <Someone id={claimer} author={authors.get(claimer)} />
+        </Property>
+      )}
+      {closer && closer !== claimer && (
+        <Property label={prop("closedBy")}>
+          <Someone id={closer} author={authors.get(closer)} />
+        </Property>
+      )}
+      {transcript.close_reason && (
+        <Property label={prop("closeReason")}>
+          <span className="wrap-break-word">{transcript.close_reason}</span>
+        </Property>
+      )}
+      <Property label={prop("opened")}>{formatDateTime(transcript.opened_at, i18n.language)}</Property>
+      <Property label={prop("closed")}>{formatDateTime(transcript.closed_at, i18n.language)}</Property>
+      {duration && <Property label={prop("duration")}>{duration}</Property>}
+      {others.length > 0 && (
+        <Property label={prop("others")}>
+          {others.map((author) => (
+            <Someone key={author.author_id} id={author.author_id} author={author} />
+          ))}
+        </Property>
+      )}
+      {/* L'équipe a eu un fil privé, le lecteur n'y a pas droit. Le cacher ferait
+          croire à une archive incomplète. */}
+      {transcript.staff_thread_withheld && !transcript.staff_thread && (
+        <Property label={t("modules.tickets.transcript.staffThread")}>
+          <span className="text-pretty">{t("modules.tickets.transcript.staffThreadWithheldDescription")}</span>
+        </Property>
+      )}
+    </>
   )
 }
 
-function PropRow({ label, value }: { label: string; value: string }) {
+/** Clic droit : copier l'identifiant. Qui n'a rien écrit n'est pas dans l'archive : son profil le nomme. */
+function Someone({ id, author }: { id: string; author?: TranscriptAuthor }) {
+  const profile = useUserProfile(author ? null : id).data
+  const name = author ? authorName(author, id) : (profile?.display_name ?? id)
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium wrap-break-word">{value}</span>
-    </div>
+    <UserContextMenu userId={id} label={name}>
+      <div className="min-w-0">
+        <Person name={name} image={author ? author.avatar_url : profile?.avatar_url} />
+      </div>
+    </UserContextMenu>
   )
 }
 
@@ -1100,8 +890,8 @@ function formatTime(value: string, locale: string): string {
   return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
 }
 
-function formatDay(date: Date): string {
-  return date.toLocaleDateString(undefined, {
+function formatDay(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",

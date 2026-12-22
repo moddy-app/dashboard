@@ -23,6 +23,7 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
+| Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
 | Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
 | Choisir parmi des éléments | `CatalogPage` + `CatalogGrid` / `CatalogCard` |
 
