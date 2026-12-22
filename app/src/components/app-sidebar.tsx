@@ -12,6 +12,7 @@ import {
   SearchIcon,
   ServersIcon,
   SettingsIcon,
+  TicketIcon,
   UsersIcon,
 } from "@/components/kit/icons"
 import { useTranslation } from "react-i18next"
@@ -119,6 +120,17 @@ export function AppSidebar({
           icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
         },
+        // Les vrais tickets, à part de la configuration du module.
+        ...(getModuleStatus("tickets", modules.tickets) !== "not_configured"
+          ? [
+              {
+                title: t("modules.tickets.name"),
+                url: `/servers/${selectedGuildId}/tickets`,
+                icon: TicketIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/tickets`,
+              },
+            ]
+          : []),
         ...(isBrocoliEnabled
           ? [
               {

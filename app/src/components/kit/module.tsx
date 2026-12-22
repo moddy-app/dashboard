@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
 import { MoreMenu, Status, type Tone } from "@/components/kit/elements"
 import { PauseIcon, PlayIcon, ResetIcon, SimulationIcon } from "@/components/kit/icons"
 import { SettingsPage, type SettingsPageProps } from "@/components/kit/page"
 import { ConfirmDialog } from "@/components/kit/section"
+import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { handleSaveError } from "@/lib/handle-error"
 import { getModuleDefinition, getModuleStatus, readModuleState, type ModuleStatus } from "@/lib/modules"
@@ -22,6 +24,8 @@ const TONE: Record<ModuleStatus, Tone> = {
 interface ModulePageProps
   extends Pick<SettingsPageProps, "loading" | "error" | "onRetry" | "tabs" | "form" | "locked" | "notice" | "primary"> {
   moduleId: string
+  /** Lien vers les données réelles du module, sur leur propre page. */
+  link?: { label: string; to: string; icon: KitIcon }
   /** Réinitialisation propre au module ; par défaut, celle du contexte. */
   onReset?: () => Promise<void> | void
   children: ReactNode
@@ -32,9 +36,10 @@ interface ModulePageProps
  * simulation et réinitialisation viennent du registre (`lib/modules.ts`) : la
  * page ne fournit que ses sections.
  */
-export function ModulePage({ moduleId, onReset, children, ...page }: ModulePageProps) {
+export function ModulePage({ moduleId, link, onReset, children, ...page }: ModulePageProps) {
   const { t } = useTranslation()
   const { modules, setModuleState, disableModule } = useGuildContext()
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -68,6 +73,7 @@ export function ModulePage({ moduleId, onReset, children, ...page }: ModulePageP
   }
 
   const items = [
+    link && { label: link.label, icon: link.icon, onSelect: () => navigate(link.to) },
     state !== "active" && {
       label: t("modules.stateControl.resume"),
       icon: PlayIcon,
@@ -101,9 +107,13 @@ export function ModulePage({ moduleId, onReset, children, ...page }: ModulePageP
       <SettingsPage
         title={t(def.titleKey)}
         description={t(def.descriptionKey)}
-        status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
+        status={<Status plain tone={TONE[status]} label={t(`modules.status.${status}`)} />}
         // Rien à arrêter ni à effacer tant que le module n'a jamais servi.
-        actions={status !== "not_configured" && <MoreMenu items={items} />}
+        actions={
+          status !== "not_configured" && (
+            <MoreMenu items={items} />
+          )
+        }
         {...page}
       >
         {children}

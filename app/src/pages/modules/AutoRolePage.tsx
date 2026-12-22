@@ -1,15 +1,8 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { AlertCircleIcon } from "@/components/icons"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { RoleMultiPicker } from "@/components/pickers"
+import { ModulePage, Notice, RolesRow, Section } from "@/components/kit"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { getGuildTag, type GuildTagInfo } from "@/services/auto-role"
 import { ApiError } from "@/lib/auth"
@@ -30,8 +23,14 @@ const KNOWN_ERRORS = [
   "auto_role_missing_permission",
 ] as const
 
+interface Lists {
+  member: string[]
+  bot: string[]
+  tag: string[]
+}
+
 /** Ancien format `role_ids` lu comme `member_roles`. */
-function readLists(config: AutoRoleConfig | undefined): { member: string[]; bot: string[]; tag: string[] } {
+function readLists(config: AutoRoleConfig | undefined): Lists {
   const strings = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
   const member = strings(config?.member_roles)
   return {
@@ -41,8 +40,11 @@ function readLists(config: AutoRoleConfig | undefined): { member: string[]; bot:
   }
 }
 
+const sameList = (a: string[], b: string[]) => [...a].sort().join(",") === [...b].sort().join(",")
+const isEmpty = (l: Lists) => l.member.length === 0 && l.bot.length === 0 && l.tag.length === 0
+
 interface SaveProblem {
-  /** Clé i18n (code connu) ou message brut du backend. */
+  /** Code connu (traduit) ou `null` : on montre alors le message du backend. */
   code: string | null
   message: string
   roleIds: string[]
@@ -58,35 +60,31 @@ function toProblem(e: unknown): SaveProblem | null {
 }
 
 export function AutoRolePage() {
+  const { selectedGuildId, isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
+
+  if (guildError || isLoadingGuild || !isGuildReady) {
+    return (
+      <ModulePage moduleId={MODULE_ID} loading={!guildError} error={guildError} onRetry={refreshGuildData}>
+        {null}
+      </ModulePage>
+    )
+  }
+
+  return <AutoRoleForm key={selectedGuildId} />
+}
+
+function AutoRoleForm() {
   const { t } = useTranslation()
-  const {
-    guildDetail,
-    roles,
-    modules,
-    updateModule,
-    disableModule,
-    isLoadingGuild,
-    isGuildReady,
-    guildError,
-    refreshGuildData,
-  } = useGuildContext()
+  const { guildDetail, roles, modules, updateModule, disableModule } = useGuildContext()
   const guildId = guildDetail?.guild_id ?? null
 
-  const config = modules[MODULE_ID] as AutoRoleConfig | undefined
-  const saved = useMemo(() => readLists(config), [config])
+  const saved = readLists(modules[MODULE_ID] as AutoRoleConfig | undefined)
 
-  const [member, setMember] = useState<string[]>(saved.member)
-  const [bot, setBot] = useState<string[]>(saved.bot)
-  const [tag, setTag] = useState<string[]>(saved.tag)
+  /** `null` tant que rien n'est modifié : la page suit alors la config enregistrée. */
+  const [edited, setEdited] = useState<Lists | null>(null)
   const [tagInfo, setTagInfo] = useState<GuildTagInfo | null>(null)
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<SaveProblem | null>(null)
-
-  useEffect(() => {
-    setMember(saved.member)
-    setBot(saved.bot)
-    setTag(saved.tag)
-  }, [saved])
 
   useEffect(() => {
     if (!guildId) return
@@ -101,31 +99,35 @@ export function AutoRolePage() {
     }
   }, [guildId])
 
-  // `supported: null` (Discord injoignable) retombe sur les features déjà chargées.
-  const tagSupported =
-    tagInfo?.supported ?? (guildDetail?.features ?? []).includes(GUILD_TAGS_FEATURE)
-  // Des rôles déjà enregistrés gardent la section visible : sinon impossible de les retirer.
-  const showTagSection = tagSupported || saved.tag.length > 0 || tag.length > 0
+  const draft = edited ?? saved
+  const dirty =
+    !sameList(draft.member, saved.member) || !sameList(draft.bot, saved.bot) || !sameList(draft.tag, saved.tag)
 
-  const botTop = useMemo(() => botTopRolePosition(roles), [roles])
+  // `supported: null` (Discord injoignable) retombe sur les features déjà chargées.
+  const tagSupported = tagInfo?.supported ?? (guildDetail?.features ?? []).includes(GUILD_TAGS_FEATURE)
+  // Des rôles déjà enregistrés gardent la section visible : sinon impossible de les retirer.
+  const showTagSection = tagSupported || saved.tag.length > 0 || draft.tag.length > 0
+
+  const botTop = botTopRolePosition(roles)
   const disabledReason = (role: Role) => (isRoleAboveBot(role, botTop) ? t("modules.auto_role.aboveBot") : null)
 
-  const same = (a: string[], b: string[]) => [...a].sort().join(",") === [...b].sort().join(",")
-  const isDirty = !same(member, saved.member) || !same(bot, saved.bot) || !same(tag, saved.tag)
-  const isEmpty = member.length === 0 && bot.length === 0 && tag.length === 0
-  const isConfigured = saved.member.length > 0 || saved.bot.length > 0 || saved.tag.length > 0
+  const discard = () => {
+    setEdited(null)
+    setProblem(null)
+  }
 
-  const handleSave = async () => {
+  const save = async () => {
     setSaving(true)
     setProblem(null)
     try {
-      if (isEmpty) {
+      if (isEmpty(draft)) {
         await disableModule(MODULE_ID)
         toast.success(t("modules.auto_role.disabledSuccess"))
-        return
+      } else {
+        await updateModule(MODULE_ID, { member_roles: draft.member, bot_roles: draft.bot, tag_roles: draft.tag })
+        toast.success(t("modules.saved"))
       }
-      await updateModule(MODULE_ID, { member_roles: member, bot_roles: bot, tag_roles: tag })
-      toast.success(t("modules.saved"))
+      setEdited(null)
     } catch (e) {
       logger.error(`module:${MODULE_ID}`, "Save failed", e)
       const p = toProblem(e)
@@ -136,83 +138,68 @@ export function AutoRolePage() {
     }
   }
 
-  const faultyNames = (problem?.roleIds ?? []).map((id) => roles.find((r) => r.id === id)?.name ?? id)
+  const reset = async () => {
+    await disableModule(MODULE_ID)
+    discard()
+  }
 
-  const section = (
-    key: "member" | "bot" | "tag",
-    value: string[],
-    onChange: (v: string[]) => void,
-    description: string = t(`modules.auto_role.${key}Description`)
-  ) => (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t(`modules.auto_role.${key}Title`)}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
-          <Field>
-            <FieldLabel>{t("modules.auto_role.rolesLabel")}</FieldLabel>
-            <RoleMultiPicker
-              value={value}
-              onChange={onChange}
-              max={MAX_ROLES}
-              disabledReason={disabledReason}
-              placeholder={t("modules.auto_role.addRole")}
-            />
-            <FieldDescription>{t("modules.auto_role.max", { max: MAX_ROLES })}</FieldDescription>
-          </Field>
-        </FieldGroup>
-      </CardContent>
-    </Card>
+  const rolesRow = (key: keyof Lists, label: string, hint?: string) => (
+    <RolesRow
+      label={label}
+      // La limite ne se dit qu'au moment où elle bloque.
+      description={draft[key].length >= MAX_ROLES ? t("modules.auto_role.max", { max: MAX_ROLES }) : hint}
+      value={draft[key]}
+      onChange={(v) => setEdited({ ...draft, [key]: v })}
+      max={MAX_ROLES}
+      disabledReason={disabledReason}
+      placeholder={t("modules.auto_role.addRole")}
+    />
   )
+
+  const faultyNames = (problem?.roleIds ?? []).map((id) => roles.find((r) => r.id === id)?.name ?? id)
+  const offerReset = dirty && isEmpty(draft) && !isEmpty(saved)
 
   return (
     <ModulePage
       moduleId={MODULE_ID}
-      loading={isLoadingGuild || !isGuildReady}
-      error={guildError}
-      onRetry={refreshGuildData}
-      actions={<ModuleStateControl moduleId={MODULE_ID} />}
+      onReset={reset}
+      form={{ dirty, saving, onSave: save, onDiscard: discard }}
+      notice={
+        (problem || offerReset) && (
+          <>
+            {problem && (
+              <Notice
+                tone="danger"
+                title={problem.code ? t(`modules.auto_role.errors.${problem.code}`) : problem.message}
+                items={faultyNames}
+              />
+            )}
+            {offerReset && (
+              <Notice
+                tone="warning"
+                title={t("modules.auto_role.emptyHint")}
+                action={{ label: t("modules.stateControl.reset"), onClick: () => void save(), pending: saving }}
+              />
+            )}
+          </>
+        )
+      }
     >
-      {problem && (
-        <Alert variant="destructive">
-          <AlertCircleIcon />
-          <AlertTitle>{t("modules.saveError")}</AlertTitle>
-          <AlertDescription>
-            {problem.code ? t(`modules.auto_role.errors.${problem.code}`) : problem.message}
-            {faultyNames.length > 0 && ` ${faultyNames.join(", ")}`}
-          </AlertDescription>
-        </Alert>
+      <Section title={t("modules.auto_role.arrivalTitle")}>
+        {rolesRow("member", t("modules.auto_role.memberLabel"))}
+        {rolesRow("bot", t("modules.auto_role.botLabel"))}
+      </Section>
+      {showTagSection && (
+        <Section title={t("modules.auto_role.tagTitle")}>
+          {rolesRow(
+            "tag",
+            tagInfo?.tag
+              ? t("modules.auto_role.tagLabelWithTag", { tag: tagInfo.tag })
+              : t("modules.auto_role.tagLabel"),
+            t("modules.auto_role.tagDescription")
+          )}
+        </Section>
       )}
-      {isDirty && isEmpty && isConfigured && (
-        <Alert>
-          <AlertCircleIcon />
-          <AlertDescription>{t("modules.auto_role.emptyHint")}</AlertDescription>
-        </Alert>
-      )}
-      {section("member", member, setMember)}
-      {section("bot", bot, setBot)}
-      {showTagSection &&
-        section(
-          "tag",
-          tag,
-          setTag,
-          tagInfo?.tag
-            ? t("modules.auto_role.tagDescriptionWithTag", { tag: tagInfo.tag })
-            : t("modules.auto_role.tagDescription")
-        )}
-      <UnsavedBar
-        isDirty={isDirty}
-        isSaving={saving}
-        onSave={handleSave}
-        onDiscard={() => {
-          setMember(saved.member)
-          setBot(saved.bot)
-          setTag(saved.tag)
-          setProblem(null)
-        }}
-      />
     </ModulePage>
   )
 }

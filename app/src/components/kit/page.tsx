@@ -69,10 +69,12 @@ function Heading({ title, description, status, actions, primary, back }: Heading
         </Button>
       )}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <h1 className="min-w-0 text-xl leading-9 font-medium text-balance">{title}</h1>
-      {(status || actions || primary) && (
-        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+          <h1 className="min-w-0 text-xl leading-9 font-medium text-balance">{title}</h1>
           {status}
+        </div>
+      {(actions || primary) && (
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-2">
           {actions}
           {primary && (
             <Button type="button" onClick={primary.onClick} disabled={primary.disabled || primary.pending}>
@@ -100,6 +102,7 @@ function PageTabs({ value, onChange, items }: KitTabs) {
           <TabsTrigger key={item.value} value={item.value}>
             {item.label}
             {item.count !== undefined && <span className="text-muted-foreground">{item.count}</span>}
+            {item.alert && <span role="img" aria-label={item.alert} className="size-1.5 rounded-full bg-destructive" />}
           </TabsTrigger>
         ))}
       </TabsList>

@@ -13,7 +13,7 @@ export interface KitForm {
 export interface KitTabs {
   value: string
   onChange: (value: string) => void
-  items: { value: string; label: string; count?: number }[]
+  items: { value: string; label: string; count?: number; alert?: string }[]
 }
 
 /** L'action principale. Il n'y en a qu'une par page, toujours en haut à droite. */

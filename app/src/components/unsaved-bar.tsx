@@ -2,7 +2,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
-import { useBlocker } from "react-router-dom"
+import { useBlocker, type Location } from "react-router-dom"
 import { SaveIcon, UndoIcon, TriangleAlertIcon } from '@/components/icons'
 import { Button } from "@/components/ui/button"
 import { logger } from "@/lib/logger"
@@ -12,6 +12,17 @@ interface UnsavedBarProps {
   isSaving?: boolean
   onSave: () => Promise<void> | void
   onDiscard: () => void
+}
+
+/** Paramètres d'URL qui désignent l'élément édité : en changer abandonne le brouillon. */
+const DRAFT_PARAMS = ["item", "message"]
+
+/** Une sous-page ou un onglet du même brouillon : rien n'est perdu, on laisse passer. */
+function keepsDraft(from: Location, to: Location): boolean {
+  if (from.pathname !== to.pathname) return false
+  const a = new URLSearchParams(from.search)
+  const b = new URLSearchParams(to.search)
+  return DRAFT_PARAMS.every((key) => a.get(key) === b.get(key))
 }
 
 function shakePageRoot() {
@@ -34,7 +45,9 @@ export function UnsavedBar({ isDirty, isSaving = false, onSave, onDiscard }: Uns
   const barRef = useRef<HTMLDivElement>(null)
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const blocker = useBlocker(isDirty && !isSaving)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => isDirty && !isSaving && !keepsDraft(currentLocation, nextLocation)
+  )
 
   // Browser-level guard for tab close / page refresh
   useEffect(() => {

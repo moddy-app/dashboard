@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
-import { ChannelMultiPicker, ChannelPicker, ColorPicker, RoleMultiPicker, RolePicker } from "@/components/pickers"
+import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, RoleMultiPicker, RolePicker } from "@/components/pickers"
 import type { ChannelKind } from "@/components/pickers/channel-picker"
 import {
   AlertDialog,
@@ -184,6 +184,8 @@ export function ChannelsRow({ value, onChange, types, channels, placeholder, max
 }
 
 interface RoleRowProps extends ValueRowProps<string | null> {
+  /** Propose aussi les rôles gérés par une intégration. */
+  includeManaged?: boolean
   /** Restreint le choix ; par défaut, tous les rôles attribuables. */
   roles?: Role[]
   placeholder?: string
@@ -192,7 +194,7 @@ interface RoleRowProps extends ValueRowProps<string | null> {
   disabledReason?: (role: Role) => string | null
 }
 
-export function RoleRow({ value, onChange, roles, placeholder, optional, disabledReason, ...row }: RoleRowProps) {
+export function RoleRow({ value, onChange, roles, includeManaged, placeholder, optional, disabledReason, ...row }: RoleRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} wide {...row}>
@@ -201,6 +203,7 @@ export function RoleRow({ value, onChange, roles, placeholder, optional, disable
         value={value}
         onChange={onChange}
         roles={roles}
+        includeManaged={includeManaged}
         placeholder={placeholder}
         allowNone={optional}
         disabledReason={disabledReason}
@@ -211,13 +214,14 @@ export function RoleRow({ value, onChange, roles, placeholder, optional, disable
 }
 
 interface RolesRowProps extends ValueRowProps<string[]> {
+  includeManaged?: boolean
   roles?: Role[]
   placeholder?: string
   max?: number
   disabledReason?: (role: Role) => string | null
 }
 
-export function RolesRow({ value, onChange, roles, placeholder, max, disabledReason, ...row }: RolesRowProps) {
+export function RolesRow({ value, onChange, roles, includeManaged, placeholder, max, disabledReason, ...row }: RolesRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} wide {...row}>
@@ -226,6 +230,7 @@ export function RolesRow({ value, onChange, roles, placeholder, max, disabledRea
         value={value}
         onChange={onChange}
         roles={roles}
+        includeManaged={includeManaged}
         placeholder={placeholder}
         max={max}
         disabledReason={disabledReason}
@@ -359,21 +364,23 @@ interface LinkRowProps {
   description?: string
   /** Résumé de ce qu'on trouvera derrière : « 2 rôles », « Par défaut ». */
   value?: string
+  /** Un problème à corriger derrière cette ligne. */
+  error?: string
   to?: string
   onClick?: () => void
 }
 
 /** Réglage trop grand pour une ligne : son résumé, et on l'ouvre. */
-export function LinkRow({ label, description, value, to, onClick }: LinkRowProps) {
+export function LinkRow({ label, description, value, error, to, onClick }: LinkRowProps) {
   const body = (
     <>
       <FieldContent className={cn("min-w-0", space.hint)}>
         <FieldTitle className="leading-5 font-normal">{label}</FieldTitle>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
       </FieldContent>
-      <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-        {value}
-        <OpenRowIcon aria-hidden className="size-4" />
+      <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-2 text-muted-foreground">
+        <span className={cn("truncate", error && "text-destructive")}>{error ?? value}</span>
+        <OpenRowIcon aria-hidden className="size-4 shrink-0" />
       </span>
     </>
   )
@@ -391,6 +398,8 @@ export function LinkRow({ label, description, value, to, onClick }: LinkRowProps
 
 interface ItemRowProps {
   icon?: KitIcon
+  /** Émoji de l'élément, à la place de l'icône. */
+  emoji?: string | null
   /** Couleur d'accent de l'élément, à la place de l'icône. */
   accent?: string
   /** Photo ou logo de l'élément ; l'icône prend sa place si elle manque. */
@@ -411,6 +420,7 @@ interface ItemRowProps {
 /** Élément d'une collection : toute la ligne l'ouvre, l'interrupteur reste à part. */
 export function ItemRow({
   icon: Icon,
+  emoji,
   accent,
   image,
   title,
@@ -429,7 +439,7 @@ export function ItemRow({
           <Avatar className="size-8">
             {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
             <AvatarFallback>
-              <Icon className="size-4" />
+              {emoji ? <EmojiGlyph value={emoji} className="size-4" /> : <Icon className="size-4" />}
             </AvatarFallback>
           </Avatar>
         </ItemMedia>

@@ -151,19 +151,16 @@
   },
   "guildSettings": {
     "title": "Réglages du serveur",
-    "description": "Réglages communs à tous les modules.",
-    "descriptionNamed": "Réglages communs à tous les modules de {{name}}.",
     "language": {
       "title": "Langue du serveur",
-      "description": "La langue dans laquelle Moddy s'adresse à tout le monde : messages de bienvenue, panneaux de vérification et de tickets, logs, avis de modération et notifications sociales.",
+      "description": "Pour les messages adressés à tout le serveur.",
       "saved": "Langue du serveur enregistrée",
       "saveError": "Impossible d'enregistrer la langue du serveur",
       "effectiveBadge": "Parle {{language}}",
-      "autoCommunity": "Moddy suit la langue de votre serveur Discord : {{language}}.",
-      "autoNotCommunity": "Votre serveur n'est pas un serveur Communauté : Moddy parlera anglais.",
-      "autoNotCommunityLocale": "La langue Discord de votre serveur ({{locale}}) n'est qu'un défaut de compte. Activez le mode Communauté ou choisissez une langue ci-dessus.",
-      "discordUnreachable": "Impossible de contacter Discord pour déterminer la langue effective.",
-      "scopeHint": "Ce réglage ne concerne que les messages adressés au serveur. Vos réponses privées suivent votre langue Discord, et ce dashboard la préférence de votre compte.",
+      "autoCommunity": "En automatique, Moddy suit la langue de votre serveur Discord.",
+      "autoNotCommunity": "Sans le mode Communauté, Moddy parlera anglais",
+      "autoNotCommunityLocale": "La langue Discord du serveur ({{locale}}) n'est qu'un défaut de compte. Activez le mode Communauté ou choisissez une langue.",
+      "discordUnreachable": "Discord est injoignable : la langue utilisée n'est pas connue pour le moment.",
       "moduleNote": "Les textes de ce module suivent la langue du serveur →",
       "choices": {
         "auto": "Automatique",
@@ -172,7 +169,9 @@
         "es-ES": "Español",
         "pt-BR": "Português (Brasil)",
         "de": "Deutsch"
-      }
+      },
+      "sectionTitle": "Langue de Moddy",
+      "saving": "Enregistrement"
     }
   },
   "teamSwitcher": {
@@ -194,12 +193,14 @@
     "starboard": {
       "name": "Starboard",
       "description": "Épingle les messages populaires dans un salon dédié via des réactions.",
-      "configTitle": "Réglages",
-      "channel": "Salon Starboard",
-      "emoji": "Emoji de réaction",
+      "channel": "Salon",
+      "emoji": "Réaction",
       "emojiCustomNotAllowed": "Les emojis personnalisés ne sont pas pris en charge. Choisissez un emoji Unicode standard.",
       "emojiInvalid": "Veuillez saisir un emoji Unicode valide.",
-      "reactionCount": "Réactions requises"
+      "reactionCount": "Réactions requises",
+      "sectionTitle": "Messages mis en avant",
+      "channelRequired": "Choisissez un salon.",
+      "countRange": "Entrez un nombre entre 1 et 100."
     },
     "welcome_channel": {
       "name": "Messages de bienvenue",
@@ -236,16 +237,12 @@
     "welcome_dm": {
       "name": "Message privé de bienvenue",
       "description": "Accueille les nouveaux membres avec jusqu'à 3 messages privés.",
-      "messagesTitle": "Messages privés de bienvenue",
-      "messagesDescription": "{{used}} message(s) sur {{max}}, envoyés dans l'ordre.",
+      "messagesTitle": "Messages",
+      "messagesDescription": "{{used}} sur {{max}}, envoyés dans l'ordre.",
       "addMessage": "Ajouter un message",
-      "addFirst": "Ajouter un message",
       "empty": "Aucun message privé de bienvenue",
       "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres en privé.",
-      "limitReached": "Vous avez atteint la limite de {{max}} messages privés de bienvenue.",
       "addTitle": "Nouveau message privé de bienvenue",
-      "editTitle": "Modifier le message privé de bienvenue",
-      "dialogDescription": "Rédigez le message et choisissez sa couleur d'accent. Il est envoyé en privé au nouveau membre.",
       "messageNumber": "Message {{index}}",
       "message": "Message",
       "messagePlaceholder": "Bienvenue sur {server}, {display_name} !",
@@ -253,14 +250,7 @@
       "defaultMessage": "Bienvenue sur **{server}**, {display_name} !\n-# Vous êtes le **{member_count}**ᵉ membre à nous rejoindre.",
       "previewServer": "Votre serveur",
       "accentColor": "Couleur d'accent",
-      "active": "Actif",
-      "activeHint": "Mettez en pause pour arrêter l'envoi sans supprimer le message.",
-      "paused": "En pause",
-      "pause": "Mettre en pause",
-      "resume": "Reprendre",
       "add": "Ajouter",
-      "save": "Enregistrer",
-      "cancel": "Annuler",
       "delete": "Supprimer",
       "confirmDeleteTitle": "Supprimer ce message privé de bienvenue ?",
       "confirmDeleteDescription": "Il ne sera plus envoyé quand un membre rejoint. Cette action est irréversible.",
@@ -271,23 +261,20 @@
       "errorMessageRequired": "Le message ne peut pas être vide.",
       "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
       "errorColorInvalid": "Couleur invalide. Utilisez le format #RRGGBB.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages privés de bienvenue."
+      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages privés de bienvenue.",
+      "content": "Contenu",
+      "preview": "Aperçu",
+      "deleteTitle": "Supprimer ce message"
     },
     "auto_role": {
       "name": "Rôle automatique",
       "description": "Attribue automatiquement des rôles aux membres qui rejoignent.",
-      "memberTitle": "Membres",
-      "memberDescription": "Rôles donnés à chaque personne qui rejoint le serveur.",
-      "botTitle": "Bots",
-      "botDescription": "Rôles donnés à chaque bot qui rejoint le serveur.",
-      "tagTitle": "Tag du serveur",
-      "tagDescription": "Rôles donnés tant qu'un membre affiche le tag de ce serveur sur son profil, et retirés quand il l'enlève.",
-      "tagDescriptionWithTag": "Rôles donnés tant qu'un membre affiche le tag {{tag}} sur son profil, et retirés quand il l'enlève.",
-      "rolesLabel": "Rôles",
-      "addRole": "Ajouter un rôle...",
-      "max": "{{max}} rôles maximum.",
+      "tagTitle": "Rôles du tag du serveur",
+      "tagDescription": "Retirés quand le membre enlève le tag.",
+      "addRole": "Ajouter un rôle",
+      "max": "Limite de {{max}} rôles atteinte.",
       "aboveBot": "Au-dessus du rôle de Moddy",
-      "emptyHint": "Toutes les listes sont vides : l'enregistrement réinitialisera le module.",
+      "emptyHint": "Sans aucun rôle, le module sera réinitialisé.",
       "disabledSuccess": "Rôle automatique réinitialisé.",
       "errors": {
         "auto_role_role_not_found": "L'un des rôles n'existe plus.",
@@ -295,7 +282,12 @@
         "auto_role_managed": "Les rôles gérés par une intégration ne peuvent pas être attribués.",
         "auto_role_too_high": "Moddy ne peut pas attribuer un rôle placé au-dessus du sien.",
         "auto_role_missing_permission": "Moddy n'a pas la permission « Gérer les rôles » sur ce serveur."
-      }
+      },
+      "arrivalTitle": "Rôles donnés à l'arrivée",
+      "memberLabel": "Aux membres",
+      "botLabel": "Aux bots",
+      "tagLabel": "Tant que le tag est affiché",
+      "tagLabelWithTag": "Tant que {{tag}} est affiché"
     },
     "auto_restore_roles": {
       "name": "Restauration des rôles",
@@ -316,15 +308,9 @@
       "errorMaxRange": "Le délai maximum doit être compris entre 1 s et 6 h.",
       "name": "Slowmode Adaptatif",
       "description": "Ajuste automatiquement le slowmode en fonction de l'activité du salon.",
-      "configTitle": "Salons configurés",
       "addChannel": "Ajouter un salon",
       "addChannelTitle": "Ajouter un salon",
-      "addFirstChannel": "Ajouter le premier salon",
-      "editChannel": "Modifier le salon",
-      "dialogDescription": "Configurez les paramètres du slowmode pour ce salon.",
       "channel": "Salon",
-      "channelLocked": "Le salon ne peut pas être modifié lors d'une édition.",
-      "delayRangeDescription": "Moddy ajuste le slowmode entre ces deux valeurs.",
       "delayOff": "Désactivé",
       "sensitivity": "Réactivité",
       "sensitivity_low": "Faible",
@@ -333,15 +319,16 @@
       "sensitivity_medium_desc": "Comportement équilibré",
       "sensitivity_high": "Élevée",
       "sensitivity_high_desc": "Réagit immédiatement aux pics",
-      "empty": "Aucun salon configuré",
-      "emptyDescription": "Ajoutez un salon pour activer le slowmode adaptatif.",
-      "channelRemoved": "Salon supprimé.",
+      "empty": "Aucun salon surveillé",
+      "channelRemoved": "Salon retiré.",
       "errorMaxMin": "Le délai maximum doit être supérieur au délai minimum.",
-      "confirmDeleteTitle": "Supprimer le salon ?",
+      "confirmDeleteTitle": "Retirer ce salon ?",
       "confirmDeleteDescription": "La configuration du slowmode de #{{channel}} sera supprimée. Moddy ne gérera plus ce salon.",
-      "cancel": "Annuler",
-      "save": "Enregistrer",
-      "delete": "Supprimer"
+      "delete": "Retirer",
+      "add": "Ajouter",
+      "listTitle": "Salons surveillés",
+      "summary": "{{min}} → {{max}} · réactivité {{sensitivity}}",
+      "removeTitle": "Retirer ce salon"
     },
     "automod_ai": {
       "name": "Automod",
@@ -552,46 +539,31 @@
     "social_notifications": {
       "name": "Notifications sociales",
       "description": "Publie une notification Discord dès qu'un compte suivi publie du nouveau contenu.",
-      "subscriptionsTitle": "Abonnements",
-      "subscriptionsDescription": "Comptes suivis ({{limit}} par plateforme).",
-      "addSubscription": "Ajouter un abonnement",
-      "addFirst": "Ajouter un premier abonnement",
+      "subscriptionsTitle": "Comptes suivis",
+      "subscriptionsDescription": "{{limit}} par plateforme",
       "empty": "Aucun abonnement",
-      "emptyDescription": "Suivez un compte YouTube, Twitch, Bluesky ou RSS pour être notifié.",
-      "paused": "En pause",
-      "pause": "Mettre en pause",
-      "resume": "Reprendre",
+      "emptyDescription": "Suivez un compte YouTube, Twitch, Bluesky ou RSS.",
       "pausedSuccess": "Abonnement mis en pause.",
       "resumedSuccess": "Abonnement repris.",
       "removedSuccess": "Abonnement supprimé.",
       "addedSuccess": "Vous suivez désormais {{name}}.",
       "rolesCount_one": "{{count}} rôle",
       "rolesCount_other": "{{count}} rôles",
-      "quotaUpsell": "Vous avez atteint la limite gratuite d'1 compte par plateforme. Passez à Moddy Max pour en suivre jusqu'à 5.",
-      "addTitle": "Ajouter un abonnement",
-      "editTitle": "Modifier l'abonnement",
-      "addDialogDescription": "Suivez un compte social et choisissez où publier les notifications.",
-      "editDialogDescription": "Modifiez où et comment les notifications de ce compte sont publiées.",
+      "quotaUpsell": "Limite gratuite atteinte. Moddy Max permet 5 comptes par plateforme.",
+      "addTitle": "Nouvel abonnement",
       "platform": "Plateforme",
       "reserved": "Réservé",
       "full": "Limite atteinte",
       "identifier": "Compte",
       "channel": "Salon",
       "mentionRoles": "Rôles à mentionner",
-      "addRole": "Ajouter un rôle",
-      "mentionRolesHint": "Ces rôles seront mentionnés à chaque nouvelle notification.",
-      "message": "Message personnalisé",
+      "message": "Message",
       "messagePlaceholder": "Écrivez votre message de notification…",
-      "messageHint": "Le titre en markdown est inclus. Laissez vide pour utiliser le modèle par défaut.",
-      "embedColor": "Couleur de l'embed",
+      "messageHint": "Laissez vide pour le message par défaut.",
+      "embedColor": "Couleur",
       "showAvatar": "Afficher l'avatar",
       "showMedia": "Afficher le média",
-      "active": "Actif",
-      "activeHint": "Désactivez pour mettre en pause sans vous désabonner.",
-      "learnMore": "Formats acceptés & placeholders",
-      "cancel": "Annuler",
       "add": "Ajouter",
-      "save": "Enregistrer",
       "delete": "Supprimer",
       "confirmDeleteTitle": "Supprimer l'abonnement ?",
       "confirmDeleteDescription": "{{name}} ne déclenchera plus de notifications sur ce serveur.",
@@ -606,22 +578,22 @@
         "instagram": "Instagram"
       },
       "identifierPlaceholder": {
-        "youtube": "@handle, URL de chaîne ou ID UC…",
-        "twitch": "nom d'utilisateur ou URL de chaîne",
-        "bluesky": "@handle.bsky.social ou URL de profil",
+        "youtube": "@nomdelachaine",
+        "twitch": "nomdutilisateur",
+        "bluesky": "nom.bsky.social",
         "rss": "https://exemple.com/feed.xml",
-        "instagram": "Réservé"
+        "instagram": ""
       },
       "identifierHint": {
-        "youtube": "Accepte un @handle, une URL de chaîne, une URL de vidéo ou un ID de chaîne UC….",
-        "twitch": "Accepte un nom d'utilisateur ou une URL de chaîne.",
-        "bluesky": "Accepte un @handle.bsky.social, une URL de post ou de profil.",
-        "rss": "Accepte une URL de flux RSS/Atom.",
-        "instagram": "Instagram n'est pas encore disponible."
+        "youtube": "Nom @, lien de la chaîne ou d'une vidéo",
+        "twitch": "Nom ou lien de la chaîne",
+        "bluesky": "Nom, lien du profil ou d'un post",
+        "rss": "Adresse d'un flux RSS ou Atom",
+        "instagram": "Pas encore disponible"
       },
       "errors": {
-        "handle_not_found": "Compte introuvable. Vérifiez le handle ou l'URL.",
-        "channel_not_found": "Salon introuvable.",
+        "handle_not_found": "Compte introuvable. Vérifiez le nom ou le lien.",
+        "channel_not_found": "Chaîne introuvable.",
         "user_not_found": "Utilisateur introuvable.",
         "unsafe_url": "Cette URL a été refusée pour des raisons de sécurité.",
         "platform_disabled": "Cette plateforme n'est pas disponible.",
@@ -633,13 +605,15 @@
         "fetch_failed": "Impossible de joindre le service. Réessayez plus tard.",
         "bot_timeout": "Moddy n'a pas répondu à temps. Réessayez."
       },
-      "optionsTitle": "Options",
-      "colorBrand": "Couleur de la plateforme",
-      "showAvatarHint": "Affiche l'avatar du compte dans la notification.",
-      "showMediaHint": "Affiche la miniature ou l'aperçu média de la publication.",
       "errorLimitFree": "Limite atteinte (1 compte par plateforme). Passez à Moddy Max pour en suivre jusqu'à 5.",
       "errorLimitPremium": "Limite atteinte (5 comptes par plateforme).",
-      "upgrade": "Passer à Max"
+      "upgrade": "Passer à Max",
+      "messageText": "Texte",
+      "messageDefault": "Par défaut",
+      "messageCustom": "Personnalisé",
+      "appearanceTitle": "Apparence",
+      "help": "Aide",
+      "deleteTitle": "Ne plus suivre ce compte"
     },
     "bot_customization": {
       "refreshFailed": "Enregistré, mais l'aperçu n'a pas pu être actualisé. Rechargez la page.",
@@ -1318,14 +1292,13 @@
     },
     "tickets": {
       "name": "Tickets",
-      "description": "Les panneaux sur lesquels vos membres cliquent pour ouvrir un salon privé, et les catégories derrière chaque bouton.",
+      "description": "Des panneaux avec des boutons, pour que vos membres ouvrent un salon privé avec votre équipe.",
       "tabs": {
         "settings": "Panneaux",
         "tickets": "Tickets",
         "general": "Réglages",
         "ratings": "Avis"
       },
-      "panelQuota": "{{count}} panneaux sur {{max}}",
       "panelQuotaUnknown": "Quotas indisponibles. L'enregistrement reste possible.",
       "freePlan": "Offre gratuite",
       "addPanel": "Ajouter un panneau",
@@ -1333,8 +1306,8 @@
       "saveDurationHint": "L'enregistrement peut prendre quelques secondes : Moddy republie chaque panneau dans Discord.",
       "cancel": "Annuler",
       "empty": {
-        "title": "Aucun panneau",
-        "description": "Un panneau est un message posté par Moddy. Chacune de ses catégories est un bouton (ou une option de menu) qui ouvre un ticket."
+        "title": "Créez votre premier panneau",
+        "description": "C'est le message avec les boutons sur lesquels vos membres cliquent pour ouvrir un ticket."
       },
       "orphans": {
         "title_one": "{{count}} ticket orphelin",
@@ -1383,37 +1356,47 @@
         "defaultName": "Panneau {{index}}",
         "noChannel": "Aucun salon",
         "noChannelOption": "Aucun salon (brouillon)",
-        "categoryCount_one": "{{count}}/{{max}} catégorie",
-        "categoryCount_other": "{{count}}/{{max}} catégories",
+        "categoryCount_one": "{{count}} catégorie",
+        "categoryCount_other": "{{count}} catégories",
         "disabled": "Désactivé",
         "enabledLabel": "Activer ce panneau",
-        "name": "Nom du panneau",
+        "name": "Nom",
         "nameDescription": "Nom interne, utilisé aussi comme titre du panneau si vous laissez le titre vide.",
         "channel": "Salon",
-        "channelDescription": "Salon où Moddy publie le panneau. Sans salon, le panneau reste un brouillon.",
+        "channelDescription": "Choisissez un salon pour publier le panneau",
         "title": "Titre",
         "description": "Description",
         "descriptionHint": "Le markdown Discord est pris en charge.",
-        "style": "Style",
-        "styleDescription": "Un bouton par catégorie, ou un menu déroulant pour en proposer davantage.",
+        "style": "Présentation",
+        "styleDescription": "Le menu convient mieux au-delà de cinq catégories",
         "styles": {
           "buttons": "Boutons",
-          "select": "Menu déroulant"
+          "select": "Menu"
         },
-        "accentColor": "Couleur d'accent",
+        "accentColor": "Couleur",
         "accentColorDescription": "Barre colorée du panneau. Sans couleur, Moddy utilise celle par défaut.",
         "placeholder": "Texte du menu",
         "placeholderDescription": "Le texte gris affiché avant qu'un membre ouvre le menu.",
         "categories": "Catégories",
-        "noCategories": "Ce panneau n'ouvre aucun ticket tant qu'il n'a pas de catégorie.",
+        "noCategories": "Ajoutez-en une pour que vos membres puissent ouvrir un ticket.",
         "addCategory": "Ajouter une catégorie",
         "categoryCapReached": "{{max}} catégories maximum sur ce panneau.",
         "idHint": "Identifiant : {{id}}",
         "delete": "Supprimer ce panneau",
         "default_title": "Besoin d'aide ?",
-        "default_description": "Choisissez une catégorie ci-dessous pour ouvrir un ticket. Un salon privé sera créé pour vous."
+        "default_description": "Choisissez une catégorie ci-dessous pour ouvrir un ticket. Un salon privé sera créé pour vous.",
+        "publication": "Publication",
+        "look": "Apparence",
+        "texts": "Textes",
+        "draft": "Pas encore publié",
+        "categoriesDescription": "Chacune est un bouton qui ouvre un type de ticket.",
+        "noCategoriesTitle": "Aucune catégorie",
+        "default_placeholder": "Choisissez une catégorie",
+        "confirmDelete": "Il sera retiré de Discord à l'enregistrement, avec ses catégories.",
+        "confirmDeleteOpen_one": "{{count}} ticket ouvert vient de ce panneau. Il restera ouvert mais deviendra inutilisable. Déplacez-le d'abord avec /ticket move.",
+        "confirmDeleteOpen_other": "{{count}} tickets ouverts viennent de ce panneau. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move."
       },
-      "leaveEmptyForDefault": "Laissez vide pour utiliser le texte de Moddy, traduit dans la langue du serveur.",
+      "leaveEmptyForDefault": "Laissez vide pour garder le texte de Moddy, traduit dans la langue du serveur.",
       "category": {
         "untitled": "Catégorie sans nom",
         "defaultName": "Catégorie {{index}}",
@@ -1429,36 +1412,36 @@
         "emoji": "Émoji",
         "buttonStyle": "Couleur du bouton",
         "description": "Description de l'option",
-        "descriptionHint": "Deuxième ligne de l'option (panneaux en menu déroulant uniquement).",
+        "descriptionHint": "Affichée sous le nom dans le menu",
         "discordCategory": "Catégorie Discord",
-        "discordCategoryDescription": "Où les salons de ticket sont créés.",
+        "discordCategoryDescription": "Où les salons sont créés",
         "selectDiscordCategory": "Choisir une catégorie",
-        "noParent": "Aucune catégorie",
+        "noParent": "Aucune",
         "nameFormat": "Nom du salon",
-        "nameFormatDescription": "Par exemple ticket-{number}.",
+        "nameFormatDescription": "{number} devient le numéro du ticket",
         "maxOpenPerUser": "Tickets ouverts par membre",
-        "claimEnabled": "Autoriser la prise en charge",
-        "claimEnabledDescription": "Le staff peut prendre un ticket en charge, pour que chacun sache qui s'en occupe.",
-        "claimLock": "Verrouiller à la prise en charge",
-        "claimLockDescription": "Une fois le ticket pris en charge, seuls la personne qui l'a pris, les rôles admin, l'auteur et les membres ajoutés à la main peuvent écrire. Les autres peuvent toujours lire.",
-        "allowedRoles": "Rôles autorisés à ouvrir",
-        "allowedRolesDescription": "Si aucun rôle n'est choisi, tout le monde peut ouvrir un ticket.",
+        "claimEnabled": "Prise en charge",
+        "claimEnabledDescription": "Un membre de l'équipe peut s'attribuer le ticket",
+        "claimLock": "Réserver l'écriture",
+        "claimLockDescription": "Une fois pris, seuls cette personne, l'auteur, les membres ajoutés et les rôles avec tous les droits peuvent écrire",
+        "allowedRoles": "Rôles autorisés",
+        "allowedRolesDescription": "Sans choix, tout le monde peut ouvrir un ticket",
         "deniedRoles": "Rôles interdits",
-        "deniedRolesDescription": "Prioritaire sur les rôles autorisés, administrateurs compris.",
-        "pingRoles": "Rôles à mentionner",
+        "deniedRolesDescription": "Même s'ils ont aussi un rôle autorisé",
+        "pingRoles": "Mentionner aussi",
         "pingRolesDescription": "Mentionnés à l'ouverture d'un ticket dans cette catégorie.",
         "addRole": "Ajouter un rôle",
-        "pingStaffRoles": "Mentionner les rôles du staff",
+        "pingStaffRoles": "Mentionner l'équipe",
         "pingStaffRolesDescription": "Mentionner aussi les rôles qui portent les permissions de ticket ci-dessous.",
         "openMessage": "Message d'ouverture",
         "openMessageDescription": "Message complet, titre compris. Moddy n'ajoute rien autour.",
         "closeMessage": "Message de fermeture",
         "closeMessageDescription": "Posté dans le salon quand le ticket est fermé.",
         "usingDefault": "Message par défaut de Moddy.",
-        "separatorHint": "Une ligne contenant uniquement --- devient un vrai séparateur. Cliquez un placeholder pour l'insérer.",
-        "customizeButtons": "Personnaliser les boutons",
+        "separatorHint": "Une ligne avec seulement --- trace un trait.",
+        "customizeButtons": "Boutons affichés",
         "customizeButtonsDescription": "Désactivé, Moddy utilise ses boutons par défaut. Activé, vous choisissez les boutons affichés.",
-        "noButtonsWarning": "Aucun bouton : tout passera par les commandes /ticket.",
+        "noButtonsWarning": "Aucun bouton : il faudra utiliser les commandes /ticket.",
         "buttonsOrderHint": "L'ordre des boutons ne peut pas être modifié.",
         "done": "Terminé",
         "openTickets_one": "{{count}} ticket ouvert",
@@ -1466,9 +1449,26 @@
         "noOpenTickets": "Aucun ticket ouvert",
         "delete": "Supprimer",
         "confirmDeleteTitle": "Supprimer « {{name}} » ?",
-        "confirmDeleteDescription": "La catégorie disparaît du panneau à la prochaine sauvegarde.",
+        "confirmDeleteDescription": "Elle disparaîtra du panneau à l'enregistrement.",
         "confirmDeleteOpen_one": "{{count}} ticket ouvert utilise cette catégorie. Il restera ouvert mais deviendra inutilisable. Déplacez-le d'abord avec /ticket move dans son salon.",
-        "confirmDeleteOpen_other": "{{count}} tickets ouverts utilisent cette catégorie. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move dans leurs salons."
+        "confirmDeleteOpen_other": "{{count}} tickets ouverts utilisent cette catégorie. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move dans leurs salons.",
+        "button": "Bouton",
+        "option": "Option du menu",
+        "color": "Couleur",
+        "ticketsHere": "Tickets ouverts ici",
+        "views": {
+          "access": "Qui peut ouvrir un ticket",
+          "team": "Équipe et permissions",
+          "channel": "Salon du ticket",
+          "messages": "Messages",
+          "handling": "Prise en charge et boutons"
+        },
+        "everyone": "Tout le monde",
+        "everyoneExcept_one": "Tous sauf {{count}} rôle",
+        "everyoneExcept_other": "Tous sauf {{count}} rôles",
+        "deleteLabel": "Supprimer cette catégorie",
+        "onOpen": "À l'ouverture d'un ticket",
+        "buttonsTitle": "Boutons dans le ticket"
       },
       "buttonStyles": {
         "primary": "Blurple",
@@ -1503,42 +1503,42 @@
         }
       },
       "permissions": {
-        "title": "Permissions par rôle",
-        "description": "Par rôle et par catégorie. L'auteur du ticket et les membres ajoutés à la main n'obtiennent que « Voir ».",
+        "title": "Rôles de l'équipe",
+        "description": "Ils voient les tickets de cette catégorie et y répondent.",
         "empty": "Aucun rôle n'a encore de permission sur cette catégorie.",
         "addRole": "Ajouter un rôle",
         "items": {
           "view": {
             "label": "Voir",
-            "description": "Voir et écrire dans ces tickets."
+            "description": "Voir les tickets et y écrire"
           },
           "close": {
             "label": "Fermer",
-            "description": "Fermer et rouvrir."
+            "description": "Fermer et rouvrir"
           },
           "claim": {
             "label": "Prendre en charge",
-            "description": "Prendre un ticket, et relâcher le sien."
+            "description": "Prendre un ticket en charge"
           },
           "unclaim_others": {
             "label": "Retirer une prise en charge",
-            "description": "Retirer un ticket à l'agent qui l'a pris."
+            "description": "Retirer un ticket à la personne qui l'a pris"
           },
           "staff_thread": {
             "label": "Fil du staff",
-            "description": "Ouvrir et rejoindre le fil privé du staff."
+            "description": "Utiliser le fil privé de l'équipe"
           },
           "rename": {
             "label": "Renommer",
-            "description": "Renommer le salon du ticket."
+            "description": "Renommer le salon"
           },
           "move": {
             "label": "Déplacer",
-            "description": "Déplacer un ticket vers une autre catégorie."
+            "description": "Déplacer vers une autre catégorie"
           },
           "participants": {
             "label": "Participants",
-            "description": "Ajouter ou retirer membres et rôles."
+            "description": "Ajouter ou retirer des membres et des rôles"
           },
           "admin": {
             "label": "Admin",
@@ -1546,10 +1546,20 @@
           },
           "stats": {
             "label": "Avis",
-            "description": "Lire les avis laissés sur les tickets de cette catégorie."
+            "description": "Lire les avis"
           }
         },
-        "removeRole": "Retirer ce rôle"
+        "removeRole": "Retirer ce rôle de l'équipe",
+        "none": "Aucun",
+        "all": "Tous les droits",
+        "allDescription": "Garde aussi l'accès après une escalade",
+        "count_one": "{{count}} droit",
+        "count_other": "{{count}} droits",
+        "can": "Ce rôle peut",
+        "deletedRole": "Rôle supprimé",
+        "remove": "Retirer",
+        "confirmRemoveTitle": "Retirer ce rôle ?",
+        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement."
       },
       "states": {
         "open": "Ouvert",
@@ -1563,7 +1573,8 @@
         "closed": "Fermés",
         "claimed": "Pris en charge",
         "escalated": "Escaladés",
-        "avgResolution": "Résolution moy."
+        "avgResolution": "Durée moyenne",
+        "none": "Aucune"
       },
       "filters": {
         "open": "Ouverts",
@@ -1587,7 +1598,21 @@
         "pagination": "Page {{page}} sur {{pages}} · {{total}} tickets",
         "noArchiveTitle": "Aucune archive trouvée",
         "noArchiveDescription": "La conversation de ce ticket n'a jamais été archivée, ou sa rétention est déjà passée.",
-        "emptyArchives": "Aucune archive ne correspond à ces filtres."
+        "emptyArchives": "Aucune archive ne correspond à ces filtres.",
+        "groups": {
+          "open": "À prendre en charge",
+          "claimed": "Pris en charge",
+          "escalated": "Escaladés"
+        },
+        "noOpenTitle": "Aucun ticket ouvert",
+        "noOpenDescription": "Les nouveaux tickets apparaîtront ici.",
+        "noClosedTitle": "Aucun ticket fermé",
+        "noClosedDescription": "Les conversations des tickets fermés se relisent ici.",
+        "withoutArchive": "Sans archive",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "notConfiguredTitle": "Les tickets ne sont pas configurés",
+        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir."
       },
       "channel": {
         "default_open_message": "### {icon} Ticket #{number}\nMerci d'avoir ouvert un ticket. Décrivez votre demande le plus précisément possible — l'équipe vous répondra ici.\n-# Ouvert par · {user} · `{category}`",
@@ -1595,29 +1620,37 @@
       },
       "settings": {
         "logChannel": "Salon du journal",
-        "logChannelDescription": "Où Moddy publie la fiche de fermeture et le lien vers l'archive. Laissez vide pour ne rien publier.",
+        "logChannelDescription": "Moddy y résume chaque ticket fermé, avec le lien de l'archive",
         "selectLogChannel": "Choisir un salon",
-        "noLogChannel": "Aucun salon de journal",
-        "transcripts": "Archiver les conversations",
-        "transcriptsDescription": "À la fermeture d'un ticket, Moddy conserve toute la conversation pour qu'elle reste lisible depuis le dashboard.",
-        "retention": "Conserver les archives",
+        "noLogChannel": "Aucun",
+        "transcripts": "Conserver les conversations",
+        "transcriptsDescription": "Un ticket fermé reste lisible depuis le dashboard",
+        "retention": "Durée de conservation",
         "retentionDescription": "Durée de conservation d'une conversation fermée. Passé ce délai, elle est supprimée.",
         "retentionUnlimited": "Sans limite",
         "retentionDays_one": "{{count}} jour",
         "retentionDays_other": "{{count}} jours",
-        "retentionCustom": "Personnalisé…",
+        "retentionCustom": "Autre durée",
         "retentionWarningTitle": "Cela va supprimer des conversations",
         "retentionWarningDescription": "Enregistrer avec cette valeur supprimera, lors de la prochaine purge quotidienne, toutes les archives fermées depuis plus de {{days}} jours. Cette action est irréversible.",
         "confirmRetentionTitle": "Raccourcir la conservation ?",
         "confirmRetentionDescription": "Toutes les archives fermées depuis plus de {{days}} jours seront supprimées lors de la prochaine purge quotidienne. Les avis sont conservés, pas les conversations. Cette action est irréversible.",
         "confirmRetentionAction": "Enregistrer et supprimer",
-        "closureDetection": "Détecter les conversations terminées",
-        "closureDetectionDescription": "L'IA de Moddy repère qu'une conversation semble résolue et propose de fermer le ticket. Cela consomme votre quota IA.",
+        "closureDetection": "Proposer la fermeture",
+        "closureDetectionDescription": "Quand la demande semble résolue. Utilise votre quota IA",
         "rating": "Demander un avis",
-        "ratingDescription": "À la fermeture, l'auteur du ticket se voit proposer cinq appréciations et un commentaire facultatif.",
-        "keepChannelOnClose": "Conserver le ticket après fermeture",
-        "keepChannelOnCloseDescription": "Activé, le ticket fermé reste visible dans le dashboard jusqu'à la suppression du salon. Désactivé, il disparaît dès la fermeture. Le salon Discord n'est jamais supprimé automatiquement.",
-        "purgeHint": "Les archives expirées sont supprimées une fois par jour."
+        "ratingDescription": "L'auteur choisit entre cinq appréciations et peut commenter",
+        "keepChannelOnClose": "Garder le ticket dans la liste",
+        "keepChannelOnCloseDescription": "Jusqu'à la suppression de son salon. Sinon, seule l'archive reste",
+        "purgeHint": "Les archives expirées sont supprimées une fois par jour.",
+        "archives": "Archives",
+        "closing": "À la fermeture",
+        "off": "Désactivées",
+        "ratingOn": "Avis demandé",
+        "retentionCustomLabel": "Nombre de jours",
+        "days": "jours",
+        "retentionWarning_one": "Les conversations fermées depuis plus de {{count}} jour seront supprimées définitivement.",
+        "retentionWarning_other": "Les conversations fermées depuis plus de {{count}} jours seront supprimées définitivement."
       },
       "transcripts": {
         "disabledTitle": "L'archivage est désactivé",
@@ -1725,7 +1758,7 @@
         "negativeCount_one": "{{count}} avis négatif",
         "negativeCount_other": "{{count}} avis négatifs",
         "negativeShort": "Négatifs",
-        "negativeOnly": "Mal vécus",
+        "negativeOnly": "Avis négatifs",
         "allTriggers": "À tout moment",
         "byStaff": "Par agent",
         "byStaffHint": "Classement par nombre de tickets traités. Ce nombre provient des archives : un agent peut apparaître sans avoir reçu d'avis.",
@@ -1752,29 +1785,60 @@
           "close_request": "A accepté une demande de fermeture",
           "self_close": "A fermé le ticket lui-même",
           "dm_button": "Est revenu depuis le DM"
-        }
-      }
+        },
+        "period": "Période",
+        "moment": "Moment",
+        "allScores": "Tous les avis",
+        "noComment": "Sans commentaire",
+        "disabledTitle": "Les avis sont désactivés",
+        "disabledDescription": "Moddy ne demande plus d'avis à la fermeture. Ceux déjà reçus restent visibles."
+      },
+      "add": "Ajouter",
+      "preview": "Aperçu",
+      "customized": "Personnalisé",
+      "byDefault": "Par défaut",
+      "toFix": "À corriger",
+      "seeTickets": "Voir les tickets",
+      "language": "Langue",
+      "languageDescription": "Les textes de Moddy suivent la langue du serveur",
+      "roleCount_one": "{{count}} rôle",
+      "roleCount_other": "{{count}} rôles",
+      "configure": "Configurer",
+      "views": {
+        "open": "Ouverts",
+        "closed": "Fermés",
+        "ratings": "Avis",
+        "team": "Équipe"
+      },
+      "team": {
+        "emptyTitle": "Aucun ticket traité",
+        "emptyDescription": "Les membres de votre équipe apparaîtront ici après leurs premiers tickets.",
+        "handled_one": "{{count}} traité",
+        "handled_other": "{{count}} traités",
+        "ratings_one": "{{count}} avis",
+        "ratings_other": "{{count}} avis",
+        "average": "Moyenne {{value}}",
+        "lowSample": "Trop peu d'avis"
+      },
+      "panelQuota_one": "{{count}} panneau sur {{max}}",
+      "panelQuota_other": "{{count}} panneaux sur {{max}}"
     },
     "member_applications": {
       "name": "Candidatures",
       "description": "Examinez les demandes d'adhésion Discord dans un salon de l'équipe.",
-      "configTitle": "Cartes d'examen",
-      "configDescription": "Moddy poste une carte par candidature, avec les boutons Accepter et Refuser. Toutes les décisions se prennent dans Discord.",
       "channel": "Salon d'examen",
-      "channelDescription": "Salon texte ou annonces où les cartes sont postées. Le module est actif dès qu'un salon est choisi ; « Aucun salon » le met en pause.",
+      "channelDescription": "Sans salon, le module est à l'arrêt.",
       "noChannel": "Aucun salon",
       "pingRoles": "Rôles à mentionner",
-      "pingRolesDescription": "Mentionnés à l'arrivée d'une nouvelle candidature.",
       "reviewerRoles": "Rôles examinateurs",
-      "reviewerRolesDescription": "Peuvent accepter ou refuser, en plus des membres qui ont la permission Expulser des membres.",
+      "reviewerRolesDescription": "En plus des membres qui peuvent expulser.",
       "addRole": "Ajouter un rôle…",
       "rejectionReasons": "Motifs de refus",
-      "rejectionReasonsDescription": "Proposés au moment de refuser depuis la carte. Le candidat voit le motif choisi.",
+      "rejectionReasonsDescription": "Proposés au moment de refuser. Le candidat voit le motif choisi.",
       "rejectionReasonLabel": "Motif {{index}}",
       "rejectionReasonPlaceholder": "ex. Réponses incomplètes",
       "addReason": "Ajouter un motif",
       "removeReason": "Retirer ce motif",
-      "applyDelayHint": "Moddy prend les modifications en compte en deux minutes environ.",
       "saved": "Réglages des candidatures enregistrés.",
       "savedDelay": "Moddy les appliquera d'ici deux minutes environ.",
       "diagnostics": {
@@ -1799,23 +1863,26 @@
         "reasonEmpty": "Un motif ne peut pas être vide.",
         "reasonTooLong": "{{max}} caractères au maximum par motif.",
         "reasonDuplicate": "Ce motif figure déjà dans la liste (majuscules comprises)."
-      }
+      },
+      "reviewTitle": "Examen des candidatures",
+      "reviewDescription": "Vous acceptez ou refusez les demandes directement dans Discord.",
+      "reasonsLabel": "Motifs",
+      "reasonsUsed": "{{used}} sur {{max}}",
+      "reasonCount_one": "{{count}} motif",
+      "reasonCount_other": "{{count}} motifs",
+      "noReason": "Aucun",
+      "reasonsInvalid": "À corriger"
     },
     "bump_reminder": {
       "add": "Ajouter un rappel",
-      "edit": "Modifier le rappel",
       "name": "Rappels de bump",
       "description": "Soyez prévenu quand votre serveur peut de nouveau être bumpé sur les annuaires.",
       "remindersTitle": "Rappels",
-      "remindersDescription": "Jusqu'à {{max}} rappel(s) par annuaire.",
       "premiumHint": "{{max}} rappels par annuaire avec Moddy Max.",
       "premiumCta": "Découvrir Moddy Max",
       "remove": "Retirer",
-      "paused": "En pause",
       "unsaved": "Non enregistré",
       "noChannel": "Aucun salon",
-      "intervalDefault": "{{interval}} (délai de l'annuaire)",
-      "intervalCustom": "{{interval}}",
       "emptyTitle": "Aucun rappel",
       "emptyDescription": "Ajoutez un annuaire et le salon où vous bumpez.",
       "saved": "Rappels de bump enregistrés.",
@@ -1825,17 +1892,14 @@
       "pingModes": {
         "auto": {
           "label": "Toujours",
-          "short": "Bumper toujours mentionné",
           "description": "La personne qui a bumpé est toujours mentionnée dans le rappel."
         },
         "button": {
           "label": "Sur demande",
-          "short": "Bumper mentionné sur demande",
           "description": "La personne qui a bumpé n'est mentionnée que si elle clique sur « Me rappeler »."
         },
         "never": {
           "label": "Jamais",
-          "short": "Bumper jamais mentionné",
           "description": "La personne qui a bumpé n'est jamais mentionnée."
         }
       },
@@ -1843,26 +1907,18 @@
         "bot": "Annuaire",
         "botPlaceholder": "Choisir un annuaire",
         "channel": "Salon",
-        "channelDescription": "Salon où vous bumpez et où le rappel est envoyé. Salons texte ou annonces uniquement.",
+        "channelDescription": "Là où vous bumpez et où le rappel est envoyé.",
         "roles": "Rôles à mentionner",
         "rolesPlaceholder": "Ajouter un rôle…",
-        "pingMode": "Mentionner la personne qui a bumpé",
-        "interval": "Délai du rappel",
-        "hours": "h",
-        "minutes": "min",
-        "intervalDescription": "Laissez vide pour utiliser le délai de l'annuaire ({{default}}).",
-        "intervalDescriptionNoDirectory": "Laissez vide pour utiliser le délai de l'annuaire.",
-        "intervalAnnounced": "Si l'annuaire annonce lui-même l'heure du prochain bump, c'est cette heure-là qui compte.",
+        "pingMode": "Mentionner qui a bumpé",
+        "interval": "Délai",
+        "intervalAnnounced": "L'heure annoncée par l'annuaire reste prioritaire.",
         "enabled": "Actif",
-        "enabledDescription": "Un rappel en pause est conservé mais jamais envoyé.",
-        "botFull": "Les annuaires grisés ont déjà {{max}} rappel(s)."
-      },
-      "dialog": {
-        "addTitle": "Ajouter un rappel",
-        "editTitle": "Modifier le rappel",
-        "description": "Les modifications s'enregistrent avec la barre d'enregistrement.",
-        "add": "Ajouter",
-        "apply": "Appliquer"
+        "botFull": "Les annuaires grisés ont atteint la limite ({{max}}).",
+        "intervalDefault": "{{interval}} (annuaire)",
+        "intervalDefaultUnknown": "Annuaire",
+        "intervalCustom": "Autre",
+        "intervalValue": "Délai après un bump"
       },
       "diagnostics": {
         "channelDeleted": "Le salon a été supprimé.",
@@ -1883,7 +1939,26 @@
         "intervalRange": "Entre {{min}} et {{max}}.",
         "duplicateTarget": "Cet annuaire a déjà un rappel dans ce salon.",
         "quota": "{{max}} rappel(s) au maximum pour cet annuaire."
-      }
+      },
+      "submit": "Ajouter",
+      "toFix": "À corriger",
+      "mentionsTitle": "Mentions",
+      "reminderTitle": "Rappel",
+      "noRole": "Aucun rôle",
+      "rolesCount_one": "{{count}} rôle",
+      "rolesCount_other": "{{count}} rôles",
+      "removeTitle": "Retirer ce rappel",
+      "confirmRemoveTitle": "Retirer ce rappel ?",
+      "confirmRemoveDescription": "Son salon, ses rôles et son délai seront perdus.",
+      "tags": {
+        "channelDeleted": "Salon supprimé",
+        "channelUnsupported": "Salon incompatible",
+        "channelMissingPermissions": "Permission manquante",
+        "missingRoles": "Rôle supprimé",
+        "unnotifiedRoles": "Mention muette"
+      },
+      "remindersDescription_one": "Un seul rappel par annuaire.",
+      "remindersDescription_other": "Jusqu'à {{count}} rappels par annuaire."
     },
     "status": {
       "active": "Actif",
@@ -2271,7 +2346,11 @@
       "min": "minutes",
       "h": "heures",
       "d": "jours"
-    }
+    },
+    "page": "Page {{page}} sur {{pages}}",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "dayShort": "j"
   },
   "common": {
     "yes": "Oui",

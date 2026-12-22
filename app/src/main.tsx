@@ -35,6 +35,7 @@ import { PremiumPage } from "@/pages/PremiumPage"
 import { MyCasesPage } from "@/pages/MyCasesPage"
 import { ViolationsPage } from "@/pages/ViolationsPage"
 import { GuildCasesPage } from "@/pages/GuildCasesPage"
+import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
       { path: "violations", element: <ViolationsPage /> },
       { path: "servers/:guildId", element: <GuildOverviewPage /> },
       { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
+      { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
       { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
       { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
       { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },

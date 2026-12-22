@@ -209,6 +209,14 @@ export function DashboardPage({ user }: DashboardPageProps) {
       ]
     }
 
+    // /servers/:guildId/tickets — les vrais tickets
+    if (path.match(/^\/servers\/\d+\/tickets$/) && guildDetail) {
+      return [
+        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
+        { label: t('modules.tickets.name') },
+      ]
+    }
+
     // /servers/:guildId/settings — réglages du serveur
     if (path.match(/^\/servers\/\d+\/settings$/) && guildDetail) {
       return [

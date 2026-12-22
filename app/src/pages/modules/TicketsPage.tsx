@@ -1,664 +1,315 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
-import { ClockIcon, PlusIcon, TicketIcon } from "@/components/icons"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { useSearchParams } from "react-router-dom"
+
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { ApplyNotice, Notice } from "@/components/tickets/fields"
-import { CategoryDialog } from "@/components/tickets/category-dialog"
-import { PanelCard } from "@/components/tickets/panel-card"
-import { RatingsPanel } from "@/components/tickets/ratings-panel"
-import { TicketExplorer } from "@/components/tickets/ticket-explorer"
-import { TicketsSettingsPanel } from "@/components/tickets/settings-panel"
-import i18n from "@/i18n"
+  Action,
+  ConfirmDialog,
+  EmptyState,
+  ItemRow,
+  ModulePage,
+  Notice,
+  Section,
+  SettingsPage,
+  Status,
+} from "@/components/kit"
+import { AddIcon, TicketIcon } from "@/components/kit/icons"
+import {
+  CategoryAccess,
+  CategoryChannel,
+  CategoryHandling,
+  CategoryHome,
+  CategoryMessages,
+  CategoryRole,
+  CategoryTeam,
+} from "@/components/tickets/config/category-views"
+import { PanelLookView, PanelView } from "@/components/tickets/config/panel-views"
+import { ArchiveSettings, ClosingSettings } from "@/components/tickets/config/settings-views"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { useSanctionGates } from "@/contexts/SanctionContext"
-import { ApiError } from "@/lib/auth"
-import { handleSaveError } from "@/lib/handle-error"
-import { logger } from "@/lib/logger"
-import { sanctionBlockedError } from "@/lib/sanctions"
+import { useTicketsConfig } from "@/hooks/useTicketsConfig"
 import {
+  CATEGORY_VIEW_FIELDS,
+  PANEL_LOOK_FIELDS,
   canAddPanel,
-  createTicketCategory,
-  createTicketPanel,
-  isSaveConflict,
-  issuesByField,
-  mapTicketsApiError,
-  openTicketsForCategory,
+  categoryFieldKey,
+  panelFieldKey,
   retentionShrinks,
-  serializeTicketsConfig,
-  ticketsApplyFeedback,
-  validateTicketsConfig,
+  type CategoryView,
 } from "@/lib/tickets"
-import type { TicketsApplyFeedback } from "@/lib/tickets"
-import {
-  deleteTicketsConfig,
-  getOrphanTickets,
-  getTickets,
-  getTicketsConfig,
-  getTicketsLimits,
-  saveTicketsConfig,
-} from "@/services/tickets"
-import { TICKET_SETTINGS_DEFAULTS } from "@/types/api"
-import type {
-  Ticket,
-  TicketCategory,
-  TicketPanel,
-  TicketsLimits,
-  TicketsSettings,
-} from "@/types/api"
 
 const MODULE_ID = "tickets"
 
-/**
- * Garde de chargement : le formulaire attend les salons et les rôles du serveur.
- * Sans ça, une arrivée directe sur l'URL monte des sélecteurs vides.
- */
 export function TicketsPage() {
-  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
+  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData, selectedGuildId } = useGuildContext()
 
-  if (guildError || isLoadingGuild || !isGuildReady) {
+  if (guildError || isLoadingGuild || !isGuildReady || !selectedGuildId) {
     return (
       <ModulePage moduleId={MODULE_ID} loading={!guildError} error={guildError} onRetry={refreshGuildData}>
         {null}
       </ModulePage>
     )
   }
-
-  return <TicketsForm />
+  return <TicketsConfigPage key={selectedGuildId} guildId={selectedGuildId} />
 }
 
-function TicketsForm() {
+/** Une sous-page de la configuration. */
+type Target = { panel?: string; category?: string; view?: string; role?: string }
+
+function TicketsConfigPage({ guildId }: { guildId: string }) {
   const { t } = useTranslation()
-  const { selectedGuildId, channels, roles, syncModule } = useGuildContext()
-  const gates = useSanctionGates(selectedGuildId)
-  const guildId = selectedGuildId as string
-
-  const [savedPanels, setSavedPanels] = useState<TicketPanel[] | null>(null)
-  const [panels, setPanels] = useState<TicketPanel[]>([])
-  // Les réglages vivent dans **le même document** que les panneaux : un seul
-  // brouillon, une seule écriture, un seul bouton « enregistrer ».
-  const [savedSettings, setSavedSettings] = useState<TicketsSettings>(TICKET_SETTINGS_DEFAULTS)
-  const [settings, setSettings] = useState<TicketsSettings>(TICKET_SETTINGS_DEFAULTS)
-  /** Abaisser la rétention efface des conversations : on le fait confirmer. */
+  const { channels, roles: allRoles } = useGuildContext()
+  const config = useTicketsConfig(guildId)
+  const [params, setParams] = useSearchParams()
   const [confirmRetention, setConfirmRetention] = useState(false)
-  const [limits, setLimits] = useState<TicketsLimits | null>(null)
-  const [orphanCount, setOrphanCount] = useState(0)
-  /** Tickets ouverts — servent d'avertissement avant de supprimer une catégorie. */
-  const [openTickets, setOpenTickets] = useState<Ticket[]>([])
-  /** `false` tant que le serveur n'a jamais configuré le module (GET → 404). */
-  const [isConfigured, setIsConfigured] = useState(false)
 
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [openPanelId, setOpenPanelId] = useState<string | null>(null)
-  const [editing, setEditing] = useState<{ panelId: string; categoryId: string } | null>(null)
-  const [pendingDelete, setPendingDelete] = useState<
-    { panelId: string; category: TicketCategory } | null
-  >(null)
-  const [apiErrors, setApiErrors] = useState<{ fields: Record<string, string>; global: string[] }>({
-    fields: {},
-    global: [],
-  })
-  /** Dernier accusé du bot, affiché de façon persistante. */
-  const [feedback, setFeedback] = useState<TicketsApplyFeedback | null>(null)
-  /** Une sauvegarde est déjà en vol côté backend (409, verrou par serveur). */
-  const [conflict, setConflict] = useState(false)
+  const { draft, saved, errors, limits } = config
+  const roles = allRoles.filter((r) => r.name !== "@everyone")
+  const view = params.get("view")
+  const panel = draft.panels.find((p) => p.id === params.get("panel"))
+  const category = panel?.categories.find((c) => c.id === params.get("category"))
+  const roleId = params.get("role")
 
-  /** Verrou local : une seule sauvegarde en vol, double-clic ignoré. */
-  const savingRef = useRef(false)
+  const go = (target: Target = {}, replace = false) =>
+    setParams(Object.fromEntries(Object.entries(target).filter(([, v]) => v)) as Record<string, string>, { replace })
 
-  // ── Chargement ────────────────────────────────────────────────────────────
-
-  const loadSideData = useCallback(async () => {
-    // Aucune de ces routes n'est critique : la page reste utilisable sans.
-    const [limitsResult, orphansResult, openResult] = await Promise.allSettled([
-      getTicketsLimits(guildId),
-      getOrphanTickets(guildId),
-      getTickets(guildId, { status: "open", limit: 200 }),
-    ])
-    if (limitsResult.status === "fulfilled") setLimits(limitsResult.value)
-    else logger.warn("module:tickets", "Limits failed", limitsResult.reason)
-    if (orphansResult.status === "fulfilled") setOrphanCount(orphansResult.value.count)
-    if (openResult.status === "fulfilled") setOpenTickets(openResult.value.tickets)
-  }, [guildId])
-
-  useEffect(() => {
-    let cancelled = false
-
-    const load = async () => {
-      setIsLoading(true)
-      setLoadError(null)
-      try {
-        const config = await getTicketsConfig(guildId)
-        if (cancelled) return
-        // 404 = jamais configuré → on part d'une liste vide, pas d'une erreur.
-        setIsConfigured(config !== null)
-        setSavedPanels(config?.panels ?? [])
-        setPanels(config?.panels ?? [])
-        setSavedSettings(config?.settings ?? TICKET_SETTINGS_DEFAULTS)
-        setSettings(config?.settings ?? TICKET_SETTINGS_DEFAULTS)
-      } catch (e) {
-        if (cancelled) return
-        logger.error("module:tickets", "Load failed", e)
-        setLoadError(e instanceof Error ? e.message : "Failed to load module config")
-      } finally {
-        if (!cancelled) setIsLoading(false)
+  /** Une erreur se corrige là où elle est : on y emmène directement. */
+  const goToFirstError = () => {
+    for (const p of draft.panels) {
+      for (const c of p.categories) {
+        const has = (fields: string[]) => fields.some((f) => errors[categoryFieldKey(p.id, c.id, f)])
+        const views = Object.entries(CATEGORY_VIEW_FIELDS) as [CategoryView, string[]][]
+        const target = views.find(([, fields]) => has(fields))
+        if (target) return go({ panel: p.id, category: c.id, view: target[0] })
+        if (has(["name", "emoji", "button_style", "description"])) return go({ panel: p.id, category: c.id })
       }
-      if (!cancelled) await loadSideData()
+      if (PANEL_LOOK_FIELDS.some((f) => errors[panelFieldKey(p.id, f)])) return go({ panel: p.id, view: "look" })
+      if (Object.keys(errors).some((k) => k.startsWith(panelFieldKey(p.id, "")))) return go({ panel: p.id })
     }
+    if (Object.keys(errors).some((k) => k.startsWith("settings."))) go({ view: "archives" })
+  }
 
-    load()
-    return () => {
-      cancelled = true
+  const requestSave = () => {
+    if (Object.keys(errors).length > 0) goToFirstError()
+    else if (saved && retentionShrinks(saved.settings.transcript_retention_days, draft.settings.transcript_retention_days)) {
+      // Raccourcir la conservation efface des conversations : jamais sans un oui.
+      return setConfirmRetention(true)
     }
-  }, [guildId, loadSideData])
+    return config.save()
+  }
 
-  // ── Brouillon ─────────────────────────────────────────────────────────────
+  const form = { dirty: config.dirty, saving: config.saving, onSave: requestSave, onDiscard: config.discard }
 
-  const patchPanel = useCallback((panelId: string, changes: Partial<TicketPanel>) => {
-    setPanels((prev) => prev.map((p) => (p.id === panelId ? { ...p, ...changes } : p)))
-  }, [])
-
-  const patchCategory = useCallback(
-    (panelId: string, categoryId: string, changes: Partial<TicketCategory>) => {
-      setPanels((prev) =>
-        prev.map((p) =>
-          p.id === panelId
-            ? {
-                ...p,
-                categories: p.categories.map((c) =>
-                  c.id === categoryId ? { ...c, ...changes } : c
-                ),
-              }
-            : p
-        )
-      )
-    },
-    []
-  )
-
-  const addPanel = useCallback(() => {
-    setPanels((prev) => {
-      const panel = createTicketPanel(
-        t("modules.tickets.panel.defaultName", { index: prev.length + 1 }),
-        prev
-      )
-      setOpenPanelId(panel.id)
-      return [...prev, panel]
-    })
-  }, [t])
-
-  const addCategory = useCallback(
-    (panelId: string) => {
-      setPanels((prev) => {
-        const takenIds = prev.flatMap((p) => p.categories.map((c) => c.id))
-        return prev.map((p) => {
-          if (p.id !== panelId) return p
-          const category = createTicketCategory(
-            t("modules.tickets.category.defaultName", { index: p.categories.length + 1 }),
-            takenIds
-          )
-          setEditing({ panelId, categoryId: category.id })
-          return { ...p, categories: [...p.categories, category] }
-        })
-      })
-    },
-    [t]
-  )
-
-  const removePanel = useCallback((panelId: string) => {
-    setPanels((prev) => prev.filter((p) => p.id !== panelId))
-  }, [])
-
-  const removeCategory = useCallback((panelId: string, categoryId: string) => {
-    setPanels((prev) =>
-      prev.map((p) =>
-        p.id === panelId
-          ? { ...p, categories: p.categories.filter((c) => c.id !== categoryId) }
-          : p
-      )
-    )
-  }, [])
-
-  // ── Validation ────────────────────────────────────────────────────────────
-
-  const issues = useMemo(
-    () => validateTicketsConfig(panels, { limits, channels, settings }),
-    [panels, limits, channels, settings]
-  )
-
-  const fieldErrors = useMemo(() => {
-    const map: Record<string, string> = {}
-    for (const [field, issue] of issuesByField(issues)) {
-      map[field] = t(issue.key, issue.params)
-    }
-    // Le message du backend l'emporte : il est plus précis que le nôtre.
-    return { ...map, ...apiErrors.fields }
-  }, [issues, apiErrors.fields, t])
-
-  const globalIssues = useMemo(
-    () => [
-      ...issues.filter((i) => i.field === null).map((i) => t(i.key, i.params)),
-      ...apiErrors.global,
-    ],
-    [issues, apiErrors.global, t]
-  )
-
-  const isDirty = useMemo(() => {
-    if (!savedPanels) return false
-    return (
-      JSON.stringify(serializeTicketsConfig(panels, settings)) !==
-      JSON.stringify(serializeTicketsConfig(savedPanels, savedSettings))
-    )
-  }, [panels, settings, savedPanels, savedSettings])
-
-  const openTicketCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const ticket of openTickets) {
-      if (ticket.category_id) counts[ticket.category_id] = (counts[ticket.category_id] ?? 0) + 1
-    }
-    return counts
-  }, [openTickets])
-
-  // ── Sauvegarde ────────────────────────────────────────────────────────────
-
-  const handleSave = useCallback(async () => {
-    // Une seule requête en vol : le backend n'en accepte qu'une par serveur, et
-    // deux sauvegardes qui se croisent s'écrasent (last-writer-wins côté bot).
-    if (savingRef.current) return
-
-    setConfirmRetention(false)
-
-    // Sous sanction, activer un module *jamais configuré* est refusé. On le dit
-    // ici plutôt que d'attendre le 403 : le message est le même, mais la
-    // sauvegarde (plusieurs secondes) n'est pas lancée pour rien.
-    if (!isConfigured && !gates.canEnableNewModule) {
-      handleSaveError(sanctionBlockedError("new_module_blocked", gates.effective), {
-        title: t("modules.saveError"),
-      })
-      return
-    }
-
-    // Les refus certains sont bloqués ici : le 422 est le filet, pas l'UX. Un
-    // panneau sans salon, lui, reste un brouillon parfaitement enregistrable.
-    if (issues.length > 0) {
-      toast.error(t("modules.saveError"), {
-        description: t("modules.tickets.validation.blocked", { count: issues.length }),
-      })
-      return
-    }
-
-    savingRef.current = true
-    setIsSaving(true)
-    setConflict(false)
-    setApiErrors({ fields: {}, global: [] })
-    const sent = panels
-    logger.event("module:tickets", "Save", { panels: sent.length })
-
-    try {
-      const { config, apply } = await saveTicketsConfig(guildId, sent, settings)
-      // La réponse porte les `message_id` frais : c'est elle le nouvel état.
-      setSavedPanels(config.panels)
-      setPanels(config.panels)
-      setSavedSettings(config.settings)
-      setSettings(config.settings)
-      setIsConfigured(true)
-      // La vue d'ensemble et la sidebar lisent `modules` du contexte : sans
-      // cette synchro elles resteraient sur l'état d'avant la sauvegarde.
-      syncModule(MODULE_ID, { panels: config.panels, settings: config.settings })
-
-      // Un 200 ne veut pas dire que Discord a suivi — l'accusé du bot décide.
-      const result = ticketsApplyFeedback(apply)
-      setFeedback(result)
-      notify(result)
-      logger.success("module:tickets", "Saved", { level: result.level })
-
-      // Les compteurs de quota et les orphelins ont bougé.
-      await loadSideData()
-    } catch (e) {
-      logger.error("module:tickets", "Save failed", e)
-      if (isSaveConflict(e)) {
-        // Ne jamais retenter en boucle : une sauvegarde est déjà en vol,
-        // peut-être depuis un autre onglet.
-        setConflict(true)
-        return
-      }
-      if (e instanceof ApiError && e.status === 422) {
-        const mapped = mapTicketsApiError(e, sent)
-        setApiErrors(mapped)
-        toast.error(t("modules.saveError"), {
-          description: mapped.global[0] ?? t("modules.tickets.validation.fieldErrors"),
-        })
-        return
-      }
-      handleSaveError(e, { title: t("modules.saveError") })
-    } finally {
-      savingRef.current = false
-      setIsSaving(false)
-    }
-  }, [guildId, panels, settings, issues, isConfigured, gates, syncModule, loadSideData, t])
-
-  /**
-   * Point d'entrée du bouton « enregistrer ». Abaisser `transcript_retention_days`
-   * fait **supprimer des conversations** par le bot à sa prochaine purge, et ce
-   * n'est pas réversible : on ne l'écrit jamais sans un oui explicite.
-   */
-  const requestSave = useCallback(() => {
-    if (retentionShrinks(savedSettings.transcript_retention_days, settings.transcript_retention_days)) {
-      setConfirmRetention(true)
-      return
-    }
-    handleSave()
-  }, [savedSettings.transcript_retention_days, settings.transcript_retention_days, handleSave])
-
-  const handleDiscard = useCallback(() => {
-    if (!savedPanels) return
-    setPanels(savedPanels)
-    setSettings(savedSettings)
-    setApiErrors({ fields: {}, global: [] })
-  }, [savedPanels, savedSettings])
-
-  const handleDisable = useCallback(async () => {
-    const apply = await deleteTicketsConfig(guildId)
-    setSavedPanels([])
-    setPanels([])
-    setSavedSettings(TICKET_SETTINGS_DEFAULTS)
-    setSettings(TICKET_SETTINGS_DEFAULTS)
-    setIsConfigured(false)
-    setApiErrors({ fields: {}, global: [] })
-    syncModule(MODULE_ID, null)
-    const result = ticketsApplyFeedback(apply)
-    setFeedback(result)
-    notify(result)
-    await loadSideData()
-  }, [guildId, syncModule, loadSideData])
-
-  // ── Rendu ─────────────────────────────────────────────────────────────────
-
-  const editingPanel = editing ? panels.find((p) => p.id === editing.panelId) : undefined
-  const editingCategory = editingPanel?.categories.find((c) => c.id === editing?.categoryId)
-
-  return (
-    <ModulePage
-      moduleId={MODULE_ID}
-      loading={isLoading || savedPanels === null}
-      error={loadError}
-      onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId={MODULE_ID} onReset={handleDisable} />}
+  const notice = config.conflict ? (
+    <Notice
+      tone="warning"
+      title={t("modules.tickets.conflict.title")}
+      action={{ label: t("modules.tickets.conflict.retry"), onClick: () => void config.save(), pending: config.saving }}
+      onDismiss={config.dismissConflict}
     >
-      {savedPanels !== null && (
-        <>
-      {/* Tickets orphelins — supprimer une catégorie ne ferme pas ses tickets. */}
-      {orphanCount > 0 && (
-        <Notice level="warning" title={t("modules.tickets.orphans.title", { count: orphanCount })}>
-          {t("modules.tickets.orphans.description")}
-        </Notice>
-      )}
+      {t("modules.tickets.conflict.description")}
+    </Notice>
+  ) : config.globalErrors.length > 0 ? (
+    <Notice tone="danger" title={t("modules.tickets.validation.title")} items={config.globalErrors} />
+  ) : config.feedback ? (
+    <Notice
+      tone={config.feedback.level === "error" ? "danger" : config.feedback.level}
+      title={t(config.feedback.key, config.feedback.params)}
+      items={config.feedback.problems.map((p) => t(p.key, p.params))}
+      onDismiss={config.dismissFeedback}
+    />
+  ) : config.orphanCount > 0 && !panel && !view ? (
+    <Notice tone="warning" title={t("modules.tickets.orphans.title", { count: config.orphanCount })}>
+      {t("modules.tickets.orphans.description")}
+    </Notice>
+  ) : undefined
 
-      {/* Une sauvegarde est déjà en vol (peut-être depuis un autre onglet). */}
-      {conflict && (
-        <Notice
-          level="warning"
-          title={t("modules.tickets.conflict.title")}
-          onDismiss={() => setConflict(false)}
+  const root = { label: t("modules.tickets.name"), onClick: () => go() }
+  const page = { form, notice }
+
+  const content = () => {
+    if (panel && category) {
+      const at = { panel: panel.id, category: category.id }
+      const props = {
+        config,
+        panel,
+        category,
+        channels,
+        roles,
+        guildId,
+        onOpen: (target: Target) => go({ ...at, ...target }),
+      }
+      const name = category.name || t("modules.tickets.category.untitled")
+      const back = { label: name, onClick: () => go(at) }
+
+      if (view === "team" && roleId && roleId in category.permissions) {
+        const toTeam = () => go({ ...at, view: "team" })
+        return (
+          <SettingsPage
+            key={roleId}
+            title={roles.find((r) => r.id === roleId)?.name ?? t("modules.tickets.permissions.deletedRole")}
+            back={{ label: t("modules.tickets.category.views.team"), onClick: toTeam }}
+            {...page}
+          >
+            <CategoryRole {...props} roleId={roleId} onRemoved={toTeam} />
+          </SettingsPage>
+        )
+      }
+
+      const views = {
+        access: CategoryAccess,
+        team: CategoryTeam,
+        channel: CategoryChannel,
+        messages: CategoryMessages,
+        handling: CategoryHandling,
+      }
+      if (view && view in views) {
+        const View = views[view as CategoryView]
+        return (
+          <SettingsPage
+            key={view}
+            title={t(`modules.tickets.category.views.${view}`)}
+            description={view === "messages" ? t("modules.tickets.leaveEmptyForDefault") : undefined}
+            back={back}
+            {...page}
+          >
+            <View {...props} />
+          </SettingsPage>
+        )
+      }
+      return (
+        <SettingsPage
+          key={category.id}
+          title={name}
+          back={{ label: panel.name || t("modules.tickets.panel.untitled"), onClick: () => go({ panel: panel.id }) }}
+          {...page}
+        >
+          <CategoryHome {...props} onRemoved={() => go({ panel: panel.id }, true)} />
+        </SettingsPage>
+      )
+    }
+
+    if (panel) {
+      const name = panel.name || t("modules.tickets.panel.untitled")
+      return view === "look" ? (
+        <SettingsPage
+          key="look"
+          title={t("modules.tickets.panel.look")}
+          back={{ label: name, onClick: () => go({ panel: panel.id }) }}
+          {...page}
+        >
+          <PanelLookView config={config} panel={panel} guildId={guildId} />
+        </SettingsPage>
+      ) : (
+        <SettingsPage key={panel.id} title={name} back={root} {...page}>
+          <PanelView
+            config={config}
+            panel={panel}
+            channels={channels}
+            guildId={guildId}
+            onOpen={(target) => go({ panel: panel.id, ...target })}
+            onRemoved={() => go({}, true)}
+          />
+        </SettingsPage>
+      )
+    }
+
+    const canAdd = canAddPanel(draft.panels, limits)
+    const add = () => go({ panel: config.addPanel() })
+    const tab = view === "archives" || view === "closing" ? view : "panels"
+    const hasSettingsError = Object.keys(errors).some((k) => k.startsWith("settings."))
+
+    return (
+      <ModulePage
+        moduleId={MODULE_ID}
+        loading={config.loading}
+        error={config.loadError}
+        onRetry={config.retry}
+        link={{ label: t("modules.tickets.seeTickets"), to: `/servers/${guildId}/tickets`, icon: TicketIcon }}
+        // Sans panneau, rien d'autre à régler : l'écran ne propose que d'en créer un.
+        tabs={
+          draft.panels.length > 0
+            ? {
+                value: tab,
+                onChange: (v) => go(v === "panels" ? {} : { view: v }, true),
+                items: [
+                  { value: "panels", label: t("modules.tickets.tabs.settings") },
+                  {
+                    value: "archives",
+                    label: t("modules.tickets.settings.archives"),
+                    alert: hasSettingsError ? t("modules.tickets.toFix") : undefined,
+                  },
+                  { value: "closing", label: t("modules.tickets.settings.closing") },
+                ],
+              }
+            : undefined
+        }
+        onReset={config.disable}
+        {...page}
+      >
+        {tab === "archives" ? (
+          <ArchiveSettings config={config} channels={channels} />
+        ) : tab === "closing" ? (
+          <ClosingSettings config={config} />
+        ) : (
+        <Section
+          title={
+            limits && draft.panels.length > 0
+              ? t("modules.tickets.panelQuota", { count: draft.panels.length, max: limits.max_panels })
+              : t("modules.tickets.tabs.settings")
+          }
           action={
-            <Button size="sm" variant="outline" onClick={handleSave} disabled={isSaving}>
-              {t("modules.tickets.conflict.retry")}
-            </Button>
+            draft.panels.length > 0 && (
+              <Action label={t("modules.tickets.add")} icon={AddIcon} onClick={add} disabled={!canAdd} />
+            )
           }
         >
-          {t("modules.tickets.conflict.description")}
-        </Notice>
-      )}
-
-      {feedback && <ApplyNotice feedback={feedback} onDismiss={() => setFeedback(null)} />}
-
-      {globalIssues.length > 0 && (
-        <Notice level="error" title={t("modules.tickets.validation.title")}>
-          <ul className="list-disc pl-4">
-            {globalIssues.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-
-      <Tabs defaultValue="settings">
-        {/* Quatre onglets sur un petit écran : la liste défile pour elle seule
-            plutôt que d'élargir la page. */}
-        <div className="-mx-1 overflow-x-auto px-1 scrollbar-none">
-          <TabsList>
-            <TabsTrigger value="settings">{t("modules.tickets.tabs.settings")}</TabsTrigger>
-            <TabsTrigger value="general">{t("modules.tickets.tabs.general")}</TabsTrigger>
-            <TabsTrigger value="tickets">{t("modules.tickets.tabs.tickets")}</TabsTrigger>
-            <TabsTrigger value="ratings">{t("modules.tickets.tabs.ratings")}</TabsTrigger>
-          </TabsList>
-        </div>
-
-        {/* ── Configuration ────────────────────────────────────────────── */}
-        <TabsContent value="settings" className="flex flex-col gap-4 pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {limits
-                ? t("modules.tickets.panelQuota", {
-                    count: panels.length,
-                    max: limits.max_panels,
-                  })
-                : t("modules.tickets.panelQuotaUnknown")}
-            </p>
-            {limits && !limits.premium && (
-              <Badge variant="secondary">{t("modules.tickets.freePlan")}</Badge>
-            )}
-          </div>
-
-          {panels.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
-              <TicketIcon className="size-6 text-muted-foreground" />
-              <p className="text-sm font-medium">{t("modules.tickets.empty.title")}</p>
-              <p className="text-xs text-muted-foreground">{t("modules.tickets.empty.description")}</p>
-            </div>
+          {draft.panels.length === 0 ? (
+            <EmptyState
+              icon={TicketIcon}
+              title={t("modules.tickets.empty.title")}
+              description={t("modules.tickets.empty.description")}
+              action={<Action label={t("modules.tickets.addPanel")} icon={AddIcon} onClick={add} />}
+            />
           ) : (
-            <div className="flex flex-col gap-3">
-              {panels.map((panel) => (
-                <PanelCard
-                  key={panel.id}
-                  panel={panel}
-                  guildId={guildId}
-                  channels={channels}
-                  limits={limits}
-                  errors={fieldErrors}
-                  isOpen={openPanelId === panel.id}
-                  onToggle={(open) => setOpenPanelId(open ? panel.id : null)}
-                  onChange={(changes) => patchPanel(panel.id, changes)}
-                  onDelete={() => removePanel(panel.id)}
-                  onAddCategory={() => addCategory(panel.id)}
-                  onEditCategory={(category) =>
-                    setEditing({ panelId: panel.id, categoryId: category.id })
-                  }
-                  onDeleteCategory={(category) =>
-                    setPendingDelete({ panelId: panel.id, category })
-                  }
-                  openTicketCounts={openTicketCounts}
+            draft.panels.map((p) => {
+              const channel = channels.find((c) => c.id === p.channel_id)
+              const broken = Object.keys(errors).some((k) => k.startsWith(`p:${p.id}.`))
+              return (
+                <ItemRow
+                  key={p.id}
+                  icon={TicketIcon}
+                  title={p.name || t("modules.tickets.panel.untitled")}
+                  description={[
+                    channel ? `# ${channel.name}` : t("modules.tickets.panel.draft"),
+                    t("modules.tickets.panel.categoryCount", { count: p.categories.length }),
+                  ].join(" · ")}
+                  tag={broken && <Status tone="danger" label={t("modules.tickets.toFix")} />}
+                  enabled={p.enabled}
+                  onEnabledChange={(enabled) => config.patchPanel(p.id, { enabled })}
+                  onOpen={() => go({ panel: p.id })}
                 />
-              ))}
-            </div>
+              )
+            })
           )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addPanel}
-              disabled={!canAddPanel(panels, limits)}
-              className="w-fit"
-            >
-              <PlusIcon className="size-4" />
-              {t("modules.tickets.addPanel")}
-            </Button>
-            {!canAddPanel(panels, limits) && limits && (
-              <p className="text-xs text-warning">
-                {t("modules.tickets.panelCapReached", { max: limits.max_panels })}
-              </p>
-            )}
-          </div>
-
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ClockIcon className="mt-0.5 size-3.5 shrink-0" />
-            {t("modules.tickets.saveDurationHint")}
-          </p>
-
-        </TabsContent>
-
-        {/* ── Réglages du module ──────────────────────────────────────── */}
-        <TabsContent value="general" className="pt-4">
-          <TicketsSettingsPanel
-            settings={settings}
-            savedSettings={savedSettings}
-            channels={channels}
-            errors={fieldErrors}
-            onChange={(changes) => setSettings((prev) => ({ ...prev, ...changes }))}
-          />
-        </TabsContent>
-
-        {/* ── Tickets réels + archives (lecture seule) ─────────────────── */}
-        {/* Un seul onglet : un ticket fermé s'ouvre directement sur sa
-            transcription, il n'y a plus d'onglet « Archives » séparé. */}
-        <TabsContent value="tickets" className="pt-4">
-          <TicketExplorer guildId={guildId} panels={savedPanels} settings={savedSettings} />
-        </TabsContent>
-
-        {/* ── Avis ─────────────────────────────────────────────────────── */}
-        <TabsContent value="ratings" className="pt-4">
-          <RatingsPanel guildId={guildId} panels={savedPanels} />
-        </TabsContent>
-      </Tabs>
-
-      {editingPanel && editingCategory && (
-        <CategoryDialog
-          panel={editingPanel}
-          category={editingCategory}
-          guildId={guildId}
-          channels={channels}
-          roles={roles}
-          errors={fieldErrors}
-          onChange={(changes) => patchCategory(editingPanel.id, editingCategory.id, changes)}
-          onClose={() => setEditing(null)}
-        />
-      )}
-
-      {/* Supprimer une catégorie ne ferme pas ses tickets ouverts : ils
-          restent, et le bot répond « catégorie disparue » à toute action. */}
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("modules.tickets.category.confirmDeleteTitle", {
-                name: pendingDelete?.category.name || pendingDelete?.category.id,
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDelete &&
-              openTicketsForCategory(openTickets, pendingDelete.category.id).length > 0
-                ? t("modules.tickets.category.confirmDeleteOpen", {
-                    count: openTicketsForCategory(openTickets, pendingDelete.category.id).length,
-                  })
-                : t("modules.tickets.category.confirmDeleteDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("modules.tickets.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (pendingDelete) removeCategory(pendingDelete.panelId, pendingDelete.category.id)
-                setPendingDelete(null)
-              }}
-            >
-              {t("modules.tickets.category.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Baisser la rétention **supprime des conversations** : le bot efface, à
-          sa prochaine purge quotidienne, toute archive fermée depuis plus de N
-          jours. Ce n'est pas réversible — d'où un oui explicite, jamais un
-          simple enregistrement. */}
-      <AlertDialog open={confirmRetention} onOpenChange={setConfirmRetention}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("modules.tickets.settings.confirmRetentionTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("modules.tickets.settings.confirmRetentionDescription", {
-                days: settings.transcript_retention_days,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("modules.tickets.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={handleSave}
-            >
-              {t("modules.tickets.settings.confirmRetentionAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <UnsavedBar
-        isDirty={isDirty}
-        isSaving={isSaving}
-        onSave={requestSave}
-        onDiscard={handleDiscard}
-      />
-        </>
-      )}
-    </ModulePage>
-  )
-}
-
-/** Toast correspondant à l'accusé du bot (le détail reste affiché sur la page). */
-function notify(feedback: TicketsApplyFeedback) {
-  const t = i18n.t.bind(i18n)
-  const message = t(feedback.key, feedback.params)
-  const description =
-    feedback.problems.length > 0
-      ? feedback.problems.map((p) => t(p.key, p.params)).join(" ")
-      : undefined
-
-  switch (feedback.level) {
-    case "error":
-      toast.error(message, { description })
-      break
-    case "warning":
-      toast.warning(message, { description })
-      break
-    case "info":
-      toast.info(message, { description })
-      break
-    default:
-      toast.success(message, { description })
+          </Section>
+        )}
+      </ModulePage>
+    )
   }
+
+  return (
+    <>
+      {content()}
+      <ConfirmDialog
+        open={confirmRetention}
+        onOpenChange={setConfirmRetention}
+        title={t("modules.tickets.settings.confirmRetentionTitle")}
+        description={t("modules.tickets.settings.confirmRetentionDescription", {
+          days: draft.settings.transcript_retention_days,
+        })}
+        action={t("modules.tickets.settings.confirmRetentionAction")}
+        onConfirm={config.save}
+      />
+    </>
+  )
 }

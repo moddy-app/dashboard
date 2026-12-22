@@ -633,6 +633,7 @@ i18n.changeLanguage('fr')
 ### Kit de page (à lire en premier : `docs/design-system.md`, galerie `/design`)
 - Toute page nouvelle ou refaite s'assemble **uniquement** avec `@/components/kit` ; ces règles **priment** sur les suivantes pour les pages converties (listées dans `KIT_PAGES`, `app/eslint.config.js`) : icônes `kit/icons` (Phosphor), `ModulePage` du kit, édition d'un élément de collection sur sa propre page.
 - Le kit assemble les composants shadcn **Maia tels quels** (angles très arrondis) : ne jamais les redessiner.
+- Une page = un sujet, courte (un écran environ, 8 lignes et 3 sections au plus) ; le reste s'ouvre sur sa propre page par `LinkRow`.
 - Champ à droite du nom, carte sans contour, configuration et données réelles jamais sur la même page.
 - Cadre (barre latérale, fil d'Ariane) : structure conservée, léger et peu chargé, voir « Le cadre » dans `docs/design-system.md`. Icônes `kit/icons` dans le cadre et dans le registre `MODULES`.
 - Messages d'un dossier : composants shadcn `Message` / `Bubble` / `Marker`.

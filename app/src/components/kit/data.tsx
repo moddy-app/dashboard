@@ -9,9 +9,10 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker"
 import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/message"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { PersonAvatar } from "@/components/kit/elements"
-import { ArrowUpIcon, BackIcon } from "@/components/kit/icons"
+import { ArrowUpIcon, BackIcon, OpenRowIcon } from "@/components/kit/icons"
 import { PageRoot } from "@/components/kit/page"
 import { space } from "@/components/kit/space"
 import type { KitIcon } from "@/components/kit/types"
@@ -40,26 +41,126 @@ export function ListGroup({ label, count, children }: { label?: string; count?: 
 interface ListRowProps {
   /** Numéro ou référence courte, en tête de ligne. */
   reference?: string
+  person?: { name: string; image?: string | null }
   title: string
-  /** Colonnes secondaires, dans le même ordre sur toutes les lignes. Masquées si la place manque. */
+  /** Texte écrit par quelqu'un : il s'affiche en entier, sur plusieurs lignes. */
+  wrap?: boolean
+  /** Colonnes secondaires, dans le même ordre sur toutes les lignes. Sous le titre si la place manque. */
   cells?: ReactNode[]
   /** Date ou durée, à l'extrémité droite. */
   meta?: string
-  onOpen: () => void
+  /** Ouverture en cours. */
+  pending?: boolean
+  onOpen?: () => void
+  /** Adresse hors du dashboard, ouverte dans un nouvel onglet. */
+  href?: string
 }
 
-export function ListRow({ reference, title, cells, meta, onOpen }: ListRowProps) {
-  return (
-    <button type="button" onClick={onOpen} className={cn("-mx-3 flex min-h-11 items-center gap-4 px-3 py-2", ROW)}>
+export function ListRow({ reference, person, title, wrap, cells, meta, pending, onOpen, href }: ListRowProps) {
+  const body = (
+    <>
       {reference && <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{reference}</span>}
-      <span className="min-w-0 flex-1 truncate">{title}</span>
-      {cells?.map((cell, i) => (
-        <span key={i} className="hidden w-32 shrink-0 truncate text-muted-foreground @[800px]/kit:block">
-          {cell}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 @[800px]/kit:flex-row @[800px]/kit:items-center @[800px]/kit:gap-4">
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {person && <PersonAvatar name={person.name} image={person.image} />}
+          <span className={cn("min-w-0", wrap ? "wrap-break-word" : "truncate")}>{title}</span>
         </span>
-      ))}
-      {meta && <span className="w-14 shrink-0 text-right text-muted-foreground tabular-nums">{meta}</span>}
+        {cells && (
+          <span className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground @[800px]/kit:contents @[800px]/kit:text-sm">
+            {cells.map((cell, i) => (
+              <span key={i} className="truncate empty:hidden @[800px]/kit:w-40 @[800px]/kit:shrink-0 @[800px]/kit:text-sm @[800px]/kit:text-muted-foreground @[800px]/kit:empty:block">
+                {cell}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      {pending ? (
+        <Spinner className="shrink-0 text-muted-foreground" />
+      ) : (
+        meta && <span className="w-20 shrink-0 text-right text-muted-foreground tabular-nums">{meta}</span>
+      )}
+    </>
+  )
+  const className = "-mx-3 flex min-h-11 items-center gap-4 px-3 py-2"
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={cn(className, ROW)}>
+        {body}
+      </a>
+    )
+  }
+  if (!onOpen) return <div className={className}>{body}</div>
+  return (
+    <button type="button" onClick={onOpen} disabled={pending} className={cn(className, ROW)}>
+      {body}
     </button>
+  )
+}
+
+/** Quelques chiffres en tête d'une liste, sans cadre autour. */
+export function Figures({ items }: { items: { label: string; value: string }[] }) {
+  return (
+    <dl className="flex flex-wrap gap-x-10 gap-y-4">
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-col gap-0.5">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="text-lg leading-6 font-medium tabular-nums">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+interface FilterSelectProps {
+  /** Nom accessible : « Période ». */
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: { value: string; label: string }[]
+}
+
+/** Filtre à choix unique d'une page de données. */
+export function FilterSelect({ label, value, onChange, options }: FilterSelectProps) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start">
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+interface PagerProps {
+  page: number
+  pages: number
+  onChange: (page: number) => void
+  disabled?: boolean
+}
+
+/** Rien à afficher tant que tout tient sur une page. */
+export function Pager({ page, pages, onChange, disabled }: PagerProps) {
+  const { t } = useTranslation()
+  if (pages <= 1) return null
+  return (
+    <nav className="flex items-center justify-between gap-4 text-muted-foreground">
+      <span className="tabular-nums">{t("kit.page", { page, pages })}</span>
+      <span className="flex items-center gap-1">
+        <Button type="button" variant="ghost" size="icon" onClick={() => onChange(page - 1)} disabled={disabled || page <= 1} aria-label={t("kit.previousPage")}>
+          <BackIcon />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" onClick={() => onChange(page + 1)} disabled={disabled || page >= pages} aria-label={t("kit.nextPage")}>
+          <OpenRowIcon />
+        </Button>
+      </span>
+    </nav>
   )
 }
 

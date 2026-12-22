@@ -1,33 +1,12 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { toast } from "sonner"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { handleSaveError } from "@/lib/handle-error"
+import { ChannelRow, EmojiRow, ModulePage, NumberRow, Section } from "@/components/kit"
+import { useGuildContext } from "@/contexts/GuildContext"
 import { ApiError } from "@/lib/auth"
+import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
 import { resolveChannelId } from "@/lib/utils"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ChannelPicker, EmojiPicker } from "@/components/pickers"
-import { useGuildContext } from "@/contexts/GuildContext"
 import { CHANNEL_TYPES } from "@/types/api"
 import type { StarboardConfig } from "@/types/api"
 
@@ -38,33 +17,24 @@ const DISCORD_CUSTOM_EMOJI_RE = /<a?:\w{2,32}:\d{15,20}>/
 // ou Regional_Indicator (drapeaux 🇫🇷) — sert à rejeter le texte brut collé par erreur.
 const UNICODE_EMOJI_RE = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
-function createSchema(t: (key: string) => string) {
-  return z.object({
-    channel_id: z.string().min(1, { message: "Required" }),
-    reaction_count: z.number().int().min(1).max(100),
-    emoji: z
-      .string()
-      .min(1, { message: "Required" })
-      .refine((v) => !DISCORD_CUSTOM_EMOJI_RE.test(v), {
-        message: t('modules.starboard.emojiCustomNotAllowed'),
-      })
-      .refine((v) => UNICODE_EMOJI_RE.test(v), {
-        message: t('modules.starboard.emojiInvalid'),
-      }),
-    enabled: z.boolean(),
-  })
+const FIELDS = ["channel_id", "emoji", "reaction_count"] as const
+type Field = (typeof FIELDS)[number]
+type Errors = Partial<Record<Field, string>>
+
+/** Erreurs du brouillon, en clés i18n. */
+function validate(draft: StarboardConfig): Errors {
+  const errors: Errors = {}
+  if (!draft.channel_id) errors.channel_id = "modules.starboard.channelRequired"
+  if (DISCORD_CUSTOM_EMOJI_RE.test(draft.emoji)) errors.emoji = "modules.starboard.emojiCustomNotAllowed"
+  else if (!UNICODE_EMOJI_RE.test(draft.emoji)) errors.emoji = "modules.starboard.emojiInvalid"
+  const count = draft.reaction_count
+  if (!Number.isInteger(count) || count < 1 || count > 100) errors.reaction_count = "modules.starboard.countRange"
+  return errors
 }
 
-type FormValues = z.infer<ReturnType<typeof createSchema>>
-
-/**
- * Garde de chargement : le formulaire n'est monté qu'une fois les salons et la
- * config du serveur disponibles. Sans ça, une arrivée directe sur l'URL monte
- * `useForm` avec des `defaultValues` vides (sélecteur de salon vide) et le
- * formulaire apparaît modifié dès la ré-hydratation.
- */
+/** Le formulaire n'est monté qu'une fois les salons et la config disponibles. */
 export function StarboardPage() {
-  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
+  const { selectedGuildId, isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
 
   if (guildError || isLoadingGuild || !isGuildReady) {
     return (
@@ -74,192 +44,122 @@ export function StarboardPage() {
     )
   }
 
-  return <StarboardForm />
+  return <StarboardForm key={selectedGuildId} />
 }
 
 function StarboardForm() {
   const { t } = useTranslation()
-  const {
-    selectedGuildId,
-    channels,
-    modules,
-    updateModule,
-    disableModule,
-  } = useGuildContext()
-
-  const currentConfig = modules['starboard'] as StarboardConfig | undefined
-  const isEnabled = 'starboard' in modules
+  const { selectedGuildId, channels, modules, updateModule, disableModule } = useGuildContext()
 
   const textChannels = channels.filter(
     (c) => c.type === CHANNEL_TYPES.TEXT || c.type === CHANNEL_TYPES.ANNOUNCEMENT
   )
+  const config = modules.starboard as StarboardConfig | undefined
+  const saved: StarboardConfig = {
+    channel_id: resolveChannelId(config?.channel_id, textChannels.map((c) => c.id)),
+    reaction_count: config?.reaction_count ?? 5,
+    emoji: config?.emoji ?? "⭐",
+  }
 
-  const schema = useMemo(() => createSchema(t), [t])
+  /** `null` tant que rien n'est modifié : la page suit alors la config enregistrée. */
+  const [edited, setEdited] = useState<StarboardConfig | null>(null)
+  const [saving, setSaving] = useState(false)
+  /** Une fois « Enregistrer » tenté, les erreurs suivent la saisie. */
+  const [attempted, setAttempted] = useState(false)
+  const [serverErrors, setServerErrors] = useState<Errors>({})
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      channel_id: resolveChannelId(currentConfig?.channel_id, textChannels.map((c) => c.id)),
-      reaction_count: currentConfig?.reaction_count ?? 5,
-      emoji: currentConfig?.emoji ?? '⭐',
-      enabled: isEnabled,
-    },
-  })
+  const draft = edited ?? saved
+  const dirty = FIELDS.some((f) => !Object.is(draft[f], saved[f]))
+  const localErrors: Errors = attempted ? validate(draft) : {}
+  const errorFor = (field: Field) => {
+    const key = localErrors[field]
+    return key ? t(key) : serverErrors[field]
+  }
 
-  // Guards against the post-save useEffect reset loop: when onSubmit calls
-  // form.reset(values), the parent's `currentConfig` reference updates,
-  // which re-triggers this effect — without the ref, the effect would
-  // reset form state back to a "dirty" diff of server vs local values.
-  const justSavedRef = useRef(false)
-
-  // Re-populate quand la config ou la liste de salons est chargée
-  useEffect(() => {
-    if (justSavedRef.current) {
-      justSavedRef.current = false
-      return
-    }
-    if (!currentConfig) return
-    if (form.formState.isDirty) return // Ne pas écraser les modifs en cours
-    form.reset({
-      channel_id: resolveChannelId(currentConfig.channel_id, textChannels.map((c) => c.id)),
-      reaction_count: currentConfig.reaction_count ?? 5,
-      emoji: currentConfig.emoji ?? '⭐',
-      enabled: true,
+  const patch = (changes: Partial<StarboardConfig>) => {
+    setEdited({ ...draft, ...changes })
+    setServerErrors((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(changes) as Field[]) delete next[key]
+      return next
     })
-    // `textChannels` est dérivé de `channels` — la dépendance sur
-    // `channels.length` suffit et évite de relancer le reset à chaque rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentConfig, channels.length, form])
+  }
 
-  const onSubmit = async (values: FormValues) => {
+  const discard = () => {
+    logger.event("module:starboard", "Discard clicked")
+    setEdited(null)
+    setAttempted(false)
+    setServerErrors({})
+  }
+
+  const save = async () => {
     if (!selectedGuildId) return
-    logger.event('module:starboard', 'Submit', values)
+    setAttempted(true)
+    setServerErrors({})
+    if (Object.keys(validate(draft)).length > 0) return
+    logger.event("module:starboard", "Submit", draft)
 
+    setSaving(true)
     try {
-      await updateModule('starboard', {
-        channel_id: values.channel_id,
-        reaction_count: values.reaction_count,
-        emoji: values.emoji,
+      await updateModule("starboard", {
+        channel_id: draft.channel_id,
+        reaction_count: draft.reaction_count,
+        emoji: draft.emoji,
       })
-      justSavedRef.current = true
-      form.reset(values)
-      logger.success('module:starboard', 'Saved')
-      toast.success(t('modules.saved'))
+      setEdited(null)
+      setAttempted(false)
+      logger.success("module:starboard", "Saved")
+      toast.success(t("modules.saved"))
     } catch (e) {
-      logger.error('module:starboard', 'Save failed', e)
+      logger.error("module:starboard", "Save failed", e)
+      const mapped: Errors = {}
       if (e instanceof ApiError && e.status === 422) {
-        const known: (keyof FormValues)[] = ['channel_id', 'reaction_count', 'emoji']
-        let mapped = false
         for (const issue of e.validationIssues) {
-          const field = issue.loc?.find((p): p is keyof FormValues => known.includes(p as keyof FormValues))
-          if (field) {
-            form.setError(field, { message: issue.msg })
-            mapped = true
-          }
+          const field = issue.loc?.find((p): p is Field => FIELDS.includes(p as Field))
+          if (field) mapped[field] = issue.msg
         }
-        if (!mapped) {
-          // Erreur 422 sous forme de chaîne (ex: "Salon starboard invalide") plutôt
-          // qu'un tableau de validation par champ — on retombe sur le toast générique.
-          handleSaveError(e, { title: t('modules.saveError') })
-        }
-      } else {
-        handleSaveError(e, { title: t('modules.saveError') })
       }
+      // Une 422 sous forme de chaîne n'est rattachée à aucun champ : toast.
+      if (Object.keys(mapped).length > 0) setServerErrors(mapped)
+      else handleSaveError(e, { title: t("modules.saveError") })
+    } finally {
+      setSaving(false)
     }
   }
 
-  const handleDisable = async () => {
-    logger.event('module:starboard', 'Reset')
-    await disableModule('starboard')
-    const values = form.getValues()
-    justSavedRef.current = true
-    form.reset({ ...values, enabled: false })
-  }
-
-  const handleDiscard = () => {
-    logger.event('module:starboard', 'Discard clicked')
-    form.reset()
+  const reset = async () => {
+    logger.event("module:starboard", "Reset")
+    await disableModule("starboard")
+    discard()
   }
 
   return (
-    <ModulePage moduleId="starboard" actions={<ModuleStateControl moduleId="starboard" onReset={handleDisable} />}>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-          {/* Config */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t('modules.starboard.configTitle')}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-              {/* Salon */}
-              <FormField
-                control={form.control}
-                name="channel_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('modules.starboard.channel')}</FormLabel>
-                    <FormControl>
-                      <ChannelPicker
-                        value={field.value || null}
-                        onChange={(v) => field.onChange(v ?? '')}
-                        channels={textChannels}
-                        placeholder={t('modules.selectChannel')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Emoji */}
-              <FormField
-                control={form.control}
-                name="emoji"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('modules.starboard.emoji')}</FormLabel>
-                    <FormControl>
-                      <EmojiPicker value={field.value || null} onChange={(v) => field.onChange(v ?? '')} unicodeOnly />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Nombre de réactions */}
-              <FormField
-                control={form.control}
-                name="reaction_count"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('modules.starboard.reactionCount')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={100}
-                        className="w-24"
-                        value={field.value}
-                        onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-
-        </form>
-      </Form>
-
-      {/* Save bar Discord-style */}
-      <UnsavedBar
-        isDirty={form.formState.isDirty}
-        isSaving={form.formState.isSubmitting}
-        onSave={() => form.handleSubmit(onSubmit)()}
-        onDiscard={handleDiscard}
-      />
+    <ModulePage moduleId="starboard" onReset={reset} form={{ dirty, saving, onSave: save, onDiscard: discard }}>
+      <Section title={t("modules.starboard.sectionTitle")}>
+        <ChannelRow
+          label={t("modules.starboard.channel")}
+          error={errorFor("channel_id")}
+          value={draft.channel_id || null}
+          onChange={(v) => patch({ channel_id: v ?? "" })}
+          channels={textChannels}
+          placeholder={t("modules.selectChannel")}
+        />
+        <EmojiRow
+          label={t("modules.starboard.emoji")}
+          error={errorFor("emoji")}
+          value={draft.emoji || null}
+          onChange={(v) => patch({ emoji: v ?? "" })}
+          unicodeOnly
+        />
+        <NumberRow
+          label={t("modules.starboard.reactionCount")}
+          error={errorFor("reaction_count")}
+          value={draft.reaction_count}
+          onChange={(v) => patch({ reaction_count: v })}
+          min={1}
+          max={100}
+        />
+      </Section>
     </ModulePage>
   )
 }

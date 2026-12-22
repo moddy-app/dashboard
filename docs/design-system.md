@@ -57,6 +57,17 @@ La graisse 500 est réservée au titre de page et aux titres de section.
 Dans un dossier, les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 (`Comment` et `TimelineEvent` du kit).
 
+## Une page, un sujet, courte
+
+- Une page ne mélange jamais des réglages sans rapport. Ce qui répond à une autre
+  question part sur sa propre page, ouverte par un `LinkRow` qui affiche son résumé
+  (« Tout le monde », « 3 rôles », « Par défaut »).
+- Repère : la page tient dans un écran d'ordinateur (900 px) ou presque, soit 8 lignes
+  environ et 3 sections au plus. Au-delà, découper. Seule exception : une vraie liste
+  d'éléments de même nature.
+- Un réglage sans effet n'apparaît pas (la durée de conservation quand l'archivage
+  est coupé).
+
 ## Choisir la bonne ligne
 
 | Besoin | Brique |

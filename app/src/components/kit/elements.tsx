@@ -102,8 +102,19 @@ const TEXT: Record<Tone, string> = {
   info: "text-info",
 }
 
-/** État : un badge, un point de couleur et un mot. La couleur ne porte jamais l'info seule. */
-export function Status({ tone = "neutral", label }: { tone?: Tone; label: string }) {
+/**
+ * État : un point de couleur et un mot, jamais la couleur seule. Sans fond ni
+ * contour (`plain`) à côté d'un titre, où un badge ferait concurrence aux boutons.
+ */
+export function Status({ tone = "neutral", label, plain }: { tone?: Tone; label: string; plain?: boolean }) {
+  if (plain) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
+        {label}
+      </span>
+    )
+  }
   return (
     <Badge variant="outline" className="font-normal">
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
