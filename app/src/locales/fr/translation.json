@@ -205,13 +205,13 @@
       "countRange": "Entrez un nombre entre 1 et 100."
     },
     "welcome_channel": {
-      "name": "Messages de bienvenue",
-      "description": "Accueillez les nouveaux membres avec jusqu'à 5 messages, un par salon.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} sur {{max}}, un par salon.",
+      "name": "Bienvenue",
+      "description": "Accueillez les nouveaux membres dans un salon, en privé, ou les deux.",
       "addMessage": "Ajouter un message",
-      "empty": "Aucun message de bienvenue",
-      "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres.",
+      "empty": {
+        "channel": "Aucun message dans un salon",
+        "dm": "Aucun message privé"
+      },
       "addTitle": "Nouveau message de bienvenue",
       "channel": "Salon",
       "duplicateChannelHint": "Un autre message de bienvenue vise déjà ce salon : les deux seront envoyés.",
@@ -230,43 +230,58 @@
       "errorChannelRequired": "Choisissez un salon.",
       "errorMessageRequired": "Le message ne peut pas être vide.",
       "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue.",
       "preview": "Aperçu",
       "deleteTitle": "Supprimer ce message",
-      "content": "Contenu",
-      "add": "Ajouter"
+      "add": "Ajouter",
+      "sections": {
+        "channel": "Dans un salon",
+        "channelHint": "{{used}} sur {{max}}, visibles par tout le serveur.",
+        "dm": "En message privé",
+        "dmHint": "Envoyé directement au nouveau membre."
+      },
+      "withImage": "Avec image",
+      "dmTitle": "Message privé",
+      "defaultDm": "Bienvenue sur **{server}**, {display_name} !\n-# Vous êtes le **{member_count}**ᵉ membre à nous rejoindre.",
+      "previewServer": "Votre serveur",
+      "image": {
+        "title": "Image de bienvenue",
+        "description": "Avatar, pseudo et une ligne de texte, sous le message.",
+        "none": "Aucune",
+        "preview": "Aperçu de l'image de bienvenue",
+        "enabled": "Joindre une image",
+        "enabledHint": "Moddy la dessine pour chaque nouveau membre.",
+        "style": "Style",
+        "styles": {
+          "glow": "Lumineux",
+          "simple": "Simple",
+          "centered": "Centré",
+          "portrait": "Portrait"
+        },
+        "background": "Fond",
+        "backgrounds": {
+          "color": "Couleur",
+          "avatar": "Avatar",
+          "image": "Image"
+        },
+        "avatarHint": "La couleur vient de l'avatar de chaque membre.",
+        "color": "Couleur du fond",
+        "picture": "Image de fond",
+        "text": "Texte sous le pseudo",
+        "textHint": "Laissez vide pour garder ce texte, traduit dans la langue du serveur. Variables : {server}, {display_name}, {username}, {member_count}.",
+        "defaultText": "Bienvenue sur {server}",
+        "badge": "Bienvenue",
+        "addedWithout": "Message ajouté, mais sans son image",
+        "errors": {
+          "required": "Choisissez une image.",
+          "tooLarge": "Cette image est trop lourde.",
+          "unreadable": "Cette image n'a pas pu être lue. Essayez en PNG ou en JPEG.",
+          "unavailable": "L'image n'a pas pu être envoyée. Réessayez dans quelques instants.",
+          "missing": "L'image de fond est introuvable. Choisissez-la de nouveau."
+        }
+      }
     },
     "welcome_dm": {
-      "name": "Message privé de bienvenue",
-      "description": "Accueille les nouveaux membres avec jusqu'à 3 messages privés.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} sur {{max}}, envoyés dans l'ordre.",
-      "addMessage": "Ajouter un message",
-      "empty": "Aucun message privé de bienvenue",
-      "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres en privé.",
-      "addTitle": "Nouveau message privé de bienvenue",
-      "messageNumber": "Message {{index}}",
-      "message": "Message",
-      "messagePlaceholder": "Bienvenue sur {server}, {display_name} !",
-      "placeholdersHint": "Les variables sont remplacées à l'envoi du message. Utilisez <t:{timestamp}:R> pour afficher l'heure d'arrivée en date relative.",
-      "defaultMessage": "Bienvenue sur **{server}**, {display_name} !\n-# Vous êtes le **{member_count}**ᵉ membre à nous rejoindre.",
-      "previewServer": "Votre serveur",
-      "accentColor": "Couleur d'accent",
-      "add": "Ajouter",
-      "delete": "Supprimer",
-      "confirmDeleteTitle": "Supprimer ce message privé de bienvenue ?",
-      "confirmDeleteDescription": "Il ne sera plus envoyé quand un membre rejoint. Cette action est irréversible.",
-      "addedSuccess": "Message privé de bienvenue ajouté.",
-      "removedSuccess": "Message privé de bienvenue supprimé.",
-      "pausedSuccess": "Message privé de bienvenue mis en pause.",
-      "resumedSuccess": "Message privé de bienvenue réactivé.",
-      "errorMessageRequired": "Le message ne peut pas être vide.",
-      "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
-      "errorColorInvalid": "Couleur invalide. Utilisez le format #RRGGBB.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages privés de bienvenue.",
-      "content": "Contenu",
-      "preview": "Aperçu",
-      "deleteTitle": "Supprimer ce message"
+      "name": "Message privé de bienvenue"
     },
     "auto_role": {
       "name": "Rôle automatique",
@@ -2760,7 +2775,13 @@
     "image": {
       "choose": "Choisir",
       "replace": "Remplacer",
-      "remove": "Retirer : {{name}}"
+      "remove": "Retirer : {{name}}",
+      "cropTitle": "Cadrer l'image",
+      "cropHint": "Faites glisser l'image pour la placer.",
+      "cropDone": "Utiliser cette image",
+      "cropFrame": "Cadre de l'image, à déplacer avec les flèches",
+      "zoom": "Zoom",
+      "unreadable": "Cette image n'a pas pu être lue. Essayez en PNG ou en JPEG."
     },
     "closeSelection": "Quitter la sélection",
     "removeFilter": "Retirer le filtre : {{name}}",

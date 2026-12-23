@@ -130,6 +130,8 @@ Les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 
 ## Fenêtres
 
+Une fenêtre est toujours centrée dans l'écran, en largeur comme en hauteur.
+
 `Modal` : on écrit d'abord, dans un champ encadré (`ModalText`), puis les
 réglages suivent dans un encadré blanc (`ModalFields`, avec les lignes habituelles), puis
 un complément facultatif (`ModalText secondary`). Pour un simple choix, des
@@ -162,11 +164,11 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Plus de choix | `SelectRow` |
 | Texte court, lien | `TextRow` |
 | Nombre, durée (en secondes) | `NumberRow` (`decimal` pour un nombre à virgule), `DurationRow` |
-| Émoji, couleur | `EmojiRow`, `ColorRow` |
+| Émoji, couleur | `EmojiRow`, `ColorRow` (`swatches` pour d'autres couleurs proposées) |
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
 | Liste de textes courts | `TextListRow` |
 | Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
-| Image envoyée | `ImageRow` |
+| Image envoyée | `ImageRow` (`wide` pour une image en largeur, `crop={{ width, height }}` pour la faire cadrer avant l'envoi) |
 | Valeur à lire, non modifiable | `InfoRow` |
 | Texte long, message Discord | `MessageRow`, `DiscordMessageRow` |
 | Réglage trop grand pour une ligne | `LinkRow` vers sa propre page |

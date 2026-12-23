@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { emojiCdnUrl } from "@/lib/discord-emoji"
-import { formatDiscordTimestamps } from "@/lib/welcome-dm"
+import { formatDiscordTimestamps } from "@/lib/discord-timestamps"
 import { MentionPill, UserMention } from "@/components/discord-mention"
 import { useDiscordMentions } from "@/lib/discord-mentions"
 import type { DiscordMentionResolvers } from "@/lib/discord-mentions"

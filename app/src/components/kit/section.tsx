@@ -266,9 +266,11 @@ export function RolesRow({ value, onChange, roles, includeManaged, placeholder, 
 interface ColorRowProps extends ValueRowProps<string | null> {
   /** Couleur montrée quand rien n'est choisi ; rend le champ réinitialisable. */
   defaultColor?: string
+  /** Couleurs proposées ; par défaut, celles de Discord. */
+  swatches?: string[]
 }
 
-export function ColorRow({ value, onChange, defaultColor, ...row }: ColorRowProps) {
+export function ColorRow({ value, onChange, defaultColor, swatches, ...row }: ColorRowProps) {
   const id = useId()
   return (
     <FieldRow id={id} {...row}>
@@ -277,6 +279,7 @@ export function ColorRow({ value, onChange, defaultColor, ...row }: ColorRowProp
         value={value}
         onChange={onChange}
         defaultColor={defaultColor}
+        swatches={swatches}
         allowReset={!!defaultColor}
         disabled={row.disabled}
       />

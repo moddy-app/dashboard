@@ -89,7 +89,8 @@ export function CommandMenu({
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <Command>
         <CommandInput placeholder={t(newTab ? 'commandMenu.newTabPlaceholder' : 'commandMenu.placeholder')} />
-        <CommandList className="max-h-[min(420px,60vh)]">
+        {/* Hauteur fixe : la fenêtre est centrée, le champ sauterait à chaque lettre. */}
+        <CommandList className="h-[min(420px,60vh)] max-h-none">
           <CommandEmpty>{t('commandMenu.noResults')}</CommandEmpty>
 
           {pages.map(({ heading, items }) => (
