@@ -1,5 +1,6 @@
 import type { IconComponent } from '@/components/icons'
 import {
+  AppealIcon,
   AutomodIcon,
   BumpIcon,
   EconomyIcon,
@@ -25,6 +26,7 @@ import { isLogsActive } from '@/lib/logs'
 import { isTicketsActive } from '@/lib/tickets'
 import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
+import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -102,6 +104,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     return channels !== null && typeof channels === 'object' && Object.keys(channels).length > 0
   }),
   def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
+  def('sanction_appeals', 'moderation', AppealIcon, isSanctionAppealsActive),
 
   def('welcome_channel', 'welcome', MessageIcon, (c) => isWelcomeActive(c as never)),
   def('welcome_dm', 'welcome', MailIcon, (c) => isWelcomeDmActive(c as never)),
