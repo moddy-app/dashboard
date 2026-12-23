@@ -1,476 +1,159 @@
 import { useEffect, useState } from "react"
-import { useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
-import { BotIcon, ImageIcon, VideoIcon, FileIcon, MessageSquareQuoteIcon, MessagesSquareIcon, ExternalLinkIcon } from '@/components/icons'
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
-import { relativeTime, absoluteTime } from "@/lib/cases"
+
+import { Comment, DetailSection, MediaCard, QuoteCard, Timeline } from "@/components/kit"
 import { useAutomodCategoryLabel } from "@/hooks/useAutomodCategoryLabel"
+import { parseAutomodContext, type AutomodContextMessage } from "@/lib/automod-context"
+import { relativeTime } from "@/lib/cases"
+import { logger } from "@/lib/logger"
 import { getCaseEvidence } from "@/services/cases"
 import { isMessageLink } from "@/types/cases"
-import { ActionChip } from "./case-badges"
-import { EntityRef, type EntityKind } from "./entity-ref"
-import { AutomodContextDialog } from "./automod-context-dialog"
-import type {
-  CaseEvent,
-  CaseEvidence,
-  EvidenceAttachment,
-  EvidenceMessageLink,
-  SanctionAction,
-} from "@/types/cases"
-import { SANCTION_ACTIONS } from "@/types/cases"
+import type { CaseEvent, CaseEvidence as Evidence, EvidenceAttachment, EvidenceMessageLink } from "@/types/cases"
+import { useEntity } from "./use-entity"
 
-function asString(v: unknown): string | null {
-  return typeof v === "string" ? v : null
+// Le contenu d'une preuve n'a pas de schéma garanti : chaque champ est vérifié.
+const str = (v: unknown) => (typeof v === "string" && v ? v : null)
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null)
+const epoch = (sec: number | null) => (sec ? new Date(sec * 1000).toISOString() : null)
+
+interface CaseEvidenceProps {
+  reference: string
+  events: CaseEvent[]
+  /** Serveur de la page, pour nommer les infractions comme il l'a fait. */
+  guildId?: string
 }
 
-function asNumber(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) ? v : null
-}
-
-function asStringArray(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []
-}
-
-/** Timestamp epoch (secondes) → ISO, pour réutiliser relativeTime/absoluteTime. */
-function epochToIso(sec: number | null): string | null {
-  return sec ? new Date(sec * 1000).toISOString() : null
-}
-
-/** Event `evidence` porteur d'un contexte automod riche (payload.source === "automod"). */
-function isAutomodEvidence(e: CaseEvent): boolean {
-  return e.type === "evidence" && asString(e.payload?.["source"] ?? null) === "automod"
-}
-
-// ─── Carte commune (en-tête icône + titre + heure, pied optionnel) ────────────
-
-function EvidenceCard({
-  icon: Icon,
-  iconClass,
-  title,
-  time,
-  children,
-  footer,
-}: {
-  icon: typeof BotIcon
-  iconClass?: string
-  title: React.ReactNode
-  time: string | null
-  children: React.ReactNode
-  footer?: React.ReactNode
-}) {
-  const { i18n } = useTranslation()
-  return (
-    <div className="rounded-xl border p-3">
-      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Icon className={cn("size-3.5 shrink-0", iconClass)} />
-        <span className="min-w-0 truncate">{title}</span>
-        {time && (
-          <span
-            className="ml-auto shrink-0 tabular-nums font-normal text-muted-foreground/70"
-            title={absoluteTime(time, i18n.language)}
-          >
-            {relativeTime(time, i18n.language)}
-          </span>
-        )}
-      </div>
-      {children}
-      {footer && <div className="mt-2 flex flex-wrap items-center gap-2">{footer}</div>}
-    </div>
-  )
-}
-
-function MetaBadge({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-      {children}
-    </span>
-  )
-}
-
-function ViewOnDiscordLink({ href }: { href: string }) {
+export function CaseEvidence({ reference, events, guildId }: CaseEvidenceProps) {
   const { t } = useTranslation()
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
-    >
-      {t("cases.evidence.viewOnDiscord")}
-      <ExternalLinkIcon className="size-3" />
-    </a>
-  )
-}
-
-// ─── Carte automod (payload riche) ────────────────────────────────────────────
-
-function AutomodCard({ event, guildId }: { event: CaseEvent; guildId: string | null }) {
-  const { t } = useTranslation()
-  const categoryLabel = useAutomodCategoryLabel(guildId)
-  const [contextOpen, setContextOpen] = useState(false)
-  const p = event.payload ?? {}
-  const authorName = asString(p["author_name"])
-  const jumpUrl = asString(p["jump_url"])
-  const extrait = asString(p["extrait"]) ?? event.content
-  const contextText = asString(p["context_text"])
-  const raison = asString(p["raison"])
-  const explication = asString(p["explication"])
-  const categorie = categoryLabel(asString(p["categorie"]), asString(p["categorie_label"]))
-  const origine = asString(p["origine"])
-  const profileOrigin =
-    origine === "profil_avatar" || origine === "profil_banniere" || origine === "profil_pseudo"
-      ? origine
-      : null
-  const gravite = asString(p["gravite"])
-  const confiance = asString(p["confiance"])
-  const signalSource = asString(p["signal_source"])
-  const score = asNumber(p["score_detecteur"])
-  const actions = asStringArray(p["actions"])
-  const time = epochToIso(asNumber(p["ts"])) ?? event.created_at
-
-  const confidenceTone: Record<string, string> = {
-    high: "bg-destructive/10 text-destructive",
-    medium: "bg-warning/10 text-warning",
-    low: "bg-muted text-muted-foreground",
-  }
-
-  return (
-    <EvidenceCard
-      icon={BotIcon}
-      iconClass="text-info"
-      title={authorName || t("cases.timeline.evidenceAutomod")}
-      time={time}
-    >
-      {extrait ? (
-        <p className="whitespace-pre-wrap wrap-break-word text-sm text-foreground/90">{extrait}</p>
-      ) : (
-        <p className="text-sm italic text-muted-foreground">{t("cases.evidence.noContent")}</p>
-      )}
-
-      {(categorie || gravite || confiance || signalSource || score !== null) && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {categorie && <MetaBadge>{categorie}</MetaBadge>}
-          {gravite && (
-            <MetaBadge>
-              {t("cases.timeline.severity")}: {gravite}
-            </MetaBadge>
-          )}
-          {confiance && (
-            <span
-              className={cn(
-                "rounded-md px-1.5 py-0.5 text-[10px] font-medium",
-                confidenceTone[confiance] ?? "bg-muted text-muted-foreground"
-              )}
-            >
-              {t("cases.timeline.confidence")}: {confiance}
-            </span>
-          )}
-          {signalSource && (
-            <MetaBadge>
-              {t("cases.evidence.signalSource")}: {signalSource}
-            </MetaBadge>
-          )}
-          {score !== null && (
-            <MetaBadge>
-              {t("cases.evidence.detectorScore")}: {Math.round(score * 100)}%
-            </MetaBadge>
-          )}
-        </div>
-      )}
-
-      {(raison || explication) && (
-        <div className="mt-2 flex flex-col gap-0.5 border-t pt-2 text-xs text-muted-foreground">
-          {raison && (
-            <p>
-              <span className="font-medium text-foreground/70">{t("cases.evidence.reason")}: </span>
-              {raison}
-            </p>
-          )}
-          {explication && (
-            <p>
-              <span className="font-medium text-foreground/70">{t("cases.evidence.explanation")}: </span>
-              {explication}
-            </p>
-          )}
-        </div>
-      )}
-
-      {actions.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {actions.map((a, i) =>
-            (SANCTION_ACTIONS as readonly string[]).includes(a) ? (
-              <ActionChip key={i} action={a as SanctionAction} size="xs" />
-            ) : (
-              <MetaBadge key={i}>{a}</MetaBadge>
-            )
-          )}
-        </div>
-      )}
-
-      {(contextText || jumpUrl || profileOrigin) && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          {contextText && (
-            <button
-              type="button"
-              onClick={() => setContextOpen(true)}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground hover:underline"
-            >
-              <MessagesSquareIcon className="size-3" />
-              {t("cases.evidence.viewContext")}
-            </button>
-          )}
-          {jumpUrl ? (
-            <ViewOnDiscordLink href={jumpUrl} />
-          ) : (
-            profileOrigin && <MetaBadge>{t(`cases.evidence.profileOrigin.${profileOrigin}`)}</MetaBadge>
-          )}
-        </div>
-      )}
-
-      {contextText && (
-        <AutomodContextDialog open={contextOpen} onOpenChange={setContextOpen} text={contextText} />
-      )}
-    </EvidenceCard>
-  )
-}
-
-// ─── Carte lien de message (preuve ajoutée par un modérateur) ─────────────────
-
-function MessageLinkCard({
-  item,
-  onOpenImage,
-}: {
-  item: EvidenceMessageLink
-  onOpenImage: (url: string) => void
-}) {
-  const { t } = useTranslation()
-  const time = epochToIso(item.message_created_at) ?? item.created_at
-
-  return (
-    <EvidenceCard
-      icon={MessageSquareQuoteIcon}
-      title={item.message_author_name || t("cases.evidence.citedMessage")}
-      time={time}
-    >
-      {item.content ? (
-        <p className="whitespace-pre-wrap wrap-break-word text-sm text-foreground/90">{item.content}</p>
-      ) : (
-        <p className="text-sm italic text-muted-foreground">{t("cases.evidence.noContent")}</p>
-      )}
-      {item.attachments.length > 0 && (
-        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {item.attachments.map((url, i) => (
-            <ScreenshotThumb key={i} url={url} onOpen={onOpenImage} />
-          ))}
-        </div>
-      )}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        {item.author_id && (
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            {t("cases.evidence.addedBy")}
-            <EntityRef kind={(item.author_type ?? "moddy_staff") as EntityKind} id={item.author_id} variant="inline" />
-          </span>
-        )}
-        {item.jump_url && <ViewOnDiscordLink href={item.jump_url} />}
-      </div>
-    </EvidenceCard>
-  )
-}
-
-// ─── Carte de preuve média (image / vidéo) ────────────────────────────────────
-// Affiche le média en entier (non rogné) avec les mêmes métadonnées qu'une preuve
-// message : type, auteur (« ajoutée par »), horodatage, et lien vers l'original.
-
-function MediaEvidenceCard({
-  attachment,
-  onOpenImage,
-}: {
-  attachment: EvidenceAttachment
-  onOpenImage: (url: string) => void
-}) {
-  const { t } = useTranslation()
-  const isVideo = attachment.kind === "video"
-
-  return (
-    <EvidenceCard
-      icon={isVideo ? VideoIcon : ImageIcon}
-      title={t(isVideo ? "cases.evidence.video" : "cases.evidence.image")}
-      time={attachment.created_at}
-      footer={
-        <>
-          {attachment.author_id && (
-            <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
-              {t("cases.evidence.addedBy")}
-              <EntityRef
-                kind={(attachment.author_type ?? "moddy_staff") as EntityKind}
-                id={attachment.author_id}
-                variant="inline"
-              />
-            </span>
-          )}
-          <a
-            href={attachment.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
-          >
-            {t("cases.evidence.openOriginal")}
-            <ExternalLinkIcon className="size-3" />
-          </a>
-        </>
-      }
-    >
-      {isVideo ? (
-        <video
-          src={attachment.url}
-          controls
-          className="max-h-80 w-full rounded-lg border bg-black/5 object-contain"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => onOpenImage(attachment.url)}
-          className="group block w-full overflow-hidden rounded-lg border bg-muted/30"
-          aria-label={t("cases.evidence.imagePreview")}
-        >
-          <img
-            src={attachment.url}
-            alt=""
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            className="mx-auto max-h-80 w-auto max-w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
-          />
-        </button>
-      )}
-    </EvidenceCard>
-  )
-}
-
-// ─── Vignette média (galerie compacte — pièces jointes d'un message cité) ──────
-
-function ScreenshotThumb({ url, onOpen }: { url: string; onOpen: (url: string) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(url)}
-      className="group relative block overflow-hidden rounded-xl border"
-    >
-      <img
-        src={url}
-        alt=""
-        referrerPolicy="no-referrer"
-        loading="lazy"
-        className="aspect-square w-full object-cover transition-transform duration-200 group-hover:scale-105"
-      />
-      <span className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />
-      <span className="absolute right-1 top-1 rounded-md bg-black/50 p-1 text-white opacity-0 transition-opacity group-hover:opacity-100">
-        <ImageIcon className="size-3" />
-      </span>
-    </button>
-  )
-}
-
-// ─── Lightbox (aperçu plein écran d'une image) ─────────────────────────────────
-
-function ImageLightbox({ src, onClose }: { src: string | null; onClose: () => void }) {
-  const { t } = useTranslation()
-  return (
-    <Dialog open={!!src} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl p-2 sm:max-w-3xl">
-        <DialogTitle className="sr-only">{t("cases.evidence.imagePreview")}</DialogTitle>
-        {src && (
-          <img
-            src={src}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="max-h-[85vh] w-full rounded-xl object-contain"
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-// ─── Section ─────────────────────────────────────────────────────────────────
-
-export function CaseEvidenceSection({ caseRef, events }: { caseRef: string; events: CaseEvent[] }) {
-  const { t } = useTranslation()
-  const [evidence, setEvidence] = useState<CaseEvidence[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [lightbox, setLightbox] = useState<string | null>(null)
-  // Libellés de catégories : seulement dans la vue serveur (le lecteur y
-  // administre le serveur) ; ailleurs on s'en tient à l'instantané.
-  const { pathname } = useLocation()
-  const guildId = pathname.match(/^\/servers\/(\d+)\/cases\/?$/)?.[1] ?? null
-
-  const automodEvents = events.filter(isAutomodEvidence)
+  const [evidence, setEvidence] = useState<Evidence[]>([])
+  const detections = events.filter((e) => e.type === "evidence" && e.payload?.["source"] === "automod")
 
   useEffect(() => {
     let active = true
-    getCaseEvidence(caseRef)
+    getCaseEvidence(reference)
       .then((data) => active && setEvidence(data))
-      .catch(() => active && setEvidence([]))
-      .finally(() => active && setLoaded(true))
+      .catch((e) => logger.warn("cases", "Failed to load evidence", e))
     return () => {
       active = false
     }
-  }, [caseRef])
+  }, [reference])
 
-  const attachments = evidence.filter((e): e is EvidenceAttachment => !isMessageLink(e))
-  const messageLinks = evidence.filter(isMessageLink)
-  const media = attachments.filter((a) => a.media)
-  const files = attachments.filter((a) => !a.media)
+  if (detections.length + evidence.length === 0) return null
+  return (
+    <DetailSection title={t("cases.evidence.title")}>
+      {detections.map((e) => (
+        <Detection key={e.id} event={e} guildId={guildId ?? null} />
+      ))}
+      {evidence.map((e) =>
+        isMessageLink(e) ? <CitedMessage key={e.event_id} item={e} /> : <Attachment key={e.event_id} item={e} />
+      )}
+    </DetailSection>
+  )
+}
 
-  const count = automodEvents.length + evidence.length
-  if (!loaded || count === 0) return null
+function CitedMessage({ item }: { item: EvidenceMessageLink }) {
+  const { t, i18n } = useTranslation()
+  const author = useEntity("discord_user", item.message_author_id)
+  const added = useEntity(item.author_type, item.author_id)
+  return (
+    <QuoteCard
+      person={{ ...author, name: item.message_author_name ?? author.name }}
+      meta={relativeTime(epoch(item.message_created_at) ?? item.created_at, i18n.language)}
+      text={item.content}
+      emptyText={t("cases.evidence.noContent")}
+      images={item.attachments}
+      source={item.author_id ? t("cases.evidence.addedBy", { name: added.name }) : undefined}
+      link={item.jump_url ? { label: t("cases.evidence.viewOnDiscord"), href: item.jump_url } : undefined}
+    />
+  )
+}
+
+function Attachment({ item }: { item: EvidenceAttachment }) {
+  const { t, i18n } = useTranslation()
+  const added = useEntity(item.author_type, item.author_id)
+  const kind = !item.media ? "file" : item.kind === "video" ? "video" : "image"
+  return (
+    <MediaCard
+      kind={kind}
+      url={item.url}
+      label={item.author_id ? t("cases.evidence.addedBy", { name: added.name }) : t(`cases.evidence.${kind}`)}
+      meta={relativeTime(item.created_at, i18n.language)}
+      openLabel={t("cases.evidence.openOriginal")}
+    />
+  )
+}
+
+const PROFILE_ORIGINS = ["profil_avatar", "profil_banniere", "profil_pseudo"]
+const LEVELS = ["low", "medium", "high"]
+
+function Detection({ event, guildId }: { event: CaseEvent; guildId: string | null }) {
+  const { t, i18n } = useTranslation()
+  const categoryLabel = useAutomodCategoryLabel(guildId)
+  const p = event.payload ?? {}
+  const author = useEntity("discord_user", str(p["author_id"]))
+  const name = str(p["author_name"])
+  const context = str(p["context_text"])
+  const messages = context ? parseAutomodContext(context) : []
+
+  const origin = str(p["origine"])
+  const severity = str(p["gravite"])
+  const confidence = str(p["confiance"])
+  const score = num(p["score_detecteur"])
+  const jump = str(p["jump_url"])
+
+  const details = [
+    [t("cases.evidence.category"), categoryLabel(str(p["categorie"]), str(p["categorie_label"]))],
+    [t("cases.evidence.origin"), origin && PROFILE_ORIGINS.includes(origin) ? t(`cases.evidence.profileOrigin.${origin}`) : null],
+    [t("cases.evidence.reason"), str(p["raison"])],
+    [t("cases.evidence.explanation"), str(p["explication"])],
+    [t("cases.evidence.severity"), severity && severity.charAt(0).toUpperCase() + severity.slice(1)],
+    [
+      t("cases.evidence.confidence"),
+      [
+        confidence && LEVELS.includes(confidence) ? t(`cases.evidence.level.${confidence}`) : confidence,
+        score === null ? null : `${Math.round(score * 100)} %`,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    ],
+  ].flatMap(([label, value]) => (label && value ? [{ label, value }] : []))
 
   return (
-    <section>
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-semibold">{t("cases.evidence.title")}</h2>
-        <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
-          {count}
-        </span>
-      </div>
+    <QuoteCard
+      person={name || str(p["author_id"]) ? { ...author, name: name ?? author.name } : { name: t("cases.actor.automod") }}
+      meta={relativeTime(epoch(num(p["ts"])) ?? event.created_at, i18n.language)}
+      text={str(p["extrait"]) ?? event.content}
+      emptyText={t("cases.evidence.noContent")}
+      details={details}
+      link={jump ? { label: t("cases.evidence.viewOnDiscord"), href: jump } : undefined}
+      context={
+        messages.length > 0
+          ? {
+              label: t("cases.evidence.context"),
+              children: (
+                <Timeline>
+                  {messages.map((m, i) => (
+                    <ContextMessage key={i} message={m} />
+                  ))}
+                </Timeline>
+              ),
+            }
+          : undefined
+      }
+    />
+  )
+}
 
-      <div className="flex flex-col gap-3">
-        {/* Preuves média (captures d'écran / vidéos jointes) — image entière + méta */}
-        {media.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {media.map((a) => (
-              <MediaEvidenceCard key={a.event_id} attachment={a} onOpenImage={setLightbox} />
-            ))}
-          </div>
-        )}
-
-        {/* Fichiers non-média */}
-        {files.map((a) => (
-          <a
-            key={a.event_id}
-            href={a.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors hover:bg-muted/50"
-          >
-            <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">{a.kind}</span>
-            <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          </a>
-        ))}
-
-        {/* Liens de message cité */}
-        {messageLinks.map((m) => (
-          <MessageLinkCard key={m.event_id} item={m} onOpenImage={setLightbox} />
-        ))}
-
-        {/* Contexte automod (formaté comme un message cité) */}
-        {automodEvents.map((e) => (
-          <AutomodCard key={e.id} event={e} guildId={guildId} />
-        ))}
-      </div>
-
-      <ImageLightbox src={lightbox} onClose={() => setLightbox(null)} />
-    </section>
+function ContextMessage({ message }: { message: AutomodContextMessage }) {
+  const { t } = useTranslation()
+  const author = useEntity("discord_user", message.id)
+  return (
+    <Comment
+      person={{ ...author, name: message.name || "…" }}
+      meta={message.timestamp}
+      tag={message.flagged ? { label: t("cases.evidence.flagged"), tone: "danger" } : undefined}
+    >
+      {message.content || "…"}
+    </Comment>
   )
 }

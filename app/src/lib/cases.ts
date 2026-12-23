@@ -1,5 +1,3 @@
-import { AlertTriangleIcon, BanIcon, MicOffIcon, DoorOpenIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldMinusIcon, KeyRoundIcon, GavelIcon } from '@/components/icons'
-import type { IconComponent } from '@/components/icons'
 import type { User } from '@/lib/auth'
 import type {
   SanctionAction,
@@ -17,25 +15,6 @@ export const MODERATOR_ROLES = ['Dev', 'Manager', 'Supervisor_Mod', 'Moderator']
 export function canModerateCases(user: Pick<User, 'is_staff' | 'staff_roles'> | null | undefined): boolean {
   if (!user?.is_staff) return false
   return user.staff_roles.some((r) => MODERATOR_ROLES.includes(r))
-}
-
-// ─── Métadonnées d'action de sanction ────────────────────────────────────────
-// Chaque action a une couleur d'accent (token Tailwind) et une icône.
-
-interface ActionMeta {
-  icon: IconComponent
-  /** Base de couleur pour construire les classes (voir ACTION_TONE). */
-  tone: keyof typeof ACTION_TONE
-  temporary: boolean
-}
-
-export const ACTION_META: Record<SanctionAction, ActionMeta> = {
-  warn: { icon: AlertTriangleIcon, tone: 'amber', temporary: false },
-  mute: { icon: MicOffIcon, tone: 'sky', temporary: true },
-  ban: { icon: BanIcon, tone: 'red', temporary: true },
-  kick: { icon: DoorOpenIcon, tone: 'orange', temporary: false },
-  restrict: { icon: ShieldMinusIcon, tone: 'violet', temporary: true },
-  revoke_access: { icon: KeyRoundIcon, tone: 'slate', temporary: false },
 }
 
 // Classes statiques par ton (Tailwind ne peut pas générer des noms dynamiques).
@@ -82,9 +61,6 @@ export const ACTION_TONE = {
     border: 'border-slate-200 dark:border-slate-800',
     dot: 'bg-slate-500',
   },
-  // Aucune action de case n'est « verte » — ce ton sert au niveau *sain* des
-  // sanctions globales (`LEVEL_TONE.none`), qui partage cette palette pour que
-  // les deux vues aient exactement les mêmes couleurs.
   emerald: {
     text: 'text-emerald-600 dark:text-emerald-400',
     bg: 'bg-emerald-100 dark:bg-emerald-950/60',
@@ -93,54 +69,6 @@ export const ACTION_TONE = {
     dot: 'bg-emerald-500',
   },
 } as const
-
-export function actionTone(action: SanctionAction) {
-  return ACTION_TONE[ACTION_META[action].tone]
-}
-
-// ─── Niveaux de sanction globale (source unique) ─────────────────────────────
-
-/**
- * Ton et icône des quatre niveaux de sanction globale. Ils vivent ici, avec
- * `ACTION_TONE`, parce que **deux** consommateurs en dépendent et doivent
- * s'accorder au pixel : `LEVEL_TONE` (`lib/sanctions.ts`) pour les pastilles de
- * niveau, et `ActionChip` pour les mesures d'un dossier global. Sans source
- * unique, une « limitation » finit violette à côté d'un « limité » orange.
- */
-export const SANCTION_LEVEL_HUE = {
-  none: 'emerald',
-  warn: 'amber',
-  limited: 'orange',
-  suspended: 'red',
-} as const satisfies Record<string, keyof typeof ACTION_TONE>
-
-export const SANCTION_LEVEL_ICON = {
-  none: ShieldCheckIcon,
-  warn: ShieldAlertIcon,
-  limited: ShieldMinusIcon,
-  suspended: BanIcon,
-}
-
-/** Niveau porté par une mesure globale. Les autres actions n'existent pas en global. */
-const GLOBAL_ACTION_LEVEL = {
-  warn: 'warn',
-  restrict: 'limited',
-  ban: 'suspended',
-} as const
-
-/**
- * Apparence d'une action : ton + icône. Sur un dossier **global**, une mesure
- * emprunte celles de son niveau — une suspension est rouge comme le niveau
- * « suspendu », une limitation orange comme « limité ». Ailleurs, elle garde
- * l'apparence de l'action de modération correspondante.
- */
-export function actionAppearance(action: SanctionAction, caseType?: CaseType | null) {
-  const level = GLOBAL_ACTION_LEVEL[action as keyof typeof GLOBAL_ACTION_LEVEL]
-  if (isGlobalCaseType(caseType) && level) {
-    return { tone: ACTION_TONE[SANCTION_LEVEL_HUE[level]], icon: SANCTION_LEVEL_ICON[level] }
-  }
-  return { tone: actionTone(action), icon: ACTION_META[action].icon }
-}
 
 // ─── Vocabulaire : modération de serveur vs sanction globale ─────────────────
 
@@ -168,18 +96,6 @@ export function actionLabelKey(
     ? `violations.action.${action}`
     : `cases.action.${action}`
 }
-
-// ─── Métadonnées de type de case ─────────────────────────────────────────────
-
-export const CASE_TYPE_TONE: Record<CaseType, keyof typeof ACTION_TONE> = {
-  global: 'red',
-  network: 'violet',
-  guild: 'sky',
-  platform: 'slate',
-  external: 'orange',
-}
-
-export const GAVEL_ICON = GavelIcon
 
 export function caseStatusIsOpen(status: CaseStatus): boolean {
   return status === 'open'

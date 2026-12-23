@@ -1,8 +1,6 @@
-import type { IconComponent } from '@/components/icons'
+import type { Tone } from '@/components/kit'
 import { ApiError } from '@/lib/auth'
-import { ACTION_TONE, SANCTION_LEVEL_HUE, SANCTION_LEVEL_ICON } from '@/lib/cases'
 import type {
-  Enforcement,
   SanctionErrorPayload,
   SanctionLevel,
   SubjectSanctionStatus,
@@ -66,42 +64,13 @@ export function noSanction(
 
 // ─── Apparence ────────────────────────────────────────────────────────────────
 
-/**
- * Les tons viennent de `ACTION_TONE` (`lib/cases.ts`), pas d'une palette
- * parallèle : les infractions se lisent comme les dossiers de modération, avec
- * les mêmes rouges et les mêmes ambres. Seuls l'icône et l'anneau d'avatar sont
- * propres aux niveaux.
- */
-export interface LevelTone {
-  icon: IconComponent
-  text: string
-  softBg: string
-  border: string
-  dot: string
-  bg: string
-  /** Anneau autour d'un avatar — l'écran de suspension s'en sert. */
-  ring: string
+/** Couleur d'un niveau. L'avertissement et la limitation se distinguent par leur nom. */
+export const LEVEL_TONE: Record<SanctionLevel, Tone> = {
+  none: 'success',
+  warn: 'warning',
+  limited: 'warning',
+  suspended: 'danger',
 }
-
-const LEVEL_RING: Record<SanctionLevel, string> = {
-  none: 'ring-emerald-200 dark:ring-emerald-900',
-  warn: 'ring-amber-200 dark:ring-amber-900',
-  limited: 'ring-orange-200 dark:ring-orange-900',
-  suspended: 'ring-red-200 dark:ring-red-900',
-}
-
-// Ton et icône viennent de `lib/cases` : `ActionChip` s'en sert aussi pour les
-// mesures d'un dossier global. Une seule source, donc jamais deux couleurs pour
-// la même idée.
-const LEVEL_ICON = SANCTION_LEVEL_ICON as Record<SanctionLevel, IconComponent>
-const LEVEL_HUE = SANCTION_LEVEL_HUE as Record<SanctionLevel, keyof typeof ACTION_TONE>
-
-export const LEVEL_TONE = Object.fromEntries(
-  (Object.keys(LEVEL_HUE) as SanctionLevel[]).map((level) => [
-    level,
-    { ...ACTION_TONE[LEVEL_HUE[level]], icon: LEVEL_ICON[level], ring: LEVEL_RING[level] },
-  ])
-) as Record<SanctionLevel, LevelTone>
 
 // ─── 403 de sanction ──────────────────────────────────────────────────────────
 
@@ -222,7 +191,8 @@ export function guildLevelsFromGroups(groups: ViolationGroup[]): Map<string, San
   return levels
 }
 
-/** `true` tant que le compte à rebours peut encore être stoppé par un appel. */
-export function isEnforcementPending(enforcement: Enforcement | null | undefined): boolean {
-  return enforcement?.status === 'pending'
+/** Page où lire la sanction : la bonne infraction s'il n'y en a qu'une, sinon la liste. */
+export function violationsPath(status: SubjectSanctionStatus | null | undefined): string {
+  const groups = new Set(status?.sanctions.map((s) => s.group_id))
+  return groups.size === 1 ? `${VIOLATIONS_PATH}?group=${[...groups][0]}` : VIOLATIONS_PATH
 }

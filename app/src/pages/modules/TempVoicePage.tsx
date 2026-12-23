@@ -1,44 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { AlertCircleIcon, ClockIcon, TriangleAlertIcon } from "@/components/icons"
-import { ActiveChannels } from "@/components/temp-voice/active-channels"
-import { ActivityLog } from "@/components/temp-voice/activity-log"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ChannelMultiPicker, ChannelPicker, RoleMultiPicker } from "@/components/pickers"
-import { UnsavedBar } from "@/components/unsaved-bar"
+
+import { ChannelRow, ChannelsRow, LinkRow, ModulePage, Notice, Section } from "@/components/kit"
+import { ActiveView, ActivityView } from "@/components/temp-voice/data-views"
+import { SettingsView } from "@/components/temp-voice/settings-views"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
 import { ApiError } from "@/lib/auth"
@@ -46,41 +13,33 @@ import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
 import { sanctionBlockedError } from "@/lib/sanctions"
 import {
-  delayParts,
   emptyTempVoiceConfig,
+  exampleChannelName,
   FALLBACK_TEMP_VOICE_CATALOG,
   isSameTempVoiceConfig,
-  resolveChannelName,
   tempVoiceCreatorChannels,
   tempVoiceNotices,
   tempVoiceRoles,
   TEMP_VOICE_FIELDS,
+  TEMP_VOICE_VIEW_FIELDS,
   validateTempVoice,
 } from "@/lib/temp-voice"
-import type { TempVoiceField, TempVoiceIssue } from "@/lib/temp-voice"
+import type { TempVoiceField, TempVoiceIssue, TempVoiceView as SettingsViewId } from "@/lib/temp-voice"
 import {
   deleteTempVoiceConfig,
   getTempVoiceCatalog,
   getTempVoiceConfig,
   getTempVoiceDiagnostics,
+  getTempVoiceSummary,
   saveTempVoiceConfig,
 } from "@/services/temp-voice"
-import type {
-  TempVoiceAction,
-  TempVoiceCatalog,
-  TempVoiceConfig,
-  TempVoiceDiagnostics,
-} from "@/types/temp-voice"
+import type { TempVoiceCatalog, TempVoiceConfig, TempVoiceDiagnostics } from "@/types/temp-voice"
 
 const MODULE_ID = "temp_voice"
 const E = "modules.temp_voice"
 
 /** Erreurs rattachées aux champs : issues locales + 422 Pydantic (`loc`). */
 type FieldErrors = Partial<Record<TempVoiceField, string>>
-
-/** Exemple fixe de l'aperçu : le nom d'un membre n'est pas connu ici. */
-const PREVIEW_MEMBER = { displayName: "Camille", username: "camille_92" }
-const PREVIEW_COUNT = 3
 
 export function TempVoicePage() {
   const { isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
@@ -95,6 +54,7 @@ function TempVoiceView() {
   const { selectedGuildId, channels, roles, syncModule } = useGuildContext()
   const guildId = selectedGuildId as string
   const gates = useSanctionGates(guildId)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [saved, setSaved] = useState<TempVoiceConfig | null>(null)
   const [draft, setDraft] = useState<TempVoiceConfig | null>(null)
@@ -108,6 +68,8 @@ function TempVoiceView() {
   const [serverError, setServerError] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<TempVoiceDiagnostics | null>(null)
   const [catalog, setCatalog] = useState<TempVoiceCatalog>(FALLBACK_TEMP_VOICE_CATALOG)
+  /** Nombre de vocaux en cours ; `null` tant qu'il n'est pas connu. */
+  const [activeCount, setActiveCount] = useState<number | null>(null)
 
   const voiceChannels = useMemo(() => tempVoiceCreatorChannels(channels), [channels])
   const roleOptions = useMemo(() => tempVoiceRoles(roles, guildId), [roles, guildId])
@@ -148,6 +110,9 @@ function TempVoiceView() {
     getTempVoiceCatalog(guildId)
       .then((value) => !cancelled && setCatalog(value))
       .catch((e) => logger.warn("module:temp_voice", "Catalog failed", e))
+    getTempVoiceSummary(guildId)
+      .then((value) => !cancelled && setActiveCount(value.total))
+      .catch((e) => logger.warn("module:temp_voice", "Summary failed", e))
     return () => {
       cancelled = true
     }
@@ -262,430 +227,139 @@ function TempVoiceView() {
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
-  const notices = tempVoiceNotices(diagnostics)
+  const openView = (view: string | null) => setSearchParams(view ? { view } : {})
+  const form = { dirty: isDirty, saving: isSaving, onSave: handleSave, onDiscard: handleDiscard }
+  const ready = !isLoading && draft && saved
+  const back = { label: t(`${E}.name`), onClick: () => openView(null) }
+  const serverNotice = serverError && (
+    <Notice tone="danger" title={t(`${E}.errors.discordCheckTitle`)}>
+      {serverError}
+    </Notice>
+  )
+
+  // Les données ont leurs pages, les réglages détaillés aussi, dans le même brouillon.
+  const view = searchParams.get("view")
+  if (ready && view === "active") return <ActiveView guildId={guildId} back={back} form={form} />
+  if (ready && view === "activity") return <ActivityView guildId={guildId} back={back} form={form} />
+  if (ready && view && view in TEMP_VOICE_VIEW_FIELDS) {
+    return (
+      <SettingsView
+        view={view as SettingsViewId}
+        draft={draft}
+        catalog={catalog}
+        errors={fieldErrors}
+        roleOptions={roleOptions}
+        patch={patch}
+        back={back}
+        form={form}
+        notice={serverNotice}
+      />
+    )
+  }
+
+  const errorOf = (id: SettingsViewId) => TEMP_VOICE_VIEW_FIELDS[id].map((field) => fieldErrors[field]).find(Boolean)
+  const logsChannel = channels.find((c) => c.id === draft?.logs_channel_id)
 
   return (
     <ModulePage
       moduleId={MODULE_ID}
-      loading={isLoading || !draft || !saved}
+      loading={!ready}
       error={loadError}
       onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId={MODULE_ID} onReset={handleReset} />}
-    >
-      {draft && saved && (
+      onReset={handleReset}
+      form={form}
+      notice={
         <>
-          {notices.map((notice, index) => (
-            <Alert key={`${notice.key}-${index}`} variant={notice.level === "error" ? "destructive" : "default"}>
-              {notice.level === "error" ? <AlertCircleIcon /> : <TriangleAlertIcon />}
-              <AlertTitle>{t(`${E}.diagnostics.${notice.key}Title`)}</AlertTitle>
-              <AlertDescription>{t(`${E}.diagnostics.${notice.key}`, notice.params)}</AlertDescription>
-            </Alert>
+          {tempVoiceNotices(diagnostics).map((notice, index) => (
+            <Notice
+              key={`${notice.key}-${index}`}
+              tone={notice.level === "error" ? "danger" : "warning"}
+              title={t(`${E}.diagnostics.${notice.key}Title`)}
+            >
+              {t(`${E}.diagnostics.${notice.key}`, notice.params)}
+            </Notice>
           ))}
-
-          {serverError && (
-            <Alert variant="destructive">
-              <AlertCircleIcon />
-              <AlertTitle>{t(`${E}.errors.discordCheckTitle`)}</AlertTitle>
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
-          )}
-
-          <Tabs defaultValue="settings">
-            <div className="overflow-x-auto">
-              <TabsList>
-                <TabsTrigger value="settings">{t(`${E}.tabs.settings`)}</TabsTrigger>
-                <TabsTrigger value="active">{t(`${E}.tabs.active`)}</TabsTrigger>
-                <TabsTrigger value="activity">{t(`${E}.tabs.activity`)}</TabsTrigger>
-              </TabsList>
-            </div>
-
-            <TabsContent value="settings" className="flex flex-col gap-4 pt-4">
-              <CreationCard
-                draft={draft}
-                catalog={catalog}
-                errors={fieldErrors}
-                voiceChannels={voiceChannels}
-                patch={patch}
-              />
-              <ManagementCard
-                draft={draft}
-                catalog={catalog}
-                errors={fieldErrors}
-                roleOptions={roleOptions}
-                patch={patch}
-              />
-              <LogsCard draft={draft} errors={fieldErrors} patch={patch} />
-
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <ClockIcon className="size-3.5 shrink-0" />
-                {t(`${E}.existingHint`)}
-              </p>
-            </TabsContent>
-
-            <TabsContent value="active" className="pt-4">
-              <ActiveChannels guildId={guildId} />
-            </TabsContent>
-
-            <TabsContent value="activity" className="pt-4">
-              <ActivityLog guildId={guildId} />
-            </TabsContent>
-          </Tabs>
-
-          <UnsavedBar isDirty={isDirty} isSaving={isSaving} onSave={handleSave} onDiscard={handleDiscard} />
+          {serverNotice}
         </>
-      )}
-    </ModulePage>
-  )
-}
-
-// ─── Sections ─────────────────────────────────────────────────────────────────
-
-interface SectionProps {
-  draft: TempVoiceConfig
-  errors: FieldErrors
-  patch: (changes: Partial<TempVoiceConfig>) => void
-}
-
-function CreationCard({
-  draft,
-  catalog,
-  errors,
-  voiceChannels,
-  patch,
-}: SectionProps & { catalog: TempVoiceCatalog; voiceChannels: ReturnType<typeof tempVoiceCreatorChannels> }) {
-  const { t } = useTranslation()
-  const preview = resolveChannelName(draft.name_template, PREVIEW_MEMBER, PREVIEW_COUNT)
-  const unlimited = t(`${E}.unlimited`)
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t(`${E}.creation.title`)}</CardTitle>
-        <CardDescription>{t(`${E}.creation.description`)}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
-          <Field data-invalid={errors.creator_channel_ids ? true : undefined}>
-            <FieldLabel htmlFor="tv-creators">{t(`${E}.creators`)}</FieldLabel>
-            <ChannelMultiPicker
-              id="tv-creators"
+      }
+    >
+      {draft && (
+        <>
+          <Section title={t(`${E}.creation.title`)} description={t(`${E}.creation.description`)}>
+            <ChannelsRow
+              label={t(`${E}.creators`)}
+              error={fieldErrors.creator_channel_ids}
               value={draft.creator_channel_ids}
               channels={voiceChannels}
               types={["voice"]}
               max={catalog.creators_max}
               onChange={(creator_channel_ids) => patch({ creator_channel_ids })}
               placeholder={t(`${E}.addCreator`)}
-              aria-invalid={Boolean(errors.creator_channel_ids) || undefined}
             />
-            <FieldDescription>{t(`${E}.creatorsDescription`, { max: catalog.creators_max })}</FieldDescription>
-            <FieldError>{errors.creator_channel_ids}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.category_id ? true : undefined}>
-            <FieldLabel htmlFor="tv-category">{t(`${E}.category`)}</FieldLabel>
-            <ChannelPicker
-              id="tv-category"
+            <ChannelRow
+              label={t(`${E}.category`)}
+              description={t(`${E}.categoryDescription`)}
+              error={fieldErrors.category_id}
               value={draft.category_id}
               types={["category"]}
               onChange={(category_id) => patch({ category_id })}
-              placeholder={t(`${E}.categoryPlaceholder`)}
-              allowNone
-              noneLabel={t(`${E}.noCategory`)}
-              aria-invalid={Boolean(errors.category_id) || undefined}
+              placeholder={t(`${E}.noCategory`)}
+              optional
             />
-            <FieldDescription>{t(`${E}.categoryDescription`)}</FieldDescription>
-            <FieldError>{errors.category_id}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.name_template ? true : undefined}>
-            <FieldLabel htmlFor="tv-template">{t(`${E}.template`)}</FieldLabel>
-            <Input
-              id="tv-template"
-              value={draft.name_template}
-              maxLength={catalog.name_template_max + 20}
-              placeholder="{user}"
-              aria-invalid={Boolean(errors.name_template) || undefined}
-              onChange={(e) => patch({ name_template: e.target.value })}
+            <LinkRow
+              label={t(`${E}.views.name.title`)}
+              error={errorOf("name")}
+              value={exampleChannelName(draft.name_template)}
+              onClick={() => openView("name")}
             />
-            <div className="flex flex-wrap items-center gap-2">
-              {catalog.placeholders.map((key) => (
-                <Button
-                  key={key}
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  onClick={() =>
-                    patch({ name_template: `${draft.name_template.trimEnd()} {${key}}`.trimStart() })
-                  }
-                >
-                  {`{${key}}`}
-                </Button>
-              ))}
-            </div>
-            <div
-              className="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm"
-              aria-live="polite"
-            >
-              <span className="shrink-0 text-muted-foreground">{t(`${E}.preview`)}</span>
-              <span className="truncate font-medium">{preview}</span>
-            </div>
-            <FieldDescription>{t(`${E}.templateDescription`)}</FieldDescription>
-            <FieldError>{errors.name_template}</FieldError>
-          </Field>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field data-invalid={errors.default_limit ? true : undefined}>
-              <FieldLabel htmlFor="tv-default-limit">{t(`${E}.defaultLimit`)}</FieldLabel>
-              <Input
-                id="tv-default-limit"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={draft.max_limit}
-                value={draft.default_limit}
-                aria-invalid={Boolean(errors.default_limit) || undefined}
-                onChange={(e) => patch({ default_limit: toInteger(e.target.value) })}
-              />
-              <FieldDescription>{t(`${E}.defaultLimitDescription`, { unlimited })}</FieldDescription>
-              <FieldError>{errors.default_limit}</FieldError>
-            </Field>
-            <Field data-invalid={errors.max_limit ? true : undefined}>
-              <FieldLabel htmlFor="tv-max-limit">{t(`${E}.maxLimit`)}</FieldLabel>
-              <Input
-                id="tv-max-limit"
-                type="number"
-                inputMode="numeric"
-                min={catalog.limit_min_max}
-                max={catalog.limit_max}
-                value={draft.max_limit}
-                aria-invalid={Boolean(errors.max_limit) || undefined}
-                onChange={(e) => patch({ max_limit: toInteger(e.target.value) })}
-              />
-              <FieldDescription>{t(`${E}.maxLimitDescription`)}</FieldDescription>
-              <FieldError>{errors.max_limit}</FieldError>
-            </Field>
-          </div>
-
-          <Field orientation="horizontal">
-            <FieldContent>
-              <FieldLabel htmlFor="tv-default-locked">{t(`${E}.defaultLocked`)}</FieldLabel>
-              <FieldDescription>{t(`${E}.defaultLockedDescription`)}</FieldDescription>
-            </FieldContent>
-            <Switch
-              id="tv-default-locked"
-              checked={draft.default_locked}
-              onCheckedChange={(default_locked) => patch({ default_locked })}
+            <LinkRow
+              label={t(`${E}.views.limits.title`)}
+              error={errorOf("limits")}
+              value={t(`${E}.summary.${draft.default_locked ? "limitsLocked" : "limits"}`, {
+                start: draft.default_limit || t(`${E}.summary.unlimited`),
+                max: draft.max_limit,
+              })}
+              onClick={() => openView("limits")}
             />
-          </Field>
-        </FieldGroup>
-      </CardContent>
-    </Card>
+          </Section>
+
+          <Section title={t(`${E}.management.title`)} description={t(`${E}.management.description`)}>
+            <LinkRow
+              label={t(`${E}.views.actions.title`)}
+              error={errorOf("actions")}
+              value={t(`${E}.summary.actions`, { count: draft.actions.length, total: catalog.actions.length })}
+              onClick={() => openView("actions")}
+            />
+            <LinkRow
+              label={t(`${E}.views.behaviour.title`)}
+              error={errorOf("behaviour")}
+              value={t(`${E}.summary.waitingRoom`, {
+                choice: t(`${E}.waitingRoomChoices.${draft.waiting_room}`),
+              })}
+              onClick={() => openView("behaviour")}
+            />
+          </Section>
+
+          <Section title={t(`${E}.follow`)}>
+            <LinkRow
+              label={t(`${E}.views.logs.title`)}
+              error={errorOf("logs")}
+              value={logsChannel ? `#${logsChannel.name}` : t(`${E}.logs.noChannel`)}
+              onClick={() => openView("logs")}
+            />
+            <LinkRow
+              label={t(`${E}.active.title`)}
+              value={activeCount === null ? undefined : t(`${E}.summary.active`, { count: activeCount })}
+              onClick={() => openView("active")}
+            />
+            <LinkRow
+              label={t(`${E}.activity.title`)}
+              value={t(`${E}.summary.activity`)}
+              onClick={() => openView("activity")}
+            />
+          </Section>
+        </>
+      )}
+    </ModulePage>
   )
-}
-
-function ManagementCard({
-  draft,
-  catalog,
-  errors,
-  roleOptions,
-  patch,
-}: SectionProps & { catalog: TempVoiceCatalog; roleOptions: ReturnType<typeof tempVoiceRoles> }) {
-  const { t } = useTranslation()
-
-  const toggleAction = (action: TempVoiceAction, on: boolean) =>
-    patch({ actions: on ? [...draft.actions, action] : draft.actions.filter((a) => a !== action) })
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t(`${E}.management.title`)}</CardTitle>
-        <CardDescription>{t(`${E}.management.description`)}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
-          <FieldSet data-invalid={errors.actions ? true : undefined}>
-            <FieldLegend variant="label">{t(`${E}.actions`)}</FieldLegend>
-            <FieldDescription>{t(`${E}.actionsDescription`)}</FieldDescription>
-            <FieldGroup className="gap-3">
-              {catalog.actions.map((action) => (
-                <Field key={action} orientation="horizontal">
-                  <FieldContent>
-                    <FieldLabel htmlFor={`tv-action-${action}`}>{t(`${E}.panelActions.${action}`)}</FieldLabel>
-                    <FieldDescription>{t(`${E}.panelActions.${action}Description`)}</FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id={`tv-action-${action}`}
-                    checked={draft.actions.includes(action)}
-                    onCheckedChange={(on) => toggleAction(action, on)}
-                  />
-                </Field>
-              ))}
-            </FieldGroup>
-            <FieldError>{errors.actions}</FieldError>
-          </FieldSet>
-
-          <Field data-invalid={errors.manager_role_ids ? true : undefined}>
-            <FieldLabel htmlFor="tv-managers">{t(`${E}.managers`)}</FieldLabel>
-            <RoleMultiPicker
-              id="tv-managers"
-              value={draft.manager_role_ids}
-              roles={roleOptions}
-              max={catalog.manager_roles_max}
-              onChange={(manager_role_ids) => patch({ manager_role_ids })}
-              placeholder={t(`${E}.addRole`)}
-              aria-invalid={Boolean(errors.manager_role_ids) || undefined}
-            />
-            <FieldDescription>{t(`${E}.managersDescription`)}</FieldDescription>
-            <FieldError>{errors.manager_role_ids}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.owner_left ? true : undefined}>
-            <FieldLabel>{t(`${E}.ownerLeft`)}</FieldLabel>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={draft.owner_left}
-              onValueChange={(value) => value && patch({ owner_left: value as TempVoiceConfig["owner_left"] })}
-              className="w-full"
-            >
-              {catalog.owner_left.map((choice) => (
-                <ToggleGroupItem key={choice} value={choice} className="flex-1">
-                  {t(`${E}.ownerLeftChoices.${choice}`)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <FieldDescription>{t(`${E}.ownerLeftChoices.${draft.owner_left}Description`)}</FieldDescription>
-            <FieldError>{errors.owner_left}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.waiting_room ? true : undefined}>
-            <FieldLabel>{t(`${E}.waitingRoom`)}</FieldLabel>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={draft.waiting_room}
-              onValueChange={(value) =>
-                value && patch({ waiting_room: value as TempVoiceConfig["waiting_room"] })
-              }
-              className="w-full"
-            >
-              {catalog.waiting_room.map((choice) => (
-                <ToggleGroupItem key={choice} value={choice} className="flex-1">
-                  {t(`${E}.waitingRoomChoices.${choice}`)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <FieldDescription>{t(`${E}.waitingRoomChoices.${draft.waiting_room}Description`)}</FieldDescription>
-            <FieldError>{errors.waiting_room}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.max_per_user ? true : undefined}>
-            <FieldLabel>{t(`${E}.maxPerUser`)}</FieldLabel>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={String(draft.max_per_user)}
-              onValueChange={(value) => value && patch({ max_per_user: Number(value) })}
-              className="w-full"
-            >
-              {catalog.max_per_user.map((choice) => (
-                <ToggleGroupItem key={choice} value={String(choice)} className="flex-1">
-                  {choice}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <FieldDescription>{t(`${E}.maxPerUserDescription`)}</FieldDescription>
-            <FieldError>{errors.max_per_user}</FieldError>
-          </Field>
-
-          <Field data-invalid={errors.empty_delay ? true : undefined}>
-            <FieldLabel htmlFor="tv-empty-delay">{t(`${E}.emptyDelay`)}</FieldLabel>
-            <Select
-              value={String(draft.empty_delay)}
-              onValueChange={(value) => patch({ empty_delay: Number(value) })}
-            >
-              <SelectTrigger id="tv-empty-delay" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectGroup>
-                  {catalog.empty_delays.map((seconds) => (
-                    <SelectItem key={seconds} value={String(seconds)}>
-                      <DelayLabel seconds={seconds} />
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <FieldDescription>{t(`${E}.emptyDelayDescription`)}</FieldDescription>
-            <FieldError>{errors.empty_delay}</FieldError>
-          </Field>
-        </FieldGroup>
-      </CardContent>
-    </Card>
-  )
-}
-
-function LogsCard({ draft, errors, patch }: SectionProps) {
-  const { t } = useTranslation()
-  const toggles = [
-    ["log_lifecycle", "lifecycle"],
-    ["log_settings", "settings"],
-    ["log_members", "members"],
-  ] as const
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t(`${E}.logs.title`)}</CardTitle>
-        <CardDescription>{t(`${E}.logs.description`)}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
-          <Field data-invalid={errors.logs_channel_id ? true : undefined}>
-            <FieldLabel htmlFor="tv-logs-channel">{t(`${E}.logs.channel`)}</FieldLabel>
-            <ChannelPicker
-              id="tv-logs-channel"
-              value={draft.logs_channel_id}
-              onChange={(logs_channel_id) => patch({ logs_channel_id })}
-              placeholder={t("modules.selectChannel")}
-              allowNone
-              noneLabel={t(`${E}.logs.noChannel`)}
-              aria-invalid={Boolean(errors.logs_channel_id) || undefined}
-            />
-            <FieldDescription>{t(`${E}.logs.channelDescription`)}</FieldDescription>
-            <FieldError>{errors.logs_channel_id}</FieldError>
-          </Field>
-
-          {toggles.map(([key, group]) => (
-            <Field key={key} orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor={`tv-${key}`}>{t(`${E}.logs.${group}`)}</FieldLabel>
-                <FieldDescription>{t(`${E}.logs.${group}Description`)}</FieldDescription>
-              </FieldContent>
-              <Switch
-                id={`tv-${key}`}
-                checked={draft[key]}
-                onCheckedChange={(on) => patch({ [key]: on })}
-              />
-            </Field>
-          ))}
-        </FieldGroup>
-      </CardContent>
-    </Card>
-  )
-}
-
-// ─── Utilitaires ──────────────────────────────────────────────────────────────
-
-/** Entier saisi : un champ vidé ou illisible vaut `0`. */
-function toInteger(raw: string): number {
-  const value = Number.parseInt(raw, 10)
-  return Number.isFinite(value) ? value : 0
-}
-
-function DelayLabel({ seconds }: { seconds: number }) {
-  const { t } = useTranslation()
-  const { unit, value } = delayParts(seconds)
-  return <>{t(`${E}.delay.${unit}`, { count: value })}</>
 }

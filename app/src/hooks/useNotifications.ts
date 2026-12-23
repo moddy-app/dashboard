@@ -28,6 +28,8 @@ export interface NotificationsState {
   unreadCount: number
   refresh: () => void
   loadMore: () => void
+  /** Ajoute en tête des messages relevés en arrière-plan. */
+  receive: (items: NotificationItem[]) => void
   markRead: (id: string) => void
   markAllRead: () => void
 }
@@ -98,6 +100,14 @@ export function useNotifications(): NotificationsState {
     void fetchPage(cursor)
   }, [cursor, fetchPage])
 
+  const receive = useCallback((latest: NotificationItem[]) => {
+    setItems((prev) => {
+      const known = new Set(prev.map((n) => n.id))
+      const fresh = latest.filter((n) => !known.has(n.id))
+      return fresh.length > 0 ? [...fresh, ...prev] : prev
+    })
+  }, [])
+
   const markRead = useCallback((id: string) => {
     setReadState(persistRead(id))
   }, [])
@@ -120,6 +130,7 @@ export function useNotifications(): NotificationsState {
     unreadCount: notifications.filter((n) => !n.read).length,
     refresh,
     loadMore,
+    receive,
     markRead,
     markAllRead,
   }

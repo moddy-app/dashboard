@@ -515,3 +515,21 @@ export function delayParts(seconds: number): { unit: 'now' | 'seconds' | 'minute
   if (seconds < 3600) return { unit: 'minutes', value: Math.round(seconds / 60) }
   return { unit: 'hours', value: Math.round(seconds / 3600) }
 }
+
+// ─── Sous-pages de réglages ───────────────────────────────────────────────────
+
+export type TempVoiceView = 'name' | 'limits' | 'actions' | 'behaviour' | 'logs'
+
+/** Les champs réglés sur chaque sous-page : une erreur se signale aussi sur la ligne qui y mène. */
+export const TEMP_VOICE_VIEW_FIELDS: Record<TempVoiceView, TempVoiceField[]> = {
+  name: ['name_template'],
+  limits: ['default_limit', 'max_limit', 'default_locked'],
+  actions: ['actions'],
+  behaviour: ['owner_left', 'waiting_room', 'max_per_user', 'empty_delay', 'manager_role_ids'],
+  logs: ['logs_channel_id'],
+}
+
+/** Nom qu'aurait un vocal avec un membre d'exemple : celui d'un vrai membre n'est pas connu ici. */
+export function exampleChannelName(template: string): string {
+  return resolveChannelName(template, { displayName: 'Camille', username: 'camille_92' }, 3)
+}

@@ -543,6 +543,7 @@ export function validateTicketsConfig(
       if (category.name_format.length > L.nameFormat)
         issues.push({ field: cf('name_format'), key: `${V}tooLong`, params: { max: L.nameFormat } })
       if (
+        !Number.isInteger(category.max_open_per_user) ||
         category.max_open_per_user < TICKET_OPEN_PER_USER.min ||
         category.max_open_per_user > TICKET_OPEN_PER_USER.max
       )
@@ -754,13 +755,29 @@ export function openTicketsForCategory(tickets: readonly Ticket[], categoryId: s
 }
 
 /** `7412` → `2 h 3 min`, dans la langue courante. Les secondes ne servent à rien ici. */
-export function formatDuration(seconds: number | null): string | null {
+export function formatDuration(seconds: number | null, day = 'd'): string | null {
   if (seconds === null || !Number.isFinite(seconds)) return null
   const total = Math.max(Math.round(seconds), 0)
   const days = Math.floor(total / 86400)
   const hours = Math.floor((total % 86400) / 3600)
   const minutes = Math.floor((total % 3600) / 60)
-  if (days > 0) return `${days}d ${hours}h`
-  if (hours > 0) return `${hours}h ${minutes}min`
-  return `${minutes}min`
+  if (days > 0) return `${days} ${day} ${hours} h`
+  if (hours > 0) return `${hours} h ${minutes} min`
+  return `${minutes} min`
+}
+
+// ─── Sous-pages de la configuration ───────────────────────────────────────────
+
+/** Champs d'un panneau rangés sur sa sous-page « Apparence ». */
+export const PANEL_LOOK_FIELDS = ['title', 'description', 'accent_color', 'style', 'placeholder']
+
+export type CategoryView = 'access' | 'team' | 'channel' | 'messages' | 'handling'
+
+/** Où se corrige chaque champ : sert à signaler l'erreur sur la bonne ligne. */
+export const CATEGORY_VIEW_FIELDS: Record<CategoryView, string[]> = {
+  access: ['allowed_role_ids', 'denied_role_ids', 'max_open_per_user'],
+  team: ['permissions', 'ping_role_ids', 'ping_staff_roles'],
+  channel: ['discord_category_id', 'name_format'],
+  messages: ['open_message', 'close_message'],
+  handling: ['buttons', 'claim_enabled', 'claim_lock'],
 }

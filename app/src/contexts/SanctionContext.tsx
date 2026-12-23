@@ -43,6 +43,8 @@ interface SanctionContextValue {
   /** Groupes d'infractions visibles par l'utilisateur (compte + serveurs). */
   groups: ViolationGroup[]
   groupsLoading: boolean
+  /** La liste n'a pas pu être lue : une liste vide ne veut alors rien dire. */
+  groupsFailed: boolean
   /**
    * Le staff n'est jamais bloqué par l'API : afficher un verrou lui donnerait
    * une UI plus restrictive que le back-end.
@@ -66,6 +68,7 @@ export function SanctionProvider({ user, children }: SanctionProviderProps) {
   const [guildStatuses, setGuildStatuses] = useState<Record<string, SubjectSanctionStatus>>({})
   const [groups, setGroups] = useState<ViolationGroup[]>([])
   const [groupsLoading, setGroupsLoading] = useState(true)
+  const [groupsFailed, setGroupsFailed] = useState(false)
 
   // Dernier chargement par sujet — évite les rafales quand plusieurs composants
   // demandent le même serveur, et respecte la fenêtre de cache du back-end.
@@ -102,8 +105,10 @@ export function SanctionProvider({ user, children }: SanctionProviderProps) {
     try {
       const data = await getViolations({ limit: 100 })
       setGroups(data)
+      setGroupsFailed(false)
     } catch (e) {
       logger.warn('sanctions', 'Failed to load violations list', e)
+      setGroupsFailed(true)
     } finally {
       setGroupsLoading(false)
     }
@@ -170,6 +175,7 @@ export function SanctionProvider({ user, children }: SanctionProviderProps) {
       refresh,
       groups,
       groupsLoading,
+      groupsFailed,
       isExempt,
     }
   }, [
@@ -182,6 +188,7 @@ export function SanctionProvider({ user, children }: SanctionProviderProps) {
     refresh,
     groups,
     groupsLoading,
+    groupsFailed,
   ])
 
   // Compte suspendu → écran dédié, jamais un dashboard grisé : tous les autres

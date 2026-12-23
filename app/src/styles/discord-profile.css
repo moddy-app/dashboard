@@ -338,6 +338,11 @@
   justify-content: center;
 }
 
+/* Fond d'attente d'une image : ici, il pousserait les initiales sur le côté. */
+.dpp-avatar-initials::before {
+  display: none;
+}
+
 /* Repli quand un serveur en commun n'a pas d'icône — initiales, comme la
    barre de serveurs de Discord. */
 .dpp-guild-initials {

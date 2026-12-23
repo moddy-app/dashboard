@@ -1,161 +1,88 @@
-import { useEffect, useState, useCallback, useMemo } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
+
 import {
-  Trash2Icon,
-  BellRingIcon,
-  PlusIcon,
-  PencilIcon,
-  AlertCircleIcon,
-  XIcon,
-  PauseIcon,
-  PlayIcon,
-  CrownIcon,
-  ExternalLinkIcon,
-  InfoIcon,
-  SparklesIcon,
-} from "@/components/icons"
-import { handleSaveError } from "@/lib/handle-error"
-import { ApiError } from "@/lib/auth"
-import { logger } from "@/lib/logger"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
-import { Skeleton } from "@/components/ui/skeleton"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ColorPicker } from "@/components/pickers"
-import { SocialIcon } from "@/components/social-icons"
-import { MessageEditor } from "@/components/message-editor"
+  Action,
+  ChannelRow,
+  ColorRow,
+  DangerRow,
+  DiscordMessageRow,
+  EmptyState,
+  ItemRow,
+  LinkRow,
+  ModulePage,
+  Notice,
+  RolesRow,
+  Section,
+  SelectRow,
+  SettingsPage,
+  SwitchRow,
+  TextRow,
+  type KitIcon,
+} from "@/components/kit"
+import { AddIcon, DocsIcon, SocialIcon } from "@/components/kit/icons"
+import { BlueskyIcon, InstagramIcon, RssIcon, TwitchIcon, YoutubeIcon } from "@/components/social-icons"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { CHANNEL_TYPES, roleColorToHex } from "@/types/api"
+import { useSanctionGates } from "@/contexts/SanctionContext"
+import { ApiError } from "@/lib/auth"
+import { handleSaveError } from "@/lib/handle-error"
+import { logger } from "@/lib/logger"
+import { sanctionBlockedError } from "@/lib/sanctions"
+import { DEFAULT_MESSAGES, PLATFORM_META, PLATFORM_ORDER, hexToInt, intToHex } from "@/lib/social-platforms"
+import {
+  addSocialSubscription,
+  createCheckout,
+  deleteSocialSubscription,
+  getSocialSubscriptions,
+  updateSocialSubscription,
+} from "@/services/guilds"
 import type {
   SocialPlatform,
   SocialSubscription,
   SocialSubscriptionCreate,
   SocialSubscriptionUpdate,
 } from "@/types/api"
-import {
-  PLATFORM_META,
-  PLATFORM_ORDER,
-  DEFAULT_MESSAGES,
-  hexToInt,
-  intToHex,
-} from "@/lib/social-platforms"
-import {
-  getSocialSubscriptions,
-  addSocialSubscription,
-  updateSocialSubscription,
-  deleteSocialSubscription,
-  createCheckout,
-} from "@/services/guilds"
-import { cn } from "@/lib/utils"
 
-const MESSAGE_MAX = 1500
+// Module Social Notifications : la liste des comptes suivis, et la page d'un
+// abonnement (`?item=<plateforme>:<cible>`, ou `?item=new`), dont le message a
+// sa sous-page (`&view=message`) sur le même brouillon.
+
 const MODULE_ID = "social_notifications"
+const MESSAGE_MAX = 1500
+const NEW = "new"
+const DOCS_URL = "https://docs.moddy.app"
 
-// ─── Brouillon d'édition ────────────────────────────────────────────────────────
-
-interface SubscriptionDraft {
-  platform: SocialPlatform
-  identifier: string
-  channel_id: string
-  message: string
-  mention_role_ids: string[]
-  useBrandColor: boolean
-  embed_color: string // hex
-  show_avatar: boolean
-  show_media: boolean
-  enabled: boolean
+const PLATFORM_ICONS: Record<SocialPlatform, KitIcon> = {
+  youtube: YoutubeIcon,
+  twitch: TwitchIcon,
+  bluesky: BlueskyIcon,
+  rss: RssIcon,
+  instagram: InstagramIcon,
 }
 
-interface EditingState {
-  isNew: boolean
-  source: SocialSubscription | null
-  draft: SubscriptionDraft
-}
+/** Erreurs d'ajout qui concernent le compte saisi. */
+const ACCOUNT_ERRORS = [
+  "handle_not_found",
+  "channel_not_found",
+  "user_not_found",
+  "unsafe_url",
+  "no_entries",
+  "missing_identifier",
+]
+/** Erreurs qui concernent le choix de la plateforme. */
+const PLATFORM_ERRORS = ["platform_disabled", "unknown_platform"]
+const OTHER_ERRORS = ["not_supported", "twitch_not_configured", "fetch_failed", "bot_timeout"]
 
-function emptyDraft(platform: SocialPlatform): SubscriptionDraft {
-  const meta = PLATFORM_META[platform]
-  return {
-    platform,
-    identifier: "",
-    channel_id: "",
-    // Le message par défaut de la plateforme est pré-rempli comme texte éditable.
-    message: DEFAULT_MESSAGES[platform],
-    mention_role_ids: [],
-    useBrandColor: true,
-    embed_color: meta.brandColor,
-    show_avatar: meta.supportsAvatar,
-    show_media: meta.supportsMedia,
-    enabled: true,
-  }
-}
-
-function draftFromSubscription(sub: SocialSubscription): SubscriptionDraft {
-  return {
-    platform: sub.platform,
-    identifier: sub.identifier,
-    channel_id: String(sub.channel_id),
-    message: sub.message ?? "",
-    mention_role_ids: sub.mention_role_ids.map(String),
-    useBrandColor: sub.embed_color === null,
-    embed_color:
-      sub.embed_color !== null ? intToHex(sub.embed_color) : PLATFORM_META[sub.platform].brandColor,
-    show_avatar: sub.show_avatar,
-    show_media: sub.show_media,
-    enabled: sub.enabled,
-  }
-}
-
-// ─── Page principale ──────────────────────────────────────────────────────────
+const subKey = (s: SocialSubscription) => `${s.platform}:${s.target_id}`
 
 export function SocialNotificationsPage() {
   const { t } = useTranslation()
   const {
     selectedGuildId,
     modules,
+    channels,
     isPremium,
     isLoadingGuild,
     isGuildReady,
@@ -164,866 +91,613 @@ export function SocialNotificationsPage() {
     updateModule,
     disableModule,
   } = useGuildContext()
+  const gates = useSanctionGates(selectedGuildId)
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  const limit = isPremium ? 5 : 1
+  const [loaded, setLoaded] = useState<{ guildId: string; items: SocialSubscription[] } | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [pendingKey, setPendingKey] = useState<string | null>(null)
+  const [upgrading, setUpgrading] = useState(false)
 
-  const [subscriptions, setSubscriptions] = useState<SocialSubscription[]>([])
-  const [isLoadingSubs, setIsLoadingSubs] = useState(false)
-  const [subsError, setSubsError] = useState<string | null>(null)
-  const [editing, setEditing] = useState<EditingState | null>(null)
-  const [isSaving, setIsSaving] = useState(false)
-  const [pendingTarget, setPendingTarget] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<SocialSubscription | null>(null)
+  /** `null` = pas encore chargés pour ce serveur. */
+  const subscriptions = loaded && loaded.guildId === selectedGuildId ? loaded.items : null
 
-  const subKey = (s: { platform: string; target_id: string }) => `${s.platform}/${s.target_id}`
-
-  const countByPlatform = useMemo(() => {
-    return subscriptions.reduce<Record<string, number>>((acc, s) => {
-      acc[s.platform] = (acc[s.platform] ?? 0) + 1
-      return acc
-    }, {})
-  }, [subscriptions])
-
-  const isAtLimit = useCallback(
-    (platform: SocialPlatform) => (countByPlatform[platform] ?? 0) >= limit,
-    [countByPlatform, limit]
-  )
-
-  const canAddAny = PLATFORM_ORDER.some(
-    (p) => !PLATFORM_META[p].disabled && !isAtLimit(p)
-  )
+  const setSubscriptions = (next: (items: SocialSubscription[]) => SocialSubscription[]) =>
+    setLoaded((prev) => (prev ? { ...prev, items: next(prev.items) } : prev))
 
   const loadSubscriptions = useCallback(async () => {
     if (!selectedGuildId) return
-    setIsLoadingSubs(true)
-    setSubsError(null)
+    setLoadError(null)
     try {
-      const subs = await getSocialSubscriptions(selectedGuildId)
-      setSubscriptions(subs ?? [])
+      const items = await getSocialSubscriptions(selectedGuildId)
+      setLoaded({ guildId: selectedGuildId, items })
     } catch (e) {
       if (e instanceof ApiError && e.isNotFound) {
-        setSubscriptions([])
+        setLoaded({ guildId: selectedGuildId, items: [] })
       } else {
-        logger.error("module:social_notifications", "Load subscriptions failed", e)
-        setSubsError(e instanceof Error ? e.message : "Failed to load subscriptions")
+        logger.error(`module:${MODULE_ID}`, "Load subscriptions failed", e)
+        setLoadError(e instanceof Error ? e.message : "Failed to load subscriptions")
       }
-    } finally {
-      setIsLoadingSubs(false)
     }
   }, [selectedGuildId])
 
   useEffect(() => {
-    if (isGuildReady) loadSubscriptions()
+    if (isGuildReady) void loadSubscriptions()
   }, [loadSubscriptions, isGuildReady])
 
-  // ── Ouverture du formulaire ────────────────────────────────────────────────
+  const list = subscriptions ?? []
+  const limit = isPremium ? 5 : 1
+  const isAtLimit = (platform: SocialPlatform) => list.filter((s) => s.platform === platform).length >= limit
+  const canAddAny = PLATFORM_ORDER.some((p) => !PLATFORM_META[p].disabled && !isAtLimit(p))
 
-  const openNew = () => {
-    const firstAvailable =
-      PLATFORM_ORDER.find((p) => !PLATFORM_META[p].disabled && !isAtLimit(p)) ?? "youtube"
-    setEditing({ isNew: true, source: null, draft: emptyDraft(firstAvailable) })
-  }
+  const open = (key: string | null) => setSearchParams(key ? { item: key } : {})
 
-  const openEdit = (sub: SocialSubscription) => {
-    setEditing({ isNew: false, source: sub, draft: draftFromSubscription(sub) })
-  }
-
-  const patchDraft = (patch: Partial<SubscriptionDraft>) => {
-    setEditing((prev) => (prev ? { ...prev, draft: { ...prev.draft, ...patch } } : null))
-  }
-
-  // ── Sauvegarde (création ou édition) ───────────────────────────────────────
-
-  const handleSave = async () => {
-    if (!selectedGuildId || !editing) return
-    const { isNew, source, draft } = editing
-
-    const embedColor = draft.useBrandColor ? null : hexToInt(draft.embed_color)
-    const message = draft.message.trim() === "" ? null : draft.message
-
-    setIsSaving(true)
-    try {
-      if (isNew) {
-        if (!draft.identifier.trim()) {
-          toast.error(t("modules.social_notifications.errorIdentifierRequired"))
-          setIsSaving(false)
-          return
-        }
-        if (!draft.channel_id) {
-          toast.error(t("modules.social_notifications.errorChannelRequired"))
-          setIsSaving(false)
-          return
-        }
-        const payload: SocialSubscriptionCreate = {
-          platform: draft.platform,
-          identifier: draft.identifier.trim(),
-          channel_id: draft.channel_id,
-          message,
-          mention_role_ids: draft.mention_role_ids,
-          embed_color: embedColor,
-          show_avatar: draft.show_avatar,
-          show_media: draft.show_media,
-        }
-        logger.event("module:social_notifications", "Add subscription", payload)
-        const result = await addSocialSubscription(selectedGuildId, payload)
-        const newSub: SocialSubscription = {
-          id: Date.now(),
-          platform: result.platform,
-          target_id: result.target_id,
-          identifier: draft.identifier.trim(),
-          display_name: result.display_name,
-          avatar_url: result.avatar_url,
-          channel_id: draft.channel_id,
-          message,
-          mention_role_ids: draft.mention_role_ids,
-          enabled: true,
-          embed_color: embedColor,
-          show_avatar: draft.show_avatar,
-          show_media: draft.show_media,
-          created_at: new Date().toISOString(),
-        }
-        setSubscriptions((prev) => [...prev, newSub])
-        // Le module est implicitement activé dès qu'il existe une configuration.
-        if (!(MODULE_ID in modules)) {
-          await ensureModuleEnabled()
-        }
-        toast.success(
-          t("modules.social_notifications.addedSuccess", {
-            name: result.display_name ?? draft.identifier.trim(),
-          })
-        )
-      } else if (source) {
-        const update: SocialSubscriptionUpdate = {
-          channel_id: draft.channel_id,
-          message,
-          mention_role_ids: draft.mention_role_ids,
-          embed_color: embedColor,
-          show_avatar: draft.show_avatar,
-          show_media: draft.show_media,
-          enabled: draft.enabled,
-        }
-        logger.event("module:social_notifications", "Update subscription", {
-          target: subKey(source),
-          update,
-        })
-        await updateSocialSubscription(selectedGuildId, source.platform, source.target_id, update)
-        setSubscriptions((prev) =>
-          prev.map((s) =>
-            subKey(s) === subKey(source)
-              ? {
-                  ...s,
-                  channel_id: draft.channel_id,
-                  message,
-                  mention_role_ids: draft.mention_role_ids,
-                  embed_color: embedColor,
-                  show_avatar: draft.show_avatar,
-                  show_media: draft.show_media,
-                  enabled: draft.enabled,
-                }
-              : s
-          )
-        )
-        toast.success(t("modules.saved"))
-      }
-      setEditing(null)
-    } catch (e) {
-      logger.error("module:social_notifications", "Save failed", e)
-      handleSubscriptionError(e)
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  // Active la config globale du module (best-effort — n'échoue pas l'ajout).
-  const ensureModuleEnabled = async () => {
-    try {
-      await updateModule(MODULE_ID, { enabled: true, default_message: null })
-    } catch (e) {
-      logger.warn("module:social_notifications", "Could not enable module config", e)
-    }
-  }
-
-  const handleSubscriptionError = (e: unknown) => {
-    if (e instanceof ApiError) {
-      const code = e.message
-      if (code === "limit_reached_free") {
-        toast.error(t("modules.social_notifications.errorLimitFree"))
-        return
-      }
-      if (code === "limit_reached_premium") {
-        toast.error(t("modules.social_notifications.errorLimitPremium"))
-        return
-      }
-      const known = [
-        "handle_not_found",
-        "channel_not_found",
-        "user_not_found",
-        "unsafe_url",
-        "platform_disabled",
-        "unknown_platform",
-        "no_entries",
-        "missing_identifier",
-        "not_supported",
-        "twitch_not_configured",
-        "fetch_failed",
-        "bot_timeout",
-      ]
-      if (known.includes(code)) {
-        toast.error(
-          t(`modules.social_notifications.errors.${code}`, {
-            defaultValue: t("modules.social_notifications.errorGeneric"),
-          })
-        )
-        return
-      }
-    }
-    handleSaveError(e, { title: t("modules.social_notifications.errorGeneric") })
-  }
-
-  // ── Pause / reprise rapide ─────────────────────────────────────────────────
-
-  const handleTogglePause = async (sub: SocialSubscription) => {
-    if (!selectedGuildId) return
-    setPendingTarget(subKey(sub))
-    try {
-      await updateSocialSubscription(selectedGuildId, sub.platform, sub.target_id, {
-        enabled: !sub.enabled,
-      })
-      setSubscriptions((prev) =>
-        prev.map((s) => (subKey(s) === subKey(sub) ? { ...s, enabled: !s.enabled } : s))
-      )
-      toast.success(
-        sub.enabled
-          ? t("modules.social_notifications.pausedSuccess")
-          : t("modules.social_notifications.resumedSuccess")
-      )
-    } catch (e) {
-      handleSaveError(e, { title: t("modules.saveError") })
-    } finally {
-      setPendingTarget(null)
-    }
-  }
-
-  // ── Suppression ────────────────────────────────────────────────────────────
-
-  const handleDelete = async (sub: SocialSubscription) => {
-    if (!selectedGuildId) return
-    setPendingTarget(subKey(sub))
-    try {
-      await deleteSocialSubscription(selectedGuildId, sub.platform, sub.target_id)
-      const remaining = subscriptions.filter((s) => subKey(s) !== subKey(sub))
-      setSubscriptions(remaining)
-      // Plus aucune configuration → le module est implicitement désactivé.
-      if (remaining.length === 0 && MODULE_ID in modules) {
-        try {
-          await disableModule(MODULE_ID)
-        } catch (e) {
-          logger.warn("module:social_notifications", "Could not disable module config", e)
-        }
-      }
-      toast.success(t("modules.social_notifications.removedSuccess"))
-    } catch (e) {
-      handleSaveError(e, { title: t("modules.saveError") })
-    } finally {
-      setPendingTarget(null)
-      setConfirmDelete(null)
-    }
-  }
-
-  return (
-    <ModulePage
-      moduleId={MODULE_ID}
-      loading={isLoadingGuild || !isGuildReady}
-      error={guildError}
-      onRetry={refreshGuildData}
-      actions={<ModuleStateControl moduleId={MODULE_ID} />}
-    >
-      {/* Carte abonnements */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle className="text-base">
-              {t("modules.social_notifications.subscriptionsTitle")}
-            </CardTitle>
-            <CardDescription>
-              {t("modules.social_notifications.subscriptionsDescription", { limit })}
-            </CardDescription>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            onClick={openNew}
-            disabled={!canAddAny || isLoadingSubs}
-            className="w-full sm:w-auto shrink-0"
-          >
-            <PlusIcon className="size-4" />
-            {t("modules.social_notifications.addSubscription")}
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {!isPremium && !canAddAny && subscriptions.length > 0 && (
-            <Alert className="mb-4">
-              <CrownIcon />
-              <AlertDescription>{t("modules.social_notifications.quotaUpsell")}</AlertDescription>
-            </Alert>
-          )}
-
-          {subsError ? (
-            <div className="flex items-center gap-2 text-sm text-destructive rounded-lg border border-destructive/30 p-4">
-              <AlertCircleIcon className="size-4 shrink-0" />
-              {subsError}
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={loadSubscriptions}>
-                {t("errors.retry")}
-              </Button>
-            </div>
-          ) : isLoadingSubs ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-20 rounded-lg" />
-              <Skeleton className="h-20 rounded-lg" />
-            </div>
-          ) : subscriptions.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center border border-dashed rounded-lg">
-              <div className="size-10 rounded-full bg-muted flex items-center justify-center">
-                <BellRingIcon className="size-5 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">
-                  {t("modules.social_notifications.empty")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {t("modules.social_notifications.emptyDescription")}
-                </p>
-              </div>
-              <Button type="button" size="sm" variant="outline" onClick={openNew} disabled={!canAddAny}>
-                <PlusIcon className="size-4" />
-                {t("modules.social_notifications.addFirst")}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {subscriptions.map((sub) => (
-                <SubscriptionRow
-                  key={subKey(sub)}
-                  sub={sub}
-                  pending={pendingTarget === subKey(sub)}
-                  onEdit={() => openEdit(sub)}
-                  onTogglePause={() => handleTogglePause(sub)}
-                  onDelete={() => setConfirmDelete(sub)}
-                  t={t}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Dialog ajout / édition */}
-      <Dialog
-        open={editing !== null}
-        onOpenChange={(open) => {
-          if (!open && !isSaving) setEditing(null)
-        }}
-      >
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {editing?.isNew
-                ? t("modules.social_notifications.addTitle")
-                : t("modules.social_notifications.editTitle")}
-            </DialogTitle>
-            <DialogDescription>
-              {editing?.isNew
-                ? t("modules.social_notifications.addDialogDescription")
-                : t("modules.social_notifications.editDialogDescription")}
-            </DialogDescription>
-          </DialogHeader>
-
-          {editing && (
-            <SubscriptionForm editing={editing} isAtLimit={isAtLimit} onChange={patchDraft} t={t} />
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => setEditing(null)} disabled={isSaving}>
-              {t("modules.social_notifications.cancel")}
-            </Button>
-            <Button type="button" onClick={handleSave} disabled={isSaving}>
-              {isSaving && <Spinner data-icon="inline-start" />}
-              {editing?.isNew
-                ? t("modules.social_notifications.add")
-                : t("modules.social_notifications.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Confirmation suppression */}
-      <AlertDialog
-        open={confirmDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmDelete(null)
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("modules.social_notifications.confirmDeleteTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("modules.social_notifications.confirmDeleteDescription", {
-                name: confirmDelete?.display_name ?? confirmDelete?.identifier ?? "",
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("modules.social_notifications.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => confirmDelete && handleDelete(confirmDelete)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {t("modules.social_notifications.delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </ModulePage>
-  )
-}
-
-// ─── Ligne d'abonnement ─────────────────────────────────────────────────────────
-
-interface SubscriptionRowProps {
-  sub: SocialSubscription
-  pending: boolean
-  onEdit: () => void
-  onTogglePause: () => void
-  onDelete: () => void
-  t: (key: string, opts?: Record<string, unknown>) => string
-}
-
-function SubscriptionRow({ sub, pending, onEdit, onTogglePause, onDelete, t }: SubscriptionRowProps) {
-  const { channels } = useGuildContext()
-  const meta = PLATFORM_META[sub.platform]
-  const channel = channels.find((c) => String(c.id) === String(sub.channel_id))
-  const color = sub.embed_color !== null ? intToHex(sub.embed_color) : meta.brandColor
-
-  // Empêche le clic sur les boutons d'action de déclencher l'ouverture de l'édition.
-  const stop = (fn: () => void) => (e: React.MouseEvent) => {
-    e.stopPropagation()
-    fn()
-  }
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onEdit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault()
-          onEdit()
-        }
-      }}
-      className={cn(
-        "flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 sm:px-4 sm:py-3 cursor-pointer transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        !sub.enabled && "opacity-60"
-      )}
-    >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Avatar className="size-9 shrink-0">
-          <AvatarImage
-            src={sub.avatar_url ?? undefined}
-            alt={sub.display_name ?? sub.identifier}
-            referrerPolicy="no-referrer"
-          />
-          <AvatarFallback className="bg-muted">
-            <SocialIcon platform={sub.platform} className="size-4 text-muted-foreground" />
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <p className="text-sm font-medium truncate">{sub.display_name || sub.identifier}</p>
-            {!sub.enabled && (
-              <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">
-                {t("modules.social_notifications.paused")}
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 mt-0.5 min-w-0 text-xs text-muted-foreground">
-            <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-              style={{ backgroundColor: `${color}1a`, color }}
-            >
-              <SocialIcon platform={sub.platform} className="size-3" />
-              {t(`modules.social_notifications.platforms.${sub.platform}`)}
-            </span>
-            <span className="truncate">
-              {channel ? `# ${channel.name}` : `#${sub.channel_id}`}
-              {sub.mention_role_ids.length > 0 &&
-                ` · ${t("modules.social_notifications.rolesCount", { count: sub.mention_role_ids.length })}`}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5 shrink-0">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          onClick={stop(onTogglePause)}
-          disabled={pending}
-          title={sub.enabled ? t("modules.social_notifications.pause") : t("modules.social_notifications.resume")}
-        >
-          {pending ? (
-            <Spinner />
-          ) : sub.enabled ? (
-            <PauseIcon className="size-4" />
-          ) : (
-            <PlayIcon className="size-4" />
-          )}
-        </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-8" onClick={stop(onEdit)}>
-          <PencilIcon className="size-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 text-destructive hover:text-destructive"
-          onClick={stop(onDelete)}
-          disabled={pending}
-        >
-          <Trash2Icon className="size-4" />
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-// ─── Option (taille uniforme + tooltip) ─────────────────────────────────────────
-
-interface OptionToggleProps {
-  label: string
-  hint?: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}
-
-function OptionToggle({ label, hint, checked, onChange }: OptionToggleProps) {
-  return (
-    <div className="flex h-full items-center justify-between gap-2 rounded-lg border p-3">
-      <div className="flex items-center gap-1.5 min-w-0">
-        <span className="text-sm truncate">{label}</span>
-        {hint && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button type="button" className="text-muted-foreground hover:text-foreground transition-colors">
-                <InfoIcon className="size-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{hint}</TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-      <Switch checked={checked} onCheckedChange={onChange} />
-    </div>
-  )
-}
-
-// ─── Formulaire d'abonnement ────────────────────────────────────────────────────
-
-interface SubscriptionFormProps {
-  editing: EditingState
-  isAtLimit: (platform: SocialPlatform) => boolean
-  onChange: (patch: Partial<SubscriptionDraft>) => void
-  t: (key: string, opts?: Record<string, unknown>) => string
-}
-
-function SubscriptionForm({ editing, isAtLimit, onChange, t }: SubscriptionFormProps) {
-  const { channels, roles, selectedGuildId, isPremium } = useGuildContext()
-  const { isNew, draft } = editing
-  const meta = PLATFORM_META[draft.platform]
-
-  const [upgrading, setUpgrading] = useState(false)
-
-  const handleUpgrade = async () => {
+  const upgrade = async () => {
     setUpgrading(true)
     try {
-      const url = await createCheckout("monthly")
-      window.location.href = url
+      window.location.href = await createCheckout("monthly")
     } catch (e) {
       handleSaveError(e, { title: t("modules.social_notifications.errorGeneric") })
       setUpgrading(false)
     }
   }
 
-  const textChannels = channels.filter(
-    (c) => c.type === CHANNEL_TYPES.TEXT || c.type === CHANNEL_TYPES.ANNOUNCEMENT
+  // Sous sanction, la souscription n'est pas proposée.
+  const quotaNotice = (
+    <Notice
+      title={t("modules.social_notifications.quotaUpsell")}
+      action={
+        gates.canSubscribe
+          ? { label: t("modules.social_notifications.upgrade"), onClick: () => void upgrade(), pending: upgrading }
+          : undefined
+      }
+    />
   )
-  const manageableRoles = roles.filter((r) => !r.managed && r.name !== "@everyone")
-  const availableRoles = manageableRoles.filter((r) => !draft.mention_role_ids.includes(r.id))
 
-  const hasOptions = meta.supportsAvatar || meta.supportsMedia || !isNew
-  // Upsell : free + au moins une plateforme déjà au quota
-  const showUpsell =
-    isNew &&
-    !isPremium &&
-    PLATFORM_ORDER.some((p) => !PLATFORM_META[p].disabled && isAtLimit(p))
+  // ── Écritures ─────────────────────────────────────────────────────────────
+
+  const add = async (payload: SocialSubscriptionCreate) => {
+    if (!selectedGuildId) return
+    // Sous sanction, un module jamais configuré ne s'active pas : on le dit
+    // avant de créer l'abonnement.
+    if (!(MODULE_ID in modules) && list.length === 0 && !gates.canEnableNewModule) {
+      throw sanctionBlockedError("new_module_blocked", gates.effective)
+    }
+    logger.event(`module:${MODULE_ID}`, "Add subscription", payload)
+    const result = await addSocialSubscription(selectedGuildId, payload)
+    const { platform, identifier, ...values } = payload
+    setSubscriptions((items) => [
+      ...items,
+      {
+        ...values,
+        id: Date.now(),
+        platform: result.platform ?? platform,
+        target_id: result.target_id,
+        identifier,
+        display_name: result.display_name,
+        avatar_url: result.avatar_url,
+        enabled: true,
+        created_at: new Date().toISOString(),
+      },
+    ])
+    // Le module est implicitement activé dès qu'il existe une configuration.
+    if (!(MODULE_ID in modules)) {
+      try {
+        await updateModule(MODULE_ID, { enabled: true, default_message: null })
+      } catch (e) {
+        logger.warn(`module:${MODULE_ID}`, "Could not enable module config", e)
+      }
+    }
+    toast.success(t("modules.social_notifications.addedSuccess", { name: result.display_name ?? identifier }))
+  }
+
+  const update = async (sub: SocialSubscription, changes: SocialSubscriptionUpdate) => {
+    if (!selectedGuildId) return
+    logger.event(`module:${MODULE_ID}`, "Update subscription", { target: subKey(sub), update: changes })
+    await updateSocialSubscription(selectedGuildId, sub.platform, sub.target_id, changes)
+    setSubscriptions((items) => items.map((s) => (subKey(s) === subKey(sub) ? { ...s, ...changes } : s)))
+  }
+
+  const toggle = async (sub: SocialSubscription, enabled: boolean) => {
+    setPendingKey(subKey(sub))
+    try {
+      await update(sub, { enabled })
+      toast.success(t(`modules.social_notifications.${enabled ? "resumedSuccess" : "pausedSuccess"}`))
+    } catch (e) {
+      handleSaveError(e, { title: t("modules.saveError") })
+    } finally {
+      setPendingKey(null)
+    }
+  }
+
+  const remove = async (sub: SocialSubscription) => {
+    if (!selectedGuildId) return
+    try {
+      await deleteSocialSubscription(selectedGuildId, sub.platform, sub.target_id)
+      const remaining = list.filter((s) => subKey(s) !== subKey(sub))
+      setSubscriptions(() => remaining)
+      // Plus aucune configuration → le module est implicitement désactivé.
+      if (remaining.length === 0 && MODULE_ID in modules) {
+        try {
+          await disableModule(MODULE_ID)
+        } catch (e) {
+          logger.warn(`module:${MODULE_ID}`, "Could not disable module config", e)
+        }
+      }
+      toast.success(t("modules.social_notifications.removedSuccess"))
+      open(null)
+    } catch (e) {
+      handleSaveError(e, { title: t("modules.saveError") })
+    }
+  }
+
+  // ── Rendu ─────────────────────────────────────────────────────────────────
+
+  const loading = isLoadingGuild || !isGuildReady || (!subscriptions && !loadError)
+  const ready = !loading && !guildError && !loadError
+  const openKey = searchParams.get("item")
+  const source = list.find((s) => subKey(s) === openKey)
+
+  if (ready && openKey === NEW && canAddAny) {
+    return (
+      <NewSubscription
+        isAtLimit={isAtLimit}
+        upsell={!isPremium && PLATFORM_ORDER.some((p) => !PLATFORM_META[p].disabled && isAtLimit(p)) && quotaNotice}
+        onAdd={add}
+        onClose={() => open(null)}
+      />
+    )
+  }
+
+  if (ready && source) {
+    return (
+      <EditSubscription
+        key={openKey}
+        source={source}
+        onSave={(changes) => update(source, changes)}
+        onDelete={() => remove(source)}
+        onClose={() => open(null)}
+      />
+    )
+  }
+
+  const describe = (sub: SocialSubscription) =>
+    [
+      t(`modules.social_notifications.platforms.${sub.platform}`),
+      `#${channels.find((c) => String(c.id) === String(sub.channel_id))?.name ?? sub.channel_id}`,
+      sub.mention_role_ids.length > 0 &&
+        t("modules.social_notifications.rolesCount", { count: sub.mention_role_ids.length }),
+    ]
+      .filter(Boolean)
+      .join(" · ")
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Plateforme */}
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium">{t("modules.social_notifications.platform")}</label>
-        {isNew ? (
-          <div className="grid grid-cols-3 gap-2">
-            {PLATFORM_ORDER.map((p) => {
-              const pMeta = PLATFORM_META[p]
-              const atLimit = isAtLimit(p)
-              const blocked = pMeta.disabled || atLimit
-              const active = draft.platform === p
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  disabled={blocked}
-                  onClick={() => {
-                    // Si le message est encore un template par défaut (non personnalisé),
-                    // on le remplace par celui de la nouvelle plateforme.
-                    const isDefault =
-                      draft.message.trim() === "" ||
-                      Object.values(DEFAULT_MESSAGES).includes(draft.message)
-                    onChange({
-                      platform: p,
-                      embed_color: pMeta.brandColor,
-                      show_avatar: pMeta.supportsAvatar,
-                      show_media: pMeta.supportsMedia,
-                      ...(isDefault ? { message: DEFAULT_MESSAGES[p] } : {}),
-                    })
-                  }}
-                  className={cn(
-                    "flex flex-col items-center gap-1.5 rounded-lg border p-3 transition-all",
-                    active
-                      ? "border-primary bg-primary/5 ring-1 ring-primary"
-                      : "border-border hover:border-muted-foreground/50 hover:bg-muted/50",
-                    blocked && "opacity-40 cursor-not-allowed hover:bg-transparent hover:border-border"
-                  )}
-                >
-                  <SocialIcon platform={p} className="size-5" style={{ color: pMeta.brandColor }} />
-                  <span className="text-xs font-medium">
-                    {t(`modules.social_notifications.platforms.${p}`)}
-                  </span>
-                  {pMeta.disabled ? (
-                    <span className="text-[10px] text-muted-foreground">
-                      {t("modules.social_notifications.reserved")}
-                    </span>
-                  ) : atLimit ? (
-                    <span className="text-[10px] text-muted-foreground">
-                      {t("modules.social_notifications.full")}
-                    </span>
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 rounded-lg border px-3 py-2">
-            <SocialIcon platform={draft.platform} className="size-4" style={{ color: meta.brandColor }} />
-            <span className="text-sm font-medium">
-              {t(`modules.social_notifications.platforms.${draft.platform}`)}
-            </span>
-            <span className="text-xs text-muted-foreground ml-auto truncate">{draft.identifier}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Upsell Max (free + quota atteint) */}
-      {showUpsell && (
-        <Alert>
-          <CrownIcon />
-          <AlertDescription>{t("modules.social_notifications.quotaUpsell")}</AlertDescription>
-          <div className="mt-2">
-            <Button type="button" size="sm" onClick={handleUpgrade} disabled={upgrading}>
-              {upgrading ? <Spinner data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
-              {t("modules.social_notifications.upgrade")}
-            </Button>
-          </div>
-        </Alert>
-      )}
-
-      {/* Identifiant (création uniquement) */}
-      {isNew && (
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium">{t("modules.social_notifications.identifier")}</label>
-          <Input
-            value={draft.identifier}
-            onChange={(e) => onChange({ identifier: e.target.value })}
-            placeholder={t(`modules.social_notifications.identifierPlaceholder.${draft.platform}`)}
+    <ModulePage
+      moduleId={MODULE_ID}
+      loading={loading}
+      error={guildError ?? loadError}
+      onRetry={guildError ? refreshGuildData : loadSubscriptions}
+      notice={!isPremium && !canAddAny && list.length > 0 && quotaNotice}
+    >
+      <Section
+        title={t("modules.social_notifications.subscriptionsTitle")}
+        description={t("modules.social_notifications.subscriptionsDescription", { limit })}        action={
+          list.length > 0 && (
+            <Action
+              label={t("modules.social_notifications.add")}
+              icon={AddIcon}
+              onClick={() => open(NEW)}
+              disabled={!canAddAny}
+            />
+          )
+        }
+      >
+        {list.length === 0 ? (
+          <EmptyState
+            icon={SocialIcon}
+            title={t("modules.social_notifications.empty")}
+            description={t("modules.social_notifications.emptyDescription")}
+            action={<Action label={t("modules.social_notifications.add")} icon={AddIcon} onClick={() => open(NEW)} />}
           />
-          <p className="text-xs text-muted-foreground">
-            {t(`modules.social_notifications.identifierHint.${draft.platform}`)}
-          </p>
-        </div>
-      )}
-
-      {/* Salon */}
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium">{t("modules.social_notifications.channel")}</label>
-        <Select value={draft.channel_id || undefined} onValueChange={(v) => onChange({ channel_id: v })}>
-          <SelectTrigger disabled={textChannels.length === 0}>
-            <SelectValue placeholder={t("modules.selectChannel")} />
-          </SelectTrigger>
-          <SelectContent>
-            {textChannels.length === 0 && (
-              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
-                <AlertCircleIcon className="size-4" />
-                {t("modules.noChannels")}
-              </div>
-            )}
-            {textChannels.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                # {c.name}
-              </SelectItem>
-            ))}
-            {draft.channel_id && !textChannels.find((c) => c.id === draft.channel_id) && (
-              <SelectItem value={draft.channel_id} disabled>
-                # {draft.channel_id}
-              </SelectItem>
-            )}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Rôles à mentionner */}
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium">{t("modules.social_notifications.mentionRoles")}</label>
-        {draft.mention_role_ids.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {draft.mention_role_ids.map((id) => {
-              const role = roles.find((r) => r.id === id)
-              const color = role ? roleColorToHex(role.color) : "#99aab5"
-              return (
-                <span
-                  key={id}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium border"
-                  style={{ borderColor: color, color }}
-                >
-                  @{role?.name ?? id}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({ mention_role_ids: draft.mention_role_ids.filter((r) => r !== id) })
-                    }
-                    className="ml-0.5 rounded-full hover:opacity-70 transition-opacity"
-                  >
-                    <XIcon className="size-3" />
-                  </button>
-                </span>
-              )
-            })}
-          </div>
+        ) : (
+          list.map((sub) => (
+            <ItemRow
+              key={subKey(sub)}
+              image={sub.avatar_url}
+              icon={PLATFORM_ICONS[sub.platform]}
+              title={sub.display_name || sub.identifier}
+              description={describe(sub)}
+              enabled={sub.enabled}
+              onEnabledChange={(enabled) => void toggle(sub, enabled)}
+              pending={pendingKey === subKey(sub)}
+              onOpen={() => open(subKey(sub))}
+            />
+          ))
         )}
-        {availableRoles.length > 0 && (
-          <Select
-            value=""
-            onValueChange={(roleId) =>
-              onChange({ mention_role_ids: [...draft.mention_role_ids, roleId] })
-            }
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={t("modules.social_notifications.addRole")} />
-            </SelectTrigger>
-            <SelectContent>
-              {availableRoles.map((role) => {
-                const color = roleColorToHex(role.color)
-                return (
-                  <SelectItem key={role.id} value={role.id}>
-                    <div className="flex items-center gap-2">
-                      <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
-                      {role.name}
-                    </div>
-                  </SelectItem>
-                )
-              })}
-            </SelectContent>
-          </Select>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {t("modules.social_notifications.mentionRolesHint")}
-        </p>
-      </div>
+      </Section>
+    </ModulePage>
+  )
+}
 
-      {/* Message personnalisé (éditeur réutilisable) */}
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium">{t("modules.social_notifications.message")}</label>
-        <MessageEditor
+// ─── Brouillon d'un abonnement ────────────────────────────────────────────────
+
+/** Ce qui se règle, à la création comme à la modification. */
+interface Draft {
+  channel_id: string | null
+  message: string
+  mention_role_ids: string[]
+  /** Hex, `null` = couleur de la plateforme. */
+  embed_color: string | null
+  show_avatar: boolean
+  show_media: boolean
+}
+
+function toBody(draft: Draft, channelId: string) {
+  return {
+    channel_id: channelId,
+    message: draft.message.trim() === "" ? null : draft.message,
+    mention_role_ids: draft.mention_role_ids,
+    embed_color: draft.embed_color === null ? null : hexToInt(draft.embed_color),
+    show_avatar: draft.show_avatar,
+    show_media: draft.show_media,
+  }
+}
+
+/** Traduit une erreur connue, sinon `null`. */
+function useErrorText() {
+  const { t } = useTranslation()
+  return (code: string) => {
+    if (code === "limit_reached_free") return t("modules.social_notifications.errorLimitFree")
+    if (code === "limit_reached_premium") return t("modules.social_notifications.errorLimitPremium")
+    if ([...ACCOUNT_ERRORS, ...PLATFORM_ERRORS, ...OTHER_ERRORS].includes(code)) {
+      return t(`modules.social_notifications.errors.${code}`)
+    }
+    return null
+  }
+}
+
+/** `&view=message` : la sous-page du message, sur le même brouillon. */
+function useMessageView() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  return {
+    isOpen: searchParams.get("view") === "message",
+    setOpen: (open: boolean) => {
+      const next = new URLSearchParams(searchParams)
+      if (open) next.set("view", "message")
+      else next.delete("view")
+      setSearchParams(next)
+    },
+  }
+}
+
+/** Le texte, la couleur ou les images s'écartent-ils des réglages d'origine ? */
+function isCustomMessage(platform: SocialPlatform, draft: Draft) {
+  const meta = PLATFORM_META[platform]
+  return (
+    (draft.message.trim() !== "" && draft.message !== DEFAULT_MESSAGES[platform]) ||
+    draft.embed_color !== null ||
+    // Un interrupteur que la plateforme ne propose pas ne compte pas.
+    (meta.supportsAvatar && !draft.show_avatar) ||
+    (meta.supportsMedia && !draft.show_media)
+  )
+}
+
+interface DraftProps {
+  platform: SocialPlatform
+  draft: Draft
+  onChange: (changes: Partial<Draft>) => void
+}
+
+function RolesField({ draft, onChange }: Omit<DraftProps, "platform">) {
+  const { t } = useTranslation()
+  return (
+    <RolesRow
+      label={t("modules.social_notifications.mentionRoles")}
+      value={draft.mention_role_ids}
+      onChange={(mention_role_ids) => onChange({ mention_role_ids })}
+    />
+  )
+}
+
+function MessageLink({ custom, onClick }: { custom: boolean; onClick: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <LinkRow
+      label={t("modules.social_notifications.message")}
+      value={t(`modules.social_notifications.${custom ? "messageCustom" : "messageDefault"}`)}
+      onClick={onClick}
+    />
+  )
+}
+
+/** Contenu de la sous-page du message. */
+function MessageSections({ platform, draft, onChange, withRoles }: DraftProps & { withRoles?: boolean }) {
+  const { t } = useTranslation()
+  const { selectedGuildId } = useGuildContext()
+  const meta = PLATFORM_META[platform]
+  return (
+    <>
+      <Section>
+        {withRoles && <RolesField draft={draft} onChange={onChange} />}
+        <DiscordMessageRow
+          label={t("modules.social_notifications.messageText")}
+          description={t("modules.social_notifications.messageHint")}
           value={draft.message}
-          onChange={(v) => onChange({ message: v })}
+          onChange={(message) => onChange({ message })}
+          placeholder={t("modules.social_notifications.messagePlaceholder")}
+          maxLength={MESSAGE_MAX}
           variables={meta.placeholders}
           guildId={selectedGuildId ?? undefined}
-          maxLength={MESSAGE_MAX}
-          placeholder={t("modules.social_notifications.messagePlaceholder")}
         />
-        <p className="text-xs text-muted-foreground">{t("modules.social_notifications.messageHint")}</p>
-      </div>
-
-      {/* Couleur d'embed — null = couleur de la plateforme */}
-      <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium">{t("modules.social_notifications.embedColor")}</label>
-        <ColorPicker
-          value={draft.useBrandColor ? null : draft.embed_color}
-          onChange={(v) =>
-            onChange(v === null ? { useBrandColor: true } : { useBrandColor: false, embed_color: v })
-          }
+      </Section>
+      <Section title={t("modules.social_notifications.appearanceTitle")}>
+        <ColorRow
+          label={t("modules.social_notifications.embedColor")}
+          value={draft.embed_color}
+          onChange={(embed_color) => onChange({ embed_color })}
           defaultColor={meta.brandColor}
-          allowReset
-          resetLabel={t("modules.social_notifications.colorBrand")}
         />
-      </div>
+        {meta.supportsAvatar && (
+          <SwitchRow
+            label={t("modules.social_notifications.showAvatar")}
+            value={draft.show_avatar}
+            onChange={(show_avatar) => onChange({ show_avatar })}
+          />
+        )}
+        {meta.supportsMedia && (
+          <SwitchRow
+            label={t("modules.social_notifications.showMedia")}
+            value={draft.show_media}
+            onChange={(show_media) => onChange({ show_media })}
+          />
+        )}
+      </Section>
+    </>
+  )
+}
 
-      {/* Options (taille uniforme) */}
-      {hasOptions && (
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium">{t("modules.social_notifications.optionsTitle")}</label>
-          <div className="grid grid-cols-2 gap-2 items-stretch">
-            {!isNew && (
-              <OptionToggle
-                label={t("modules.social_notifications.active")}
-                hint={t("modules.social_notifications.activeHint")}
-                checked={draft.enabled}
-                onChange={(v) => onChange({ enabled: v })}
-              />
-            )}
-            {meta.supportsAvatar && (
-              <OptionToggle
-                label={t("modules.social_notifications.showAvatar")}
-                hint={t("modules.social_notifications.showAvatarHint")}
-                checked={draft.show_avatar}
-                onChange={(v) => onChange({ show_avatar: v })}
-              />
-            )}
-            {meta.supportsMedia && (
-              <OptionToggle
-                label={t("modules.social_notifications.showMedia")}
-                hint={t("modules.social_notifications.showMediaHint")}
-                checked={draft.show_media}
-                onChange={(v) => onChange({ show_media: v })}
-              />
-            )}
-          </div>
-        </div>
-      )}
+function HelpAction() {
+  const { t } = useTranslation()
+  return (
+    <Action
+      label={t("modules.social_notifications.help")}
+      icon={DocsIcon}
+      onClick={() => window.open(DOCS_URL, "_blank", "noopener,noreferrer")}
+    />
+  )
+}
 
-      {/* Lien aide */}
-      <a
-        href="https://docs.moddy.app"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-fit"
+// ─── Nouvel abonnement ────────────────────────────────────────────────────────
+
+interface NewSubscriptionProps {
+  isAtLimit: (platform: SocialPlatform) => boolean
+  /** Encart de passage à Max, quand une plateforme est pleine. */
+  upsell: ReactNode
+  onAdd: (payload: SocialSubscriptionCreate) => Promise<void>
+  onClose: () => void
+}
+
+function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionProps) {
+  const { t } = useTranslation()
+  const errorText = useErrorText()
+  const messageView = useMessageView()
+
+  const blank = (platform: SocialPlatform): Draft => ({
+    channel_id: null,
+    message: DEFAULT_MESSAGES[platform],
+    mention_role_ids: [],
+    embed_color: null,
+    show_avatar: PLATFORM_META[platform].supportsAvatar,
+    show_media: PLATFORM_META[platform].supportsMedia,
+  })
+
+  const [platform, setPlatform] = useState<SocialPlatform>(
+    () => PLATFORM_ORDER.find((p) => !PLATFORM_META[p].disabled && !isAtLimit(p)) ?? "youtube"
+  )
+  const [identifier, setIdentifier] = useState("")
+  const [draft, setDraft] = useState(() => blank(platform))
+  const [errors, setErrors] = useState<{ platform?: string; identifier?: string; channel?: string }>({})
+  const [saving, setSaving] = useState(false)
+
+  const patch = (changes: Partial<Draft>) => {
+    setDraft((prev) => ({ ...prev, ...changes }))
+    if (changes.channel_id !== undefined) setErrors((prev) => ({ ...prev, channel: undefined }))
+  }
+
+  const changePlatform = (value: string) => {
+    const next = value as SocialPlatform
+    // Un message resté au modèle par défaut suit la plateforme.
+    const isDefault = draft.message.trim() === "" || Object.values(DEFAULT_MESSAGES).includes(draft.message)
+    const fresh = blank(next)
+    setPlatform(next)
+    setErrors({})
+    setDraft((prev) => ({
+      ...prev,
+      embed_color: null,
+      show_avatar: fresh.show_avatar,
+      show_media: fresh.show_media,
+      message: isDefault ? fresh.message : prev.message,
+    }))
+  }
+
+  const submit = async () => {
+    const found = {
+      identifier: identifier.trim() ? undefined : t("modules.social_notifications.errorIdentifierRequired"),
+      channel: draft.channel_id ? undefined : t("modules.social_notifications.errorChannelRequired"),
+    }
+    setErrors(found)
+    if (found.identifier || !draft.channel_id) return
+
+    setSaving(true)
+    try {
+      await onAdd({ platform, identifier: identifier.trim(), ...toBody(draft, draft.channel_id) })
+      onClose()
+    } catch (e) {
+      logger.error(`module:${MODULE_ID}`, "Save failed", e)
+      const code = e instanceof ApiError ? e.message : ""
+      const text = errorText(code)
+      if (!text) handleSaveError(e, { title: t("modules.social_notifications.errorGeneric") })
+      else if (ACCOUNT_ERRORS.includes(code)) setErrors({ identifier: text })
+      else if (PLATFORM_ERRORS.includes(code) || code.startsWith("limit_reached")) setErrors({ platform: text })
+      else toast.error(text)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (messageView.isOpen) {
+    return (
+      <SettingsPage
+        title={t("modules.social_notifications.message")}
+        back={{ label: t("modules.social_notifications.addTitle"), onClick: () => messageView.setOpen(false), parent: { label: t("modules.social_notifications.name"), onClick: onClose } }}
+        actions={<HelpAction />}
       >
-        <ExternalLinkIcon className="size-3" />
-        {t("modules.social_notifications.learnMore")}
-      </a>
-    </div>
+        <MessageSections platform={platform} draft={draft} onChange={patch} withRoles />
+      </SettingsPage>
+    )
+  }
+
+  return (
+    <SettingsPage
+      title={t("modules.social_notifications.addTitle")}
+      back={{ label: t("modules.social_notifications.name"), onClick: onClose }}
+      primary={{ label: t("modules.social_notifications.add"), onClick: () => void submit(), pending: saving }}
+      notice={upsell}
+    >
+      <Section>
+        <SelectRow
+          label={t("modules.social_notifications.platform")}
+          error={errors.platform}
+          value={platform}
+          onChange={changePlatform}
+          options={PLATFORM_ORDER.map((p) => {
+            const name = t(`modules.social_notifications.platforms.${p}`)
+            const reason = PLATFORM_META[p].disabled ? "reserved" : isAtLimit(p) ? "full" : null
+            return {
+              value: p,
+              label: reason ? `${name} · ${t(`modules.social_notifications.${reason}`)}` : name,
+              icon: PLATFORM_ICONS[p],
+              disabled: reason !== null,
+            }
+          })}
+        />
+        <TextRow
+          label={t("modules.social_notifications.identifier")}
+          description={t(`modules.social_notifications.identifierHint.${platform}`)}
+          error={errors.identifier}
+          value={identifier}
+          onChange={(value) => {
+            setIdentifier(value)
+            setErrors((prev) => ({ ...prev, identifier: undefined }))
+          }}
+          placeholder={t(`modules.social_notifications.identifierPlaceholder.${platform}`)}
+        />
+        <ChannelRow
+          label={t("modules.social_notifications.channel")}
+          error={errors.channel}
+          value={draft.channel_id}
+          onChange={(channel_id) => patch({ channel_id })}
+          placeholder={t("modules.selectChannel")}
+        />
+        <MessageLink
+          custom={isCustomMessage(platform, draft) || draft.mention_role_ids.length > 0}
+          onClick={() => messageView.setOpen(true)}
+        />
+      </Section>
+    </SettingsPage>
+  )
+}
+
+// ─── Abonnement existant ──────────────────────────────────────────────────────
+
+interface EditSubscriptionProps {
+  source: SocialSubscription
+  onSave: (changes: SocialSubscriptionUpdate) => Promise<void>
+  onDelete: () => Promise<void>
+  onClose: () => void
+}
+
+function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptionProps) {
+  const { t } = useTranslation()
+  const errorText = useErrorText()
+  const messageView = useMessageView()
+  const name = source.display_name || source.identifier
+
+  const saved: Draft = {
+    channel_id: String(source.channel_id),
+    message: source.message ?? "",
+    mention_role_ids: source.mention_role_ids.map(String),
+    embed_color: source.embed_color === null ? null : intToHex(source.embed_color),
+    show_avatar: source.show_avatar,
+    show_media: source.show_media,
+  }
+  const [draft, setDraft] = useState(saved)
+  const [saving, setSaving] = useState(false)
+
+  const patch = (changes: Partial<Draft>) => setDraft((prev) => ({ ...prev, ...changes }))
+  const dirty =
+    !!draft.channel_id &&
+    JSON.stringify(toBody(draft, draft.channel_id)) !== JSON.stringify(toBody(saved, String(source.channel_id)))
+
+  const save = async () => {
+    if (!draft.channel_id) return
+    setSaving(true)
+    try {
+      await onSave({ ...toBody(draft, draft.channel_id), enabled: source.enabled })
+      toast.success(t("modules.saved"))
+    } catch (e) {
+      logger.error(`module:${MODULE_ID}`, "Save failed", e)
+      const text = errorText(e instanceof ApiError ? e.message : "")
+      if (text) toast.error(text)
+      else handleSaveError(e, { title: t("modules.social_notifications.errorGeneric") })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const form = { dirty, saving, onSave: save, onDiscard: () => setDraft(saved) }
+
+  if (messageView.isOpen) {
+    return (
+      <SettingsPage
+        title={t("modules.social_notifications.message")}
+        back={{ label: name, onClick: () => messageView.setOpen(false), parent: { label: t("modules.social_notifications.name"), onClick: onClose } }}
+        actions={<HelpAction />}
+        form={form}
+      >
+        <MessageSections platform={source.platform} draft={draft} onChange={patch} />
+      </SettingsPage>
+    )
+  }
+
+  return (
+    <SettingsPage
+      title={name}
+      description={`${t(`modules.social_notifications.platforms.${source.platform}`)} · ${source.identifier}`}
+      back={{ label: t("modules.social_notifications.name"), onClick: onClose }}
+      form={form}
+    >
+      <Section>
+        <ChannelRow
+          label={t("modules.social_notifications.channel")}
+          value={draft.channel_id}
+          onChange={(channel_id) => patch({ channel_id })}
+          placeholder={t("modules.selectChannel")}
+        />
+        <RolesField draft={draft} onChange={patch} />
+        <MessageLink custom={isCustomMessage(source.platform, draft)} onClick={() => messageView.setOpen(true)} />
+      </Section>
+      <Section>
+        <DangerRow
+          label={t("modules.social_notifications.deleteTitle")}
+          action={t("modules.social_notifications.delete")}
+          confirm={{
+            title: t("modules.social_notifications.confirmDeleteTitle"),
+            description: t("modules.social_notifications.confirmDeleteDescription", { name }),
+          }}
+          onConfirm={onDelete}
+        />
+      </Section>
+    </SettingsPage>
   )
 }

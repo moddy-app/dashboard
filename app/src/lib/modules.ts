@@ -1,20 +1,22 @@
 import type { IconComponent } from '@/components/icons'
 import {
-  BellRingIcon,
+  AutomodIcon,
+  BumpIcon,
+  EconomyIcon,
   FingerprintIcon,
-  ReceiptLongIcon,
   GaugeIcon,
+  LevelsIcon,
+  LogsIcon,
   MailIcon,
-  MessageSquareIcon,
+  MessageIcon,
   PaletteIcon,
-  RocketIcon,
-  SparklesIcon,
+  SocialIcon,
   StarIcon,
   TicketIcon,
-  UserPlusIcon,
+  UserAddIcon,
   UsersIcon,
   VolumeUpIcon,
-} from '@/components/icons'
+} from '@/components/kit/icons'
 import type { ModuleState } from '@/types/api'
 import { isWelcomeActive } from '@/lib/welcome'
 import { isWelcomeDmActive } from '@/lib/welcome-dm'
@@ -88,7 +90,7 @@ function def(
 }
 
 export const MODULES: readonly ModuleDefinition[] = [
-  def('automod_ai', 'moderation', SparklesIcon, (c) => {
+  def('automod_ai', 'moderation', AutomodIcon, (c) => {
     const r = asRec(c)
     const features = asRec(r.features)
     return (
@@ -101,9 +103,9 @@ export const MODULES: readonly ModuleDefinition[] = [
     const channels = asRec(c).channels
     return channels !== null && typeof channels === 'object' && Object.keys(channels).length > 0
   }),
-  def('logs', 'moderation', ReceiptLongIcon, (c) => isLogsActive(asRec(c))),
+  def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
 
-  def('welcome_channel', 'welcome', MessageSquareIcon, (c) => isWelcomeActive(c as never)),
+  def('welcome_channel', 'welcome', MessageIcon, (c) => isWelcomeActive(c as never)),
   def('welcome_dm', 'welcome', MailIcon, (c) => isWelcomeDmActive(c as never)),
   // Le bot lit `member_roles` / `bot_roles` / `tag_roles` ; `role_ids` est l'ancien format.
   def('auto_role', 'welcome', UsersIcon, (c) => {
@@ -115,12 +117,15 @@ export const MODULES: readonly ModuleDefinition[] = [
       nonEmptyArray(r.role_ids)
     )
   }),
-  def('member_applications', 'welcome', UserPlusIcon, isMemberApplicationsActive),
+  def('member_applications', 'welcome', UserAddIcon, isMemberApplicationsActive),
 
   // Configuré = actif : la config minimale `{configured: true}` suffit.
-  def('social_notifications', 'engagement', BellRingIcon, () => true),
+  def('social_notifications', 'engagement', SocialIcon, () => true),
+  // Actifs dès que leur config existe : Moddy a des valeurs par défaut pour tout.
+  def('levels', 'engagement', LevelsIcon, () => true),
+  def('economy', 'engagement', EconomyIcon, () => true),
   def('starboard', 'engagement', StarIcon, (c) => Boolean(asRec(c).channel_id)),
-  def('bump_reminder', 'engagement', RocketIcon, isBumpReminderActive),
+  def('bump_reminder', 'engagement', BumpIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
   def('temp_voice', 'engagement', VolumeUpIcon, isTempVoiceActive),
 

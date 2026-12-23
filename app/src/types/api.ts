@@ -151,6 +151,8 @@ export type ModuleId =
   | 'member_applications'
   | 'bump_reminder'
   | 'temp_voice'
+  | 'levels'
+  | 'economy'
 
 export interface StarboardConfig {
   channel_id: string
@@ -482,13 +484,6 @@ export interface AutomodAiStatus {
   warnings: AutomodWarning[]
   /** Serveur sous sanction globale « limité » : toute écriture renvoie un `403`. */
   blocked_by_global_sanction?: boolean
-}
-
-/** Réponse du contrôle d'une infraction personnalisée (`POST .../infractions/check`). */
-export interface AutomodInfractionCheck {
-  ok: boolean
-  reason?: string
-  code?: string
 }
 
 /** Libellé multilingue : clés `fr`, `en-US`, `es-ES`, `pt-BR`, `de` (toujours complètes, sauf mention). */

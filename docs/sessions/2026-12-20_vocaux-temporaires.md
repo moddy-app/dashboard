@@ -45,3 +45,7 @@ Nouvelle page de module, sans effet sur les pages existantes.
 
 ## 10. Liens
 - Linear : MDY-224 (backend : MDY-223, bot : MDY-222), parent MDY-195.
+
+## 2026-12-23 — portage sur le kit de page
+
+`main` a remplacé le châssis des modules par le kit (`components/kit`). La page a été réécrite avec ses briques : accueil de trois sections, réglages détaillés sur `?view=…`, vocaux actifs et activité sur leurs propres pages à la place des onglets. Vérifié avec de fausses données (ordinateur, mobile, sombre) ; pas revérifié contre le backend réel.

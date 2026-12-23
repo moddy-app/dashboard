@@ -1,60 +1,46 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router-dom"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { AddIcon, AlertCircleIcon, DeleteIcon, EditIcon, RocketIcon, TriangleAlertIcon } from "@/components/icons"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item"
-import { Switch } from "@/components/ui/switch"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { DirectoryIcon } from "@/components/bump-reminder/directory-icon"
-import { ReminderDialog } from "@/components/bump-reminder/reminder-dialog"
+  Action,
+  ChannelRow,
+  ChoiceRow,
+  DangerRow,
+  DurationRow,
+  EmptyState,
+  ItemRow,
+  LinkRow,
+  ModulePage,
+  Notice,
+  RolesRow,
+  Section,
+  SelectRow,
+  SettingsPage,
+  Status,
+  SwitchRow,
+} from "@/components/kit"
+import { AddIcon, BumpIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
 import { ApiError } from "@/lib/auth"
 import {
   bumpChannels,
-  bumpRoles,
   bumpReminderNotices,
+  bumpRoles,
+  directoryIconUrl,
   formatInterval,
   hasDuplicateTarget,
   isBumpConfigValid,
+  isSameBumpConfig,
   newBumpReminderDraft,
   overQuotaDirectories,
   serializeBumpConfig,
   usedByDirectory,
   validateBumpReminder,
 } from "@/lib/bump-reminder"
-import type { BumpReminderDraft } from "@/lib/bump-reminder"
+import type { BumpNotice, BumpReminderDraft, BumpReminderField } from "@/lib/bump-reminder"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
 import { sanctionBlockedError } from "@/lib/sanctions"
@@ -68,50 +54,51 @@ import {
 import type { Channel, Role } from "@/types/api"
 import type { BumpCatalog, BumpDiagnostics } from "@/types/bump-reminder"
 
+// Rappels de bump : la liste, la page d'un rappel (`?item=<id>`, ou
+// `?item=new`) et ses mentions (`&view=mentions`), dans le même brouillon.
+// Chaque écriture envoie la liste complète.
+
 const MODULE_ID = "bump_reminder"
 const K = "modules.bump_reminder"
+const NEW = "new"
 
 export function BumpReminderPage() {
-  const { isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
+  const { selectedGuildId, isLoadingGuild, isGuildReady, guildError, refreshGuildData } = useGuildContext()
 
-  if (guildError || isLoadingGuild || !isGuildReady) {
+  if (guildError || isLoadingGuild || !isGuildReady || !selectedGuildId) {
     return (
       <ModulePage moduleId={MODULE_ID} loading={!guildError} error={guildError} onRetry={refreshGuildData}>
         {null}
       </ModulePage>
     )
   }
-  return <BumpReminderView />
+  return <BumpReminderView key={selectedGuildId} guildId={selectedGuildId} />
 }
 
-function BumpReminderView() {
+function BumpReminderView({ guildId }: { guildId: string }) {
   const { t } = useTranslation()
-  const { selectedGuildId, channels, roles, user, syncModule } = useGuildContext()
-  const guildId = selectedGuildId as string
+  const { channels, roles, user, syncModule } = useGuildContext()
   const gates = useSanctionGates(guildId)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [catalog, setCatalog] = useState<BumpCatalog | null>(null)
-  const [draft, setDraft] = useState<BumpReminderDraft[] | null>(null)
+  const [reminders, setReminders] = useState<BumpReminderDraft[] | null>(null)
   const [isConfigured, setIsConfigured] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  /** Refus du backend (quota, vérification Discord) — texte lisible. */
+  /** Refus du serveur (quota, vérification Discord) : texte lisible. */
   const [serverError, setServerError] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<BumpDiagnostics | null>(null)
-  const [editing, setEditing] = useState<{ reminder: BumpReminderDraft; isNew: boolean } | null>(null)
 
   const textChannels = useMemo(() => bumpChannels(channels), [channels])
   const roleOptions = useMemo(() => bumpRoles(roles, guildId), [roles, guildId])
-
-  // ── Chargement ────────────────────────────────────────────────────────────
 
   const loadDiagnostics = useCallback(async () => {
     try {
       setDiagnostics(await getBumpDiagnostics(guildId))
     } catch (e) {
       // Complément : un échec n'affiche rien, ce n'est pas un diagnostic négatif.
-      logger.warn("module:bump_reminder", "Diagnostics failed", e)
+      logger.warn(`module:${MODULE_ID}`, "Diagnostics failed", e)
     }
   }, [guildId])
 
@@ -119,28 +106,24 @@ function BumpReminderView() {
     try {
       setCatalog(await getBumpCatalog(guildId))
     } catch (e) {
-      logger.warn("module:bump_reminder", "Catalog refresh failed", e)
+      logger.warn(`module:${MODULE_ID}`, "Catalog refresh failed", e)
     }
   }, [guildId])
 
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      setIsLoading(true)
-      setLoadError(null)
       try {
         // Le catalogue d'abord : sans lui, ni annuaires ni limites.
         const [nextCatalog, config] = await Promise.all([getBumpCatalog(guildId), getBumpConfig(guildId)])
         if (cancelled) return
         setCatalog(nextCatalog)
         setIsConfigured(config !== null)
-        setDraft(config ?? [])
+        setReminders(config ?? [])
       } catch (e) {
         if (cancelled) return
-        logger.error("module:bump_reminder", "Load failed", e)
+        logger.error(`module:${MODULE_ID}`, "Load failed", e)
         setLoadError(e instanceof Error ? e.message : "Failed to load module config")
-      } finally {
-        if (!cancelled) setIsLoading(false)
       }
     }
     void load()
@@ -150,351 +133,467 @@ function BumpReminderView() {
     }
   }, [guildId, loadDiagnostics])
 
-  // ── Brouillon ─────────────────────────────────────────────────────────────
-
   /**
    * Écrit la liste complète (PUT) et **remplace** l'état local par la réponse :
    * elle porte les `id` générés, sans quoi l'écriture suivante recréerait
-   * l'entrée. Renvoie `true` si l'écriture a réussi.
+   * l'entrée. Renvoie la liste enregistrée, ou `null` en cas d'échec.
    */
-  const persist = useCallback(
-    async (next: BumpReminderDraft[], opts: { validate: boolean }): Promise<boolean> => {
-      if (!catalog) return false
-      if (!isConfigured && !gates.canEnableNewModule) {
-        handleSaveError(sanctionBlockedError("new_module_blocked", gates.effective), {
-          title: t("modules.saveError"),
-        })
-        return false
+  const persist = async (next: BumpReminderDraft[], opts: { validate: boolean }) => {
+    if (!catalog) return null
+    if (!isConfigured && !gates.canEnableNewModule) {
+      handleSaveError(sanctionBlockedError("new_module_blocked", gates.effective), {
+        title: t("modules.saveError"),
+      })
+      return null
+    }
+    if (opts.validate && !isBumpConfigValid(next, catalog.limits, guildId)) {
+      toast.error(t("modules.saveError"), { description: t(`${K}.errors.fixReminders`) })
+      return null
+    }
+    logger.event(`module:${MODULE_ID}`, "Save", { count: next.length })
+    setIsSaving(true)
+    setServerError(null)
+    try {
+      const saved = await saveBumpConfig(guildId, next)
+      setReminders(saved)
+      setIsConfigured(true)
+      syncModule(MODULE_ID, { ...serializeBumpConfig(saved) })
+      toast.success(t(`${K}.saved`))
+      void loadCatalog()
+      void loadDiagnostics()
+      return saved
+    } catch (e) {
+      logger.error(`module:${MODULE_ID}`, "Save failed", e)
+      // 422 texte (quota, vérification Discord) : lisible, affiché tel quel.
+      if (e instanceof ApiError && e.status === 422 && e.validationIssues.length === 0) {
+        setServerError(e.message)
+        toast.error(t("modules.saveError"), { description: e.message })
+      } else {
+        handleSaveError(e, { title: t("modules.saveError") })
       }
-      if (opts.validate && !isBumpConfigValid(next, catalog.limits, guildId)) {
-        toast.error(t("modules.saveError"), { description: t(`${K}.errors.fixReminders`) })
-        return false
-      }
-      logger.event("module:bump_reminder", "Save", { count: next.length })
-      setIsSaving(true)
-      setServerError(null)
-      try {
-        const saved = await saveBumpConfig(guildId, next)
-        setDraft(saved)
-        setIsConfigured(true)
-        syncModule(MODULE_ID, { ...serializeBumpConfig(saved) })
-        toast.success(t(`${K}.saved`))
-        void loadCatalog()
-        void loadDiagnostics()
-        return true
-      } catch (e) {
-        logger.error("module:bump_reminder", "Save failed", e)
-        // 422 texte (quota, vérification Discord) : lisible, affiché tel quel.
-        if (e instanceof ApiError && e.status === 422 && e.validationIssues.length === 0) {
-          setServerError(e.message)
-          toast.error(t("modules.saveError"), { description: e.message })
-        } else {
-          handleSaveError(e, { title: t("modules.saveError") })
-        }
-        return false
-      } finally {
-        setIsSaving(false)
-      }
-    },
-    [catalog, isConfigured, gates, guildId, syncModule, loadCatalog, loadDiagnostics, t]
-  )
-
-  const toggleReminder = useCallback(
-    (key: string, enabled: boolean) => {
-      if (!draft) return
-      void persist(draft.map((r) => (r.key === key ? { ...r, enabled } : r)), { validate: false })
-    },
-    [draft, persist]
-  )
-
-  const removeReminder = useCallback(
-    (key: string) => {
-      if (!draft) return
-      void persist(draft.filter((r) => r.key !== key), { validate: false })
-    },
-    [draft, persist]
-  )
-
-  const openNew = useCallback(() => {
-    if (!catalog || !draft) return
-    const counts = usedByDirectory(draft)
-    const firstFree =
-      catalog.directories.find((d) => (counts[d.key] ?? 0) < catalog.limits.per_directory)?.key ?? ""
-    setEditing({
-      reminder: newBumpReminderDraft(firstFree, catalog.default_ping_mode, user.user_id ?? null),
-      isNew: true,
-    })
-  }, [catalog, draft, user.user_id])
-
-  /** Validation du dialog = enregistrement. Le dialog se ferme si l'écriture passe. */
-  const submitDialog = useCallback(
-    async (reminder: BumpReminderDraft) => {
-      if (!draft) return
-      const next = draft.some((r) => r.key === reminder.key)
-        ? draft.map((r) => (r.key === reminder.key ? reminder : r))
-        : [...draft, reminder]
-      if (await persist(next, { validate: true })) setEditing(null)
-    },
-    [draft, persist]
-  )
+      return null
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   /** Réinitialisation (menu de l'en-tête) : DELETE, puis liste vide. */
-  const handleReset = useCallback(async () => {
-    logger.event("module:bump_reminder", "Delete")
+  const reset = async () => {
+    logger.event(`module:${MODULE_ID}`, "Delete")
     await deleteBumpConfig(guildId)
-    setDraft([])
+    setReminders([])
     setIsConfigured(false)
     setServerError(null)
     syncModule(MODULE_ID, null)
     void loadCatalog()
     void loadDiagnostics()
-  }, [guildId, syncModule, loadCatalog, loadDiagnostics])
+  }
 
-  // ── Rendu ─────────────────────────────────────────────────────────────────
+  if (loadError || !reminders || !catalog) {
+    return (
+      <ModulePage moduleId={MODULE_ID} loading={!loadError} error={loadError} onRetry={() => window.location.reload()}>
+        {null}
+      </ModulePage>
+    )
+  }
 
-  const reminders = draft ?? []
+  const { limits } = catalog
   const counts = usedByDirectory(reminders)
-  const canAdd = catalog ? catalog.directories.some((d) => (counts[d.key] ?? 0) < catalog.limits.per_directory) : false
-  const overQuota = catalog ? overQuotaDirectories(reminders, catalog.limits) : []
-  const directoryName = (bot: string) => catalog?.directories.find((d) => d.key === bot)?.name ?? bot
+  const canAdd = catalog.directories.some((d) => (counts[d.key] ?? 0) < limits.per_directory)
+  const overQuota = overQuotaDirectories(reminders, limits)
+  const directoryName = (bot: string) => catalog.directories.find((d) => d.key === bot)?.name ?? bot
+  const open = (key: string | null) => setSearchParams(key ? { item: key } : {})
 
-  return (
-    <ModulePage
-      moduleId={MODULE_ID}
-      loading={isLoading || !draft || !catalog}
-      error={loadError}
-      onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId={MODULE_ID} onReset={handleReset} />}
-    >
-      {draft && catalog && (
-        <>
-      {/* Premium perdu : plus de rappels que le quota — rien ne s'enregistre
-          tant qu'ils n'ont pas été retirés. */}
+  // Premium perdu : plus de rappels que le quota, rien ne s'enregistre tant
+  // qu'ils n'ont pas été retirés.
+  const banners = (
+    <>
       {overQuota.length > 0 && (
-        <Alert variant="destructive">
-          <AlertCircleIcon/>
-          <AlertTitle>{t(`${K}.overQuotaTitle`)}</AlertTitle>
-          <AlertDescription>
-            {t(`${K}.overQuota`, {
-              directories: overQuota.map(directoryName).join(", "),
-              max: catalog.limits.per_directory,
-            })}
-          </AlertDescription>
-        </Alert>
+        <Notice tone="danger" title={t(`${K}.overQuotaTitle`)}>
+          {t(`${K}.overQuota`, { directories: overQuota.map(directoryName).join(", "), count: limits.per_directory })}
+        </Notice>
       )}
-
       {serverError && (
-        <Alert variant="destructive">
-          <AlertCircleIcon/>
-          <AlertTitle>{t(`${K}.errors.serverTitle`)}</AlertTitle>
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
+        <Notice tone="danger" title={t(`${K}.errors.serverTitle`)}>
+          {serverError}
+        </Notice>
       )}
+    </>
+  )
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t(`${K}.remindersTitle`)}</CardTitle>
-          <CardDescription>
-            {t(`${K}.remindersDescription`, { max: catalog.limits.per_directory })}
-            {!catalog.premium && (
-              <>
-                {" "}
-                {t(`${K}.premiumHint`, { max: catalog.limits.per_directory_premium })}
-                {gates.canSubscribe && (
-                  <>
-                    {" "}
-                    <Link to="/premium" className="underline underline-offset-3">
-                      {t(`${K}.premiumCta`)}
-                    </Link>
-                  </>
-                )}
-              </>
-            )}
-          </CardDescription>
-          {draft.length > 0 && (
-            <CardAction>
-              <Button size="sm" onClick={openNew} disabled={!canAdd}>
-                <AddIcon data-icon="inline-start"/>
-                {t(`${K}.add`)}
-              </Button>
-            </CardAction>
-          )}
-        </CardHeader>
-        <CardContent>
-          {draft.length === 0 ? (
-            <Empty className="border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <RocketIcon/>
-                </EmptyMedia>
-                <EmptyTitle>{t(`${K}.emptyTitle`)}</EmptyTitle>
-                <EmptyDescription>{t(`${K}.emptyDescription`)}</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button onClick={openNew}>
-                  <AddIcon data-icon="inline-start"/>
-                  {t(`${K}.add`)}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <ItemGroup className="gap-2">
-              {draft.map((reminder) => (
-                <ReminderRow
-                  key={reminder.key}
-                  reminder={reminder}
-                  all={draft}
-                  catalog={catalog}
-                  channels={channels}
-                  roles={roles}
-                  guildId={guildId}
-                  diagnostics={diagnostics}
-                  overQuota={overQuota.includes(reminder.bot)}
-                  onToggle={(enabled) => toggleReminder(reminder.key, enabled)}
-                  onEdit={() => setEditing({ reminder, isNew: false })}
-                  onRemove={() => removeReminder(reminder.key)}
-                />
-              ))}
-            </ItemGroup>
-          )}
-        </CardContent>
-      </Card>
+  const openId = searchParams.get("item")
+  const source = reminders.find((r) => r.key === openId) ?? null
 
-      <ReminderDialog
-        open={editing !== null}
-        initial={editing?.reminder ?? null}
-        isNew={editing?.isNew ?? false}
-        all={draft}
+  if (source || (openId === NEW && canAdd)) {
+    return (
+      <ReminderEditorPage
+        key={openId}
+        source={source}
+        all={reminders}
         catalog={catalog}
         channels={textChannels}
         roles={roleOptions}
         guildId={guildId}
+        createdBy={user.user_id ?? null}
         canSubscribe={gates.canSubscribe}
-        onOpenChange={(open) => !open && setEditing(null)}
         saving={isSaving}
-        onSubmit={submitDialog}
+        banners={banners}
+        notices={source ? bumpReminderNotices(diagnostics, source.id) : []}
+        onPersist={persist}
+        onClose={() => open(null)}
       />
+    )
+  }
 
-        </>
+  const add = () => open(NEW)
+  const quota = t(`${K}.remindersDescription`, { count: limits.per_directory })
+  const premiumHint = catalog.premium ? null : t(`${K}.premiumHint`, { max: limits.per_directory_premium })
+
+  return (
+    <ModulePage
+      moduleId={MODULE_ID}
+      onReset={reset}
+      notice={banners}
+    >
+      <Section
+        title={t(`${K}.remindersTitle`)}
+        description={premiumHint && !gates.canSubscribe ? `${quota} ${premiumHint}` : quota}
+        action={
+          reminders.length > 0 && (
+            <Action label={t(`${K}.add`)} icon={AddIcon} onClick={add} disabled={!canAdd} />
+          )
+        }
+      >
+        {reminders.length === 0 ? (
+          <EmptyState
+            icon={BumpIcon}
+            title={t(`${K}.emptyTitle`)}
+            description={t(`${K}.emptyDescription`)}
+            action={<Action label={t(`${K}.add`)} icon={AddIcon} onClick={add} />}
+          />
+        ) : (
+          reminders.map((reminder) => {
+            const directory = catalog.directories.find((d) => d.key === reminder.bot)
+            const channel = channels.find((c) => c.id === reminder.channel_id)
+            const interval = reminder.interval ?? directory?.default_interval ?? null
+            const summary = [
+              channel ? `#${channel.name}` : reminder.channel_id ? `#${reminder.channel_id}` : t(`${K}.noChannel`),
+              interval === null ? null : formatInterval(interval),
+              ...reminder.role_ids.map((id) => `@${roles.find((r) => r.id === id)?.name ?? id}`),
+            ]
+            const invalid =
+              validateBumpReminder(reminder, limits, guildId).length > 0 || hasDuplicateTarget(reminder, reminders)
+            const notices = bumpReminderNotices(diagnostics, reminder.id)
+            const failing = notices.find((n) => n.level === "error") ?? notices[0]
+            return (
+              <ItemRow
+                key={reminder.key}
+                icon={BumpIcon}
+                image={directoryIconUrl(reminder.bot)}
+                // Marque : jamais traduite.
+                title={directory?.name ?? reminder.bot}
+                description={summary.filter(Boolean).join(" · ")}
+                tag={
+                  overQuota.includes(reminder.bot) ? (
+                    <Status tone="danger" label={t(`${K}.overQuotaBadge`)} />
+                  ) : invalid ? (
+                    <Status tone="danger" label={t(`${K}.toFix`)} />
+                  ) : failing ? (
+                    <Status
+                      tone={failing.level === "error" ? "danger" : "warning"}
+                      label={t(`${K}.tags.${failing.key}`)}
+                    />
+                  ) : reminder.id === null ? (
+                    <Status label={t(`${K}.unsaved`)} />
+                  ) : undefined
+                }
+                enabled={reminder.enabled}
+                onEnabledChange={(enabled) =>
+                  void persist(
+                    reminders.map((r) => (r.key === reminder.key ? { ...r, enabled } : r)),
+                    { validate: false }
+                  )
+                }
+                pending={isSaving}
+                onOpen={() => open(reminder.key)}
+              />
+            )
+          })
+        )}
+      </Section>
+      {premiumHint && gates.canSubscribe && (
+        <Section>
+          <LinkRow label={premiumHint} value={t(`${K}.premiumCta`)} to="/premium" />
+        </Section>
       )}
     </ModulePage>
   )
 }
 
-/**
- * Un rappel du brouillon. Les alertes de `/diagnostics` portent sur la config
- * **en base** : une entrée pas encore enregistrée (sans `id`) n'en a pas.
- */
-function ReminderRow({
-  reminder,
-  all,
-  catalog,
-  channels,
-  roles,
-  guildId,
-  diagnostics,
-  overQuota,
-  onToggle,
-  onEdit,
-  onRemove,
-}: {
-  reminder: BumpReminderDraft
+// ─── Un rappel ────────────────────────────────────────────────────────────────
+
+interface ReminderEditorPageProps {
+  /** `null` = nouveau rappel. */
+  source: BumpReminderDraft | null
+  /** Liste complète : quota et doublons se calculent dessus. */
   all: BumpReminderDraft[]
   catalog: BumpCatalog
   channels: Channel[]
   roles: Role[]
   guildId: string
-  diagnostics: BumpDiagnostics | null
-  overQuota: boolean
-  onToggle: (enabled: boolean) => void
-  onEdit: () => void
-  onRemove: () => void
-}) {
+  createdBy: string | null
+  canSubscribe: boolean
+  saving: boolean
+  banners: ReactNode
+  /** Alertes du diagnostic, sur la configuration enregistrée. */
+  notices: BumpNotice[]
+  onPersist: (next: BumpReminderDraft[], opts: { validate: boolean }) => Promise<BumpReminderDraft[] | null>
+  onClose: () => void
+}
+
+function ReminderEditorPage({
+  source,
+  all,
+  catalog,
+  channels,
+  roles,
+  guildId,
+  createdBy,
+  canSubscribe,
+  saving,
+  banners,
+  notices,
+  onPersist,
+  onClose,
+}: ReminderEditorPageProps) {
   const { t } = useTranslation()
-  const directory = catalog.directories.find((d) => d.key === reminder.bot)
-  const channel = channels.find((c) => c.id === reminder.channel_id)
-  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? id
-  const interval = reminder.interval ?? directory?.default_interval ?? null
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { limits } = catalog
+
+  const [saved, setSaved] = useState<BumpReminderDraft>(() => {
+    if (source) return source
+    const counts = usedByDirectory(all)
+    const firstFree = catalog.directories.find((d) => (counts[d.key] ?? 0) < limits.per_directory)?.key ?? ""
+    return newBumpReminderDraft(firstFree, catalog.default_ping_mode, createdBy)
+  })
+  const [draft, setDraft] = useState(saved)
+  const [errors, setErrors] = useState<Partial<Record<BumpReminderField, string>>>({})
+
+  /** Rappels par annuaire **hors** celui qu'on modifie (pauses comprises). */
+  const usedByOthers = usedByDirectory(all.filter((r) => r.key !== saved.key))
+  const isFull = (bot: string) => (usedByOthers[bot] ?? 0) >= limits.per_directory
+  const anyFull = catalog.directories.some((d) => isFull(d.key))
+
+  const directory = catalog.directories.find((d) => d.key === draft.bot)
+  const dirty = !isSameBumpConfig([draft], [saved])
   const invalid =
-    validateBumpReminder(reminder, catalog.limits, guildId).length > 0 || hasDuplicateTarget(reminder, all)
-  const notices = bumpReminderNotices(diagnostics, reminder.id)
+    source !== null && (validateBumpReminder(source, limits, guildId).length > 0 || hasDuplicateTarget(source, all))
+
+  const item = searchParams.get("item") ?? NEW
+  const openView = (view: "mentions" | null) => setSearchParams(view ? { item, view } : { item })
+
+  const patch = (changes: Partial<BumpReminderDraft>) => {
+    setDraft((prev) => ({ ...prev, ...changes }))
+    setErrors((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(changes) as BumpReminderField[]) delete next[key]
+      return next
+    })
+  }
+
+  const save = async () => {
+    // Champ de durée vidé (`NaN`) : hors bornes, signalé sur le champ.
+    const candidate = Number.isNaN(draft.interval) ? { ...draft, interval: -1 } : draft
+    const found: Partial<Record<BumpReminderField, string>> = {}
+    for (const issue of validateBumpReminder(candidate, limits, guildId)) {
+      found[issue.field] ??= t(`${K}.errors.${issue.key}`, issue.params)
+    }
+    if (hasDuplicateTarget(candidate, all)) found.channel_id ??= t(`${K}.errors.duplicateTarget`)
+    if (candidate.bot && isFull(candidate.bot) && (!source || candidate.bot !== saved.bot)) {
+      found.bot ??= t(`${K}.errors.quota`, { count: limits.per_directory })
+    }
+    setErrors(found)
+    if (Object.keys(found).length > 0) {
+      // Une erreur d'un champ de la page principale doit y être vue.
+      if (found.bot || found.channel_id || found.interval) openView(null)
+      return
+    }
+
+    const next = source ? all.map((r) => (r.key === source.key ? candidate : r)) : [...all, candidate]
+    const result = await onPersist(next, { validate: true })
+    if (!result) return
+    if (!source) {
+      onClose()
+      return
+    }
+    const fresh = result.find((r) => r.key === source.key)
+    if (fresh) {
+      setSaved(fresh)
+      setDraft(fresh)
+    }
+  }
+
+  const remove = async () => {
+    if (!source) return
+    const result = await onPersist(
+      all.filter((r) => r.key !== source.key),
+      { validate: false }
+    )
+    if (result) onClose()
+  }
+
+  const title = source ? (directory?.name ?? draft.bot) : t(`${K}.add`)
+  const form = source
+    ? {
+        dirty,
+        saving,
+        onSave: save,
+        onDiscard: () => {
+          setDraft(saved)
+          setErrors({})
+        },
+      }
+    : undefined
+  const pingModeLabel = (mode: string) => t(`${K}.pingModes.${mode}.label`)
+
+  if (searchParams.get("view") === "mentions") {
+    return (
+      <SettingsPage
+        title={t(`${K}.mentionsTitle`)}
+        back={{ label: title, onClick: () => openView(null) }}
+        form={form}
+        notice={banners}
+      >
+        <Section>
+          <RolesRow
+            label={t(`${K}.fields.roles`)}
+            error={errors.role_ids}
+            value={draft.role_ids}
+            onChange={(role_ids) => patch({ role_ids })}
+            roles={roles}
+            max={limits.roles}
+            placeholder={t(`${K}.fields.rolesPlaceholder`)}
+          />
+          <ChoiceRow
+            label={t(`${K}.fields.pingMode`)}
+            description={t(`${K}.pingModes.${draft.ping_mode}.description`)}
+            value={draft.ping_mode}
+            onChange={(ping_mode) => patch({ ping_mode })}
+            options={catalog.ping_modes.map((mode) => ({ value: mode, label: pingModeLabel(mode) }))}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
+  const mentions =
+    draft.role_ids.length > 0
+      ? `${t(`${K}.rolesCount`, { count: draft.role_ids.length })} · ${pingModeLabel(draft.ping_mode)}`
+      : t(`${K}.noRole`)
 
   return (
-    <Item variant="outline" size="sm">
-      <ItemMedia>
-        <DirectoryIcon bot={reminder.bot} />
-      </ItemMedia>
-      <ItemContent className="min-w-0">
-        <ItemTitle className="flex-wrap">
-          {/* Marque : jamais traduite. */}
-          {directory?.name ?? reminder.bot}
-          {!reminder.enabled && <Badge variant="secondary">{t(`${K}.paused`)}</Badge>}
-          {reminder.id === null && <Badge variant="outline">{t(`${K}.unsaved`)}</Badge>}
-          {overQuota && <Badge variant="destructive">{t(`${K}.overQuotaBadge`)}</Badge>}
-        </ItemTitle>
-        <ItemDescription>
-          {channel ? `#${channel.name}` : reminder.channel_id ? `#${reminder.channel_id}` : t(`${K}.noChannel`)}
-          {" · "}
-          {interval !== null && (
-            <>
-              {reminder.interval === null
-                ? t(`${K}.intervalDefault`, { interval: formatInterval(interval) })
-                : t(`${K}.intervalCustom`, { interval: formatInterval(interval) })}
-              {" · "}
-            </>
+    <SettingsPage
+      title={title}
+      back={{ label: t(`${K}.name`), onClick: onClose }}
+      primary={source ? undefined : { label: t(`${K}.submit`), onClick: () => void save(), pending: saving }}
+      form={form}
+      notice={
+        <>
+          {banners}
+          {invalid && <Notice tone="danger" title={t(`${K}.errors.rowInvalid`)} />}
+          {notices.length > 0 && (
+            <Notice
+              tone={notices.some((n) => n.level === "error") ? "danger" : "warning"}
+              title={t(`${K}.toFix`)}
+              items={notices.map((notice) =>
+                t(`${K}.diagnostics.${notice.key}`, {
+                  roles: notice.roleIds?.map((id) => `@${roles.find((r) => r.id === id)?.name ?? id}`).join(", ") ?? "",
+                })
+              )}
+            />
           )}
-          {t(`${K}.pingModes.${reminder.ping_mode}.short`)}
-          {reminder.role_ids.length > 0 && (
-            <>
-              {" · "}
-              {reminder.role_ids.map((id) => `@${roleName(id)}`).join(", ")}
-            </>
-          )}
-        </ItemDescription>
-      </ItemContent>
-      <ItemActions className="max-sm:w-full max-sm:justify-end">
-        <Switch
-          checked={reminder.enabled}
-          onCheckedChange={onToggle}
-          aria-label={t(`${K}.fields.enabled`)}
+        </>
+      }
+    >
+      <Section>
+        <SelectRow
+          label={t(`${K}.fields.bot`)}
+          description={anyFull ? t(`${K}.fields.botFull`, { max: limits.per_directory }) : undefined}
+          error={errors.bot}
+          value={draft.bot}
+          onChange={(bot) => patch({ bot })}
+          placeholder={t(`${K}.fields.botPlaceholder`)}
+          options={catalog.directories.map((d) => ({
+            value: d.key,
+            // Marque : jamais traduite.
+            label: d.name,
+            // Un rappel existant garde son annuaire même si le quota est plein
+            // (cas du premium perdu) : il doit rester modifiable.
+            disabled: isFull(d.key) && (!source || d.key !== saved.bot),
+          }))}
         />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={t(`${K}.edit`)}>
-              <EditIcon/>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t(`${K}.edit`)}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label={t(`${K}.remove`)}>
-              <DeleteIcon/>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t(`${K}.remove`)}</TooltipContent>
-        </Tooltip>
-      </ItemActions>
-      {(notices.length > 0 || invalid) && (
-        <ItemFooter className="flex-col items-stretch gap-2">
-          {invalid && (
-            <Alert variant="destructive">
-              <AlertCircleIcon/>
-              <AlertDescription>{t(`${K}.errors.rowInvalid`)}</AlertDescription>
-            </Alert>
-          )}
-          {notices.map((notice) => (
-            <Alert key={notice.key} variant={notice.level === "error" ? "destructive" : "default"}>
-              {notice.level === "error" ? <AlertCircleIcon /> : <TriangleAlertIcon />}
-              <AlertDescription>
-                {t(`${K}.diagnostics.${notice.key}`, {
-                  roles: notice.roleIds?.map((id) => `@${roleName(id)}`).join(", ") ?? "",
-                })}
-              </AlertDescription>
-            </Alert>
-          ))}
-        </ItemFooter>
+        <ChannelRow
+          label={t(`${K}.fields.channel`)}
+          description={t(`${K}.fields.channelDescription`)}
+          error={errors.channel_id}
+          value={draft.channel_id}
+          onChange={(channel_id) => patch({ channel_id })}
+          channels={channels}
+          placeholder={t("modules.selectChannel")}
+        />
+        <SwitchRow label={t(`${K}.fields.enabled`)} value={draft.enabled} onChange={(enabled) => patch({ enabled })} />
+        {anyFull && !catalog.premium && canSubscribe && (
+          <LinkRow
+            label={t(`${K}.premiumHint`, { max: limits.per_directory_premium })}
+            value={t(`${K}.premiumCta`)}
+            to="/premium"
+          />
+        )}
+      </Section>
+      <Section title={t(`${K}.reminderTitle`)}>
+        <ChoiceRow
+          label={t(`${K}.fields.interval`)}
+          description={t(`${K}.fields.intervalAnnounced`)}
+          value={draft.interval === null ? "default" : "custom"}
+          onChange={(mode) =>
+            patch({ interval: mode === "default" ? null : (saved.interval ?? directory?.default_interval ?? 7200) })
+          }
+          options={[
+            {
+              value: "default",
+              label: directory
+                ? t(`${K}.fields.intervalDefault`, { interval: formatInterval(directory.default_interval) })
+                : t(`${K}.fields.intervalDefaultUnknown`),
+            },
+            { value: "custom", label: t(`${K}.fields.intervalCustom`) },
+          ]}
+        />
+        {draft.interval !== null && (
+          <DurationRow
+            label={t(`${K}.fields.intervalValue`)}
+            error={errors.interval}
+            value={draft.interval}
+            onChange={(interval) => patch({ interval })}
+            units={["min", "h"]}
+          />
+        )}
+        <LinkRow
+          label={t(`${K}.mentionsTitle`)}
+          value={mentions}
+          error={errors.role_ids}
+          onClick={() => openView("mentions")}
+        />
+      </Section>
+      {source && (
+        <Section>
+          <DangerRow
+            label={t(`${K}.removeTitle`)}
+            action={t(`${K}.remove`)}
+            confirm={{ title: t(`${K}.confirmRemoveTitle`), description: t(`${K}.confirmRemoveDescription`) }}
+            onConfirm={remove}
+          />
+        </Section>
       )}
-    </Item>
+    </SettingsPage>
   )
 }

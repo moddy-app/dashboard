@@ -1,256 +1,196 @@
-import { Spinner } from '@/components/ui/spinner'
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ChevronLeftIcon, ExternalLinkIcon, FileTextIcon } from '@/components/icons'
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import { EntityRef, type EntityKind } from "@/components/cases/entity-ref"
-import { cn } from "@/lib/utils"
-import { absoluteTime } from "@/lib/cases"
-import { APPEAL_URL } from "@/lib/sanctions"
-import { ApiError } from "@/lib/auth"
-import { getViolation } from "@/services/violations"
+
+import { ActionRow, InfoRow, Notice, Person, PreviewRow, Section, SettingsPage, Status, type KitBack } from "@/components/kit"
+import { describeAction, splitReason } from "@/components/cases/case-appearance"
+import { useEntity } from "@/components/cases/use-entity"
 import { useSanctions } from "@/contexts/SanctionContext"
+import { ApiError } from "@/lib/auth"
+import { absoluteTime } from "@/lib/cases"
 import { logger } from "@/lib/logger"
-import type { ViolationCase, ViolationDetail } from "@/types/violations"
-import {
-  ClosedPill,
-  EnforcementNotice,
-  ExpiryLabel,
-  GlobalActionChip,
-  LevelPill,
-  MeasureStatus,
-  ReferenceText,
-} from "./violation-badges"
+import { APPEAL_URL, formatDeadline, LEVEL_TONE, remainingParts } from "@/lib/sanctions"
+import { getViolation } from "@/services/violations"
+import type { IssuerType } from "@/types/cases"
+import type { Enforcement, GlobalAction, ViolationCase, ViolationCaseSanction, ViolationDetail } from "@/types/violations"
+import { ContestDialog } from "./contest-dialog"
 
-// ─── Ce qui s'applique à un sujet ─────────────────────────────────────────────
-
-/**
- * Un bloc par sujet visé : qui, puis les mesures qui le frappent. C'est la
- * seule fois où le détail par sujet apparaît — l'en-tête donne le résumé, ce
- * bloc donne la précision, rien n'est dit deux fois.
- */
-function SubjectBlock({ item, selfId }: { item: ViolationCase; selfId: string }) {
-  const { t } = useTranslation()
-
-  // Son propre compte se désigne par « votre compte », pas par son pseudo :
-  // sur une page qui parle de vous, c'est la formulation la moins ambiguë.
-  const isSelf = item.subject_type === "discord_user" && String(item.subject_id) === selfId
-
-  // Pas de pastille de niveau ici : elle répéterait mot pour mot la mesure
-  // juste en dessous (« Warning » au-dessus de « Warning »). Le niveau du
-  // sujet se lit dans ses mesures — même libellé, même couleur.
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {isSelf ? (
-          <span className="text-sm font-medium">{t("violations.subject.you")}</span>
-        ) : (
-          <EntityRef kind={item.subject_type as EntityKind} id={item.subject_id} variant="inline" />
-        )}
-        <ReferenceText references={[item.reference]} className="ml-auto" />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        {item.sanctions.map((sanction, index) => (
-          <div
-            key={sanction.id ?? `${sanction.action}-${index}`}
-            className={cn(
-              "flex flex-wrap items-center gap-x-2.5 gap-y-1",
-              sanction.status !== "active" && "opacity-60"
-            )}
-          >
-            <GlobalActionChip action={sanction.action} muted={sanction.status !== "active"} />
-            <MeasureStatus status={sanction.status} />
-            <ExpiryLabel
-              expiresAt={sanction.expires_at}
-              className="text-xs text-muted-foreground"
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+interface ViolationDetailViewProps {
+  groupId: string
+  back: KitBack
 }
 
-// ─── Vue détail ───────────────────────────────────────────────────────────────
-
-/**
- * Reprend la grammaire de `CaseDetailView` — barre de retour, référence et
- * pastille d'état, puis le motif en titre pleine largeur.
- *
- * Une différence assumée : **une seule colonne**. L'aside de `case-detail`
- * porte l'auteur, la portée, le groupe, les sanctions et les appels ; une
- * infraction n'a que ses sujets et ses mesures, déjà affichés au centre. Un
- * aside n'y aurait recopié que ce qui est en dessous.
- */
-export function ViolationDetailView({
-  groupId,
-  onBack,
-  backLabel,
-}: {
-  groupId: string
-  onBack: () => void
-  backLabel?: string
-}) {
-  const { t, i18n } = useTranslation()
-  const locale = i18n.language
-  const { user } = useSanctions()
-  const selfId = user.subject_id
+/** Une infraction : le motif, qui elle vise, ce qui va se passer. En lecture seule. */
+export function ViolationDetailView({ groupId, back }: ViolationDetailViewProps) {
+  const { t } = useTranslation()
   const [detail, setDetail] = useState<ViolationDetail | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setNotFound(false)
-    try {
-      setDetail(await getViolation(groupId))
-    } catch (e) {
-      // 404 volontairement indistinct : l'infraction n'existe pas *ou* ne nous
-      // concerne pas — on ne fait pas la différence côté UI non plus.
-      if (e instanceof ApiError && e.isNotFound) setNotFound(true)
-      else logger.warn("sanctions", `Failed to load violation ${groupId}`, e)
-      setDetail(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [groupId])
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let active = true
+    getViolation(groupId)
+      .then((data) => active && setDetail(data))
+      .catch((e) => {
+        logger.warn("sanctions", `Failed to load violation ${groupId}`, e)
+        if (!active) return
+        // Inexistante, ou elle ne nous concerne pas : l'API ne fait pas la différence.
+        const missing = e instanceof ApiError && e.isNotFound
+        setError(t(`violations.detail.${missing ? "notFoundDescription" : "loadError"}`))
+      })
+    return () => {
+      active = false
+    }
+  }, [groupId, attempt, t])
 
-  const backButton = (
-    <Button variant="ghost" size="sm" className="-ml-2 shrink-0" onClick={onBack}>
-      <ChevronLeftIcon className="size-4" />
-      {backLabel ?? t("violations.detail.back")}
-    </Button>
-  )
-
-  if (loading) {
+  if (!detail) {
     return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-2">{backButton}</div>
-        <Skeleton className="h-7 w-2/3" />
-        <Skeleton className="h-32 rounded-xl" />
-      </div>
+      <SettingsPage
+        title={t("violations.detail.breadcrumb")}
+        back={back}
+        trail={false}
+        loading={!error}
+        error={error}
+        onRetry={() => {
+          setError(null)
+          setAttempt((n) => n + 1)
+        }}
+      />
     )
   }
+  return <Opened detail={detail} back={back} />
+}
 
-  if (notFound || !detail) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-2">{backButton}</div>
-        <Empty className="rounded-xl border border-dashed">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FileTextIcon />
-            </EmptyMedia>
-            <EmptyTitle>{t("violations.detail.notFoundTitle")}</EmptyTitle>
-            <EmptyDescription>{t("violations.detail.notFoundDescription")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </div>
-    )
-  }
+const SEVERITY: GlobalAction[] = ["ban", "restrict", "warn"]
+const bySeverity = (a: ViolationCaseSanction, b: ViolationCaseSanction) =>
+  Number(b.status === "active") - Number(a.status === "active") || SEVERITY.indexOf(a.action) - SEVERITY.indexOf(b.action)
 
-  const appealUrl = detail.appeal_url || APPEAL_URL
+function Opened({ detail, back }: { detail: ViolationDetail; back: KitBack }) {
+  const { t, i18n } = useTranslation()
+  const [contesting, setContesting] = useState(false)
+  const first = detail.cases.at(0)
+  const issuer = useEntity((first?.issuer_type ?? "moddy_staff") as IssuerType, first?.issuer_id)
   const references = detail.cases.map((c) => c.reference)
-  const headline = detail.cases[0]?.reason ?? t(`violations.level.${detail.level}`)
-  const openedAt = detail.cases[0]?.created_at ?? null
-  const first = detail.cases[0]
-  const issuer =
-    first?.issuer_id && first.issuer_type
-      ? { kind: first.issuer_type as EntityKind, id: first.issuer_id }
-      : null
+  const sanctions = detail.cases.flatMap((c) => c.sanctions).sort(bySeverity)
+  const main = sanctions.at(0)
+  const reason = splitReason(first?.reason ?? "")
+  const titled = reason.short && reason.line !== ""
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* En-tête */}
-      <div className="flex flex-wrap items-center gap-2">
-        {backButton}
-        <div className="mx-1 h-4 w-px bg-border" />
-        <ReferenceText references={references} />
-        {detail.active ? <LevelPill level={detail.level} /> : <ClosedPill />}
-      </div>
-
-      {/* Titre — le motif retenu, en toutes lettres */}
-      <div className="min-w-0">
-        <h1 className="wrap-break-word text-lg font-semibold leading-snug sm:text-xl">
-          {headline}
-        </h1>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-          {openedAt && (
-            <span>{t("violations.detail.openedOn", { date: absoluteTime(openedAt, locale) })}</span>
-          )}
-          {openedAt && <span className="opacity-40">·</span>}
-          {/* « Par qui » : un dossier global est toujours prononcé par l'équipe,
-              mais l'API peut nommer l'auteur — on l'affiche quand elle le fait. */}
-          <span className="inline-flex items-center gap-1">
-            {issuer ? (
-              <>
-                {t("violations.detail.issuedBy", { issuer: "" }).trim()}
-                <EntityRef kind={issuer.kind} id={issuer.id} variant="inline" />
-              </>
-            ) : (
-              t("violations.detail.issuedBy", { issuer: t("violations.detail.issuedByModdy") })
-            )}
-          </span>
-        </div>
-      </div>
-
-      {/* Ce qui va se passer — jamais sur une infraction close. */}
-      {detail.enforcement && (
-        <EnforcementNotice
-          enforcement={detail.enforcement}
-          appealUrl={appealUrl}
-          active={detail.active}
-          showAppeal={false}
-        />
-      )}
-
-      {/* Ce qui s'applique, sujet par sujet */}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">{t("violations.detail.applies")}</h2>
-        <div className="flex flex-col divide-y rounded-xl border bg-card">
+    <>
+      <SettingsPage
+        title={titled ? reason.line : main ? describeAction(main.action, "global", t).label : t("violations.detail.breadcrumb")}
+        back={back}
+        trail={false}
+        status={
+          detail.active ? (
+            <Status tone={LEVEL_TONE[detail.level]} label={t(`violations.level.${detail.level}`)} />
+          ) : (
+            <Status label={t(main ? `violations.sanctionStatus.${main.status}` : "violations.list.resolved")} />
+          )
+        }
+        // Pendant l'examen, la contestation est déjà partie.
+        primary={detail.active && detail.enforcement?.status !== "halted" ? { label: t("violations.contest.action"), onClick: () => setContesting(true) } : undefined}
+        // Une infraction terminée n'a plus de suite.
+        notice={detail.active && detail.enforcement && <WhatHappens enforcement={detail.enforcement} />}
+      >
+        {!titled && first && (
+          <Section>
+            <PreviewRow>{first.reason}</PreviewRow>
+          </Section>
+        )}
+        <Section title={t("violations.detail.subjects")}>
           {detail.cases.map((item) => (
-            <div key={item.id ?? item.reference} className="p-4">
-              <SubjectBlock item={item} selfId={selfId} />
-            </div>
+            <SubjectRow key={item.id ?? item.reference} item={item} />
           ))}
-        </div>
-      </section>
-
-      {/* Recours — il n'existe aucun endpoint d'appel : on renvoie au support. */}
-      <section className="rounded-xl border bg-card p-4">
-        <h2 className="text-sm font-semibold">{t("violations.detail.appealTitle")}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {t("violations.detail.appealDescription")}
-        </p>
-        <Button asChild size="sm" className="mt-3 w-fit">
-          <a href={appealUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLinkIcon className="size-4" />
-            {t("violations.appeal")}
-          </a>
-        </Button>
-      </section>
-    </div>
+        </Section>
+        <Section title={t("violations.detail.details")}>
+          {first && <InfoRow label={t("violations.detail.recordedOn")} value={absoluteTime(first.created_at, i18n.language)} />}
+          <ActionRow label={t("violations.detail.issuer")}>
+            {first?.issuer_id ? <Person {...issuer} /> : t("violations.detail.issuedByModdy")}
+          </ActionRow>
+          <InfoRow label={t("violations.detail.reference", { count: references.length })} value={references.join(", ")} />
+        </Section>
+      </SettingsPage>
+      {contesting && (
+        <ContestDialog references={references} url={detail.appeal_url || APPEAL_URL} onClose={() => setContesting(false)} />
+      )}
+    </>
   )
 }
 
-/** Petit indicateur de chargement partagé (détail ouvert depuis une autre vue). */
-export function ViolationDetailFallback() {
+/** Qui est visé, par quoi, et jusqu'à quand. Chaque sujet a sa propre mesure. */
+function SubjectRow({ item }: { item: ViolationCase }) {
+  const { t, i18n } = useTranslation()
+  const { user } = useSanctions()
+  const subject = useEntity(item.subject_type, item.subject_id)
+  const self = item.subject_type === "discord_user" && String(item.subject_id) === user.subject_id
+
+  const duration = (s: ViolationCaseSanction) => {
+    if (s.status !== "active") return t(`violations.sanctionStatus.${s.status}`)
+    const until = formatDeadline(s.expires_at, i18n.language)
+    if (until) return t("violations.detail.until", { date: until })
+    // Un avertissement n'a pas de durée : le dire « définitif » l'alourdirait.
+    return s.action === "warn" ? null : t("violations.detail.permanent")
+  }
+  const label = (s: ViolationCaseSanction) => describeAction(s.action, "global", t).label
+
+  const [main, ...others] = [...item.sanctions].sort(bySeverity)
+  const description = [
+    main && duration(main),
+    ...others.map((s) => [label(s), duration(s)?.toLowerCase()].filter(Boolean).join(" ")),
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
   return (
-    <div className="flex flex-1 items-center justify-center py-16">
-      <Spinner className="size-5 text-muted-foreground" />
-    </div>
+    <ActionRow
+      label={self ? t("violations.subject.youTitle") : subject.name}
+      image={subject.image ?? null}
+      description={description || undefined}
+    >
+      {main && (
+        <Status
+          tone={main.status === "active" ? describeAction(main.action, "global", t).tone : "neutral"}
+          label={label(main)}
+        />
+      )}
+    </ActionRow>
+  )
+}
+
+function WhatHappens({ enforcement }: { enforcement: Enforcement }) {
+  const { t, i18n } = useTranslation()
+  if (enforcement.status === "cancelled") return null
+  if (enforcement.status === "halted") {
+    return (
+      <Notice tone="info" title={t("violations.enforcement.title.halted")}>
+        {t("violations.enforcement.haltedDescription")}
+      </Notice>
+    )
+  }
+  if (enforcement.status === "executed") {
+    const date = formatDeadline(enforcement.executed_at, i18n.language)
+    return (
+      <Notice tone="danger" title={t("violations.enforcement.title.executed")}>
+        {date && t("violations.enforcement.executedDescription", { date })}
+      </Notice>
+    )
+  }
+
+  const left = remainingParts(enforcement.deadline)
+  const date = formatDeadline(enforcement.deadline, i18n.language)
+  const title = !left
+    ? t("violations.enforcement.title.pending")
+    : left.days > 0
+      ? t("violations.enforcement.inDays", { days: left.days, hours: left.hours })
+      : left.hours > 0
+        ? t("violations.enforcement.inHours", { hours: left.hours, minutes: left.minutes })
+        : t("violations.enforcement.inMinutes", { minutes: Math.max(left.minutes, 1) })
+  return (
+    <Notice tone="danger" title={title}>
+      {date && t("violations.enforcement.pendingDescription", { date })}{" "}
+      {/* La conséquence la plus lourde : elle se dit dans la même phrase. */}
+      {enforcement.premium && t("violations.enforcement.premiumWarning")}
+    </Notice>
   )
 }

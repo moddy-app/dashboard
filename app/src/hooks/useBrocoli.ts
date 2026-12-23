@@ -127,7 +127,9 @@ export function useBrocoli({ guildId, defaultMode, onTurnEnd }: UseBrocoliOption
   const [loading, setLoading] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [error, setError] = useState<BrocoliError | null>(null)
-  const [pendingMode, setPendingMode] = useState<AiMode>(defaultMode)
+  // Le défaut arrive après `GET /ai/status` : on ne garde que le choix fait ici.
+  const [chosenMode, setPendingMode] = useState<AiMode | null>(null)
+  const pendingMode = chosenMode ?? defaultMode
   const [lastMessage, setLastMessage] = useState<string | null>(null)
   const [deciding, setDeciding] = useState(false)
 

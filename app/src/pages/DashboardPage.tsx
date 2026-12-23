@@ -1,9 +1,12 @@
 import { useState, useCallback, useEffect, useRef, Fragment } from "react"
-import { Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
+import { useWorkspace, type Trail } from "@/contexts/WorkspaceContext"
+import { useCrumbs, type Crumb } from "@/hooks/useCrumbs"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useViewportHeight } from "@/hooks/useViewportHeight"
+import { OpenRowIcon } from "@/components/kit/icons"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
   Breadcrumb,
@@ -13,14 +16,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { CommandMenu } from "@/components/command-menu"
 import { NotificationDrawer } from "@/components/notification-drawer"
-import { SettingsDialog } from "@/components/settings-dialog"
+import { SettingsDialog } from "@/components/settings/settings-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,15 +33,18 @@ import {
 import { logout, refreshGuilds } from "@/lib/auth"
 import { openBillingPortal } from "@/services/guilds"
 import type { User } from "@/lib/auth"
+import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { useNotifications } from "@/hooks/useNotifications"
+import { setPreferences, sidebarStartsOpen, usePreference } from "@/lib/preferences"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { useSanctions } from "@/contexts/SanctionContext"
 import { DebugModeBadge } from "@/components/debug-error-overlay"
 import { InfoBanner } from "@/components/info-banner"
 import { useBanner } from "@/hooks/useBanner"
 import { StatusBanner } from "@/components/status-banner"
 import { useStatusBanner } from "@/hooks/useStatusBanner"
-import { DashboardSanctionBanner } from "@/components/violations/sanction-banner"
+import { Panes } from "@/components/workspace/panes"
+import { TabStrip } from "@/components/workspace/tab-strip"
+import { WorkspaceProvider } from "@/components/workspace/workspace-provider"
 import { InstallWelcomeDialog } from "@/components/install/install-welcome-dialog"
 import { useInstallWelcome } from "@/hooks/useInstallWelcome"
 
@@ -50,51 +52,77 @@ interface DashboardPageProps {
   user: User | null
 }
 
-export function DashboardPage({ user }: DashboardPageProps) {
+export function DashboardPage(props: DashboardPageProps) {
+  return (
+    <WorkspaceProvider>
+      <Dashboard {...props} />
+    </WorkspaceProvider>
+  )
+}
+
+/** Prolonge le chemin d'une adresse avec celui de la sous-page affichée. */
+function withTrail(crumbs: Crumb[], trail: Trail | undefined): Crumb[] {
+  if (!trail) return crumbs
+  const page = crumbs[crumbs.length - 1]
+  return [
+    ...crumbs.slice(0, -1),
+    // L'accueil du module garde le nom que lui donne son adresse.
+    { label: page.label, onClick: () => trail.open(0) },
+    ...trail.labels.slice(1).map((label, i) => ({ label, onClick: () => trail.open(i + 1) })),
+  ]
+}
+
+function Dashboard({ user }: DashboardPageProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectGuild, guilds, guildDetail, selectedGuildId } = useGuildContext()
-  const { groups: sanctionGroups } = useSanctions()
-  usePageTitle(t('pageTitle.dashboard'))
+  const { selectGuild, guilds, selectedGuildId } = useGuildContext()
+  const [sidebarOpen] = useState(sidebarStartsOpen)
+  useEffect(() => {
+    if (selectedGuildId) setPreferences({ lastServer: selectedGuildId })
+  }, [selectedGuildId])
   useViewportHeight()
 
   const [commandMenuOpen, setCommandMenuOpen] = useState(false)
+  // Ouverte par le « + » des onglets : la page choisie prend son propre onglet.
+  const [searchForTab, setSearchForTab] = useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsDefaultTab, setSettingsDefaultTab] = useState('account')
+  // Fermés, ou ouverts sur une section (`section: null` = la première).
+  const [settings, setSettings] = useState<{ section: string | null } | null>(null)
+  const showWelcome = usePreference("welcomeToast") !== false
+  const showBadge = usePreference("notificationBadge") !== false
+  const browserNotifications = usePreference("browserNotifications") === true
+  const handleOpenNotifications = useCallback(() => {
+    setNotificationDrawerOpen(true)
+  }, [])
   const [dismissedBannerId, setDismissedBannerId] = useState<number | null>(null)
   const [dismissedStatusKey, setDismissedStatusKey] = useState<string | null>(null)
   const welcomeToastShown = useRef(false)
-  const banner = useBanner('show_dashboard')
+  const banner = useBanner("show_dashboard")
   const statusBanner = useStatusBanner()
   // La boîte de réception est chargée ici plutôt que dans le tiroir : la pastille
   // du menu utilisateur a besoin du compte de non-lues sans qu'on l'ouvre.
   const notifications = useNotifications()
+  useBrowserNotifications(browserNotifications, notifications.receive, handleOpenNotifications)
   // Retour d'installation (`?installed=`, ou repli sur `/install/latest`) —
   // monté ici pour être visible quelle que soit la route d'arrivée.
   const installWelcome = useInstallWelcome()
   // Pas d'id dans le payload `health.moddy.app` : on fabrique une clé à partir
   // du contenu, stable tant que l'incident/la fenêtre de maintenance ne change pas.
-  const statusBannerKey = statusBanner
-    ? (statusBanner.url ?? statusBanner.title ?? statusBanner.message)
-    : null
-  const activeStatusBanner =
-    statusBanner && statusBannerKey !== dismissedStatusKey ? statusBanner : null
+  const statusBannerKey = statusBanner ? (statusBanner.url ?? statusBanner.title ?? statusBanner.message) : null
+  const activeStatusBanner = statusBanner && statusBannerKey !== dismissedStatusKey ? statusBanner : null
   // Le statut de service passe avant tout le reste : un incident/une
   // maintenance en cours prime sur une simple annonce éditoriale, qui
   // resterait à côté du sujet tant que le premier n'est pas résolu.
-  const activeBanner =
-    !activeStatusBanner && banner && banner.id !== dismissedBannerId ? banner : null
+  const activeBanner = !activeStatusBanner && banner && banner.id !== dismissedBannerId ? banner : null
 
-  // Ouvre les paramètres sur l'onglet ciblé si ?openSettings=<tab> est dans l'URL
+  // Ouvre les paramètres sur la section donnée par ?openSettings=<section> est dans l'URL
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const tab = params.get('openSettings')
+    const tab = params.get("openSettings")
     if (tab) {
-      setSettingsDefaultTab(tab)
-      setSettingsOpen(true)
+      setSettings({ section: tab })
       navigate(location.pathname, { replace: true })
     }
   }, [location.search, location.pathname, navigate])
@@ -103,12 +131,13 @@ export function DashboardPage({ user }: DashboardPageProps) {
   useEffect(() => {
     if (user && !welcomeToastShown.current) {
       welcomeToastShown.current = true
-      toast.success(t('dashboard.toast.connected', { username: user.username }), {
-        description: t('dashboard.toast.welcome'),
+      if (!showWelcome) return
+      toast.success(t("dashboard.toast.connected", { username: user.username }), {
+        description: t("dashboard.toast.welcome"),
         duration: 4000,
       })
     }
-  }, [user, t])
+  }, [user, t, showWelcome])
 
   const handleLogout = useCallback(async () => {
     setLogoutDialogOpen(false)
@@ -123,15 +152,17 @@ export function DashboardPage({ user }: DashboardPageProps) {
   }, [])
 
   const handleOpenCommandMenu = useCallback(() => {
+    setSearchForTab(false)
     setCommandMenuOpen(true)
   }, [])
 
-  const handleOpenNotifications = useCallback(() => {
-    setNotificationDrawerOpen(true)
+  const handleNewTab = useCallback(() => {
+    setSearchForTab(true)
+    setCommandMenuOpen(true)
   }, [])
 
-  const handleOpenSettings = useCallback(() => {
-    setSettingsOpen(true)
+  const handleOpenSettings = useCallback((section: string | null = null) => {
+    setSettings({ section })
   }, [])
 
   const handleRefreshGuilds = useCallback(async () => {
@@ -140,7 +171,7 @@ export function DashboardPage({ user }: DashboardPageProps) {
   }, [])
 
   const handleNavigateToStaff = useCallback(() => {
-    navigate('/staff')
+    navigate("/staff")
   }, [navigate])
 
   const handleOpenBilling = useCallback(async () => {
@@ -148,123 +179,14 @@ export function DashboardPage({ user }: DashboardPageProps) {
       const url = await openBillingPortal()
       window.location.href = url
     } catch {
-      toast.error(t('settings.billing.portalError'))
+      toast.error(t("settings.billing.portalError"))
     }
   }, [t])
 
-  // Détermine le breadcrumb (liste de segments) selon la route courante.
-  // Chaque segment : { label, href? }. Le dernier segment est la page courante.
-  // `badge` : étiquette d'état (« Beta »…) posée après le segment. Elle n'est
-  // rendue que sur le dernier segment — c'est la page où l'on se trouve.
-  type Crumb = { label: string; href?: string | null; badge?: string }
-  const getBreadcrumb = (): Crumb[] => {
-    const path = location.pathname
-    // Case ouverte (?case=REF) → segment final partagé par les 3 vues.
-    const caseRef = new URLSearchParams(location.search).get('case')
-
-    // /cases — mes sanctions (vue personnelle)
-    if (path === '/cases') {
-      const items: Crumb[] = [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: t('cases.my.title'), href: caseRef ? '/cases' : null },
-      ]
-      if (caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /violations — infractions & sanctions globales
-    if (path === '/violations') {
-      const groupId = new URLSearchParams(location.search).get('group')
-      const items: Crumb[] = [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: t('violations.title'), href: groupId ? '/violations' : null },
-      ]
-      if (groupId) {
-        // La référence (KEZK6T), pas un libellé générique — comme /cases
-        // affiche directement sa référence puisqu'elle vit déjà dans l'URL.
-        // Ici l'URL porte le group_id (UUID) : on relit la référence depuis
-        // la liste déjà chargée par SanctionProvider, sans appel réseau de plus.
-        const references = sanctionGroups.find((g) => g.group_id === groupId)?.references
-        items.push({ label: references?.join(', ') || t('violations.detail.breadcrumb') })
-      }
-      return items
-    }
-
-    // /servers/:guildId/cases — modération du serveur
-    if (path.match(/^\/servers\/\d+\/cases$/) && guildDetail) {
-      const items: Crumb[] = [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('cases.guild.navTitle'), href: caseRef ? `/servers/${selectedGuildId}/cases` : null },
-      ]
-      if (caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /servers/:guildId/brocoli — assistant IA
-    if (path.match(/^\/servers\/\d+\/brocoli$/) && guildDetail) {
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('brocoli.title'), badge: t('brocoli.beta') },
-      ]
-    }
-
-    // /servers/:guildId/settings — réglages du serveur
-    if (path.match(/^\/servers\/\d+\/settings$/) && guildDetail) {
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: t('guildSettings.title') },
-      ]
-    }
-
-    // /servers/:guildId/modules/:moduleId
-    const moduleMatch = path.match(/^\/servers\/\d+\/modules\/(.+)$/)
-    if (moduleMatch && guildDetail) {
-      const moduleId = moduleMatch[1]
-      const moduleName = t(`modules.${moduleId}.name`, { defaultValue: moduleId })
-      return [
-        { label: guildDetail.name, href: `/servers/${selectedGuildId}` },
-        { label: moduleName },
-      ]
-    }
-
-    // /servers/:guildId
-    if (path.match(/^\/servers\/\d+/) && guildDetail) {
-      return [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: guildDetail.name },
-      ]
-    }
-
-    // /staff — Panel Staff > onglet actif (> case)
-    if (path === '/staff') {
-      const staffTab = new URLSearchParams(location.search).get('tab') ?? 'stats'
-      const items: Crumb[] = [
-        { label: t('staff.title'), href: '/staff' },
-        {
-          label: t(`staff.tabs.${staffTab}`),
-          href: staffTab === 'cases' && caseRef ? '/staff?tab=cases' : null,
-        },
-      ]
-      if (staffTab === 'cases' && caseRef) items.push({ label: caseRef })
-      return items
-    }
-
-    // /premium
-    if (path === '/premium') {
-      return [
-        { label: t('dashboard.breadcrumb.app'), href: '/' },
-        { label: 'Moddy Max' },
-      ]
-    }
-
-    // /
-    return [
-      { label: t('dashboard.breadcrumb.app') },
-      { label: t('dashboard.breadcrumb.overview') },
-    ]
-  }
-
-  const breadcrumbItems = getBreadcrumb()
+  const crumbs = useCrumbs()
+  const { activeId, trails } = useWorkspace()
+  const breadcrumbItems = withTrail(crumbs(location), trails[activeId])
+  usePageTitle(breadcrumbItems[breadcrumbItems.length - 1].label)
 
   // Prépare la liste des serveurs pour le command menu (avec icône)
   const servers = guilds.map((g) => ({ name: g.name, id: String(g.id), icon: g.icon ?? null }))
@@ -277,123 +199,124 @@ export function DashboardPage({ user }: DashboardPageProps) {
     // `100dvh` est le repli tant que la mesure n'est pas posée.
     <div className="flex h-[var(--app-height,100dvh)] flex-col">
       {activeStatusBanner && (
-        <StatusBanner
-          banner={activeStatusBanner}
-          onDismiss={() => setDismissedStatusKey(statusBannerKey)}
-        />
+        <StatusBanner banner={activeStatusBanner} onDismiss={() => setDismissedStatusKey(statusBannerKey)} />
       )}
-      {activeBanner && (
-        <InfoBanner
-          banner={activeBanner}
-          onDismiss={() => setDismissedBannerId(activeBanner.id)}
+      {activeBanner && <InfoBanner banner={activeBanner} onDismiss={() => setDismissedBannerId(activeBanner.id)} />}
+      <SidebarProvider defaultOpen={sidebarOpen} className="flex-1 min-h-0">
+        <AppSidebar
+          user={user}
+          onLogoutRequest={handleLogoutRequest}
+          onOpenCommandMenu={handleOpenCommandMenu}
+          onOpenNotifications={handleOpenNotifications}
+          unreadNotifications={showBadge ? notifications.unreadCount : 0}
+          onOpenSettings={handleOpenSettings}
+          onRefreshGuilds={handleRefreshGuilds}
         />
-      )}
-      <SidebarProvider className="flex-1 min-h-0">
-      <AppSidebar
-        user={user}
-        onLogoutRequest={handleLogoutRequest}
-        onOpenCommandMenu={handleOpenCommandMenu}
-        onOpenNotifications={handleOpenNotifications}
-        unreadNotifications={notifications.unreadCount}
-        onRefreshGuilds={handleRefreshGuilds}
-      />
-      <SidebarInset className="overflow-hidden">
-        <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <div aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
-            <Breadcrumb>
-              <BreadcrumbList>
-                {breadcrumbItems.map((crumb, i) => {
-                  const isLast = i === breadcrumbItems.length - 1
-                  return (
-                    <Fragment key={`${crumb.label}-${i}`}>
-                      <BreadcrumbItem className={isLast ? undefined : 'hidden md:block'}>
-                        {isLast ? (
-                          <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-                        ) : crumb.href ? (
-                          <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>
-                        ) : (
-                          <span className="text-foreground font-medium">{crumb.label}</span>
-                        )}
-                        {isLast && crumb.badge && (
-                          <Badge variant="secondary" className="h-4.5 px-1.5 text-[10px]">
-                            {crumb.badge}
-                          </Badge>
-                        )}
-                      </BreadcrumbItem>
-                      {!isLast && <BreadcrumbSeparator className="hidden md:block" />}
-                    </Fragment>
-                  )
-                })}
-              </BreadcrumbList>
-            </Breadcrumb>
+        {/* Un seul cadre : barre latérale et onglets ; la page est une feuille posée dedans. */}
+        <SidebarInset className="overflow-hidden bg-sidebar">
+          <TabStrip onNew={handleNewTab} />
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:mr-2 md:mb-2 md:rounded-xl">
+            {/* Sur téléphone, l'onglet actif dit déjà où l'on est. */}
+            <header data-frame className="hidden h-10 shrink-0 items-end px-6 md:flex">
+              <div className="flex min-w-0 items-center gap-2">
+                <Breadcrumb>
+                  <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
+                    {breadcrumbItems.map((crumb, i) => {
+                      const isLast = i === breadcrumbItems.length - 1
+                      return (
+                        <Fragment key={`${crumb.label}-${i}`}>
+                          <BreadcrumbItem className={isLast ? "min-w-0" : "hidden md:block"}>
+                            {isLast ? (
+                              <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
+                            ) : crumb.href ? (
+                              <BreadcrumbLink asChild>
+                                <Link to={crumb.href}>{crumb.label}</Link>
+                              </BreadcrumbLink>
+                            ) : crumb.onClick ? (
+                              <BreadcrumbLink asChild>
+                                <button type="button" onClick={crumb.onClick} className="cursor-pointer">
+                                  {crumb.label}
+                                </button>
+                              </BreadcrumbLink>
+                            ) : (
+                              <span>{crumb.label}</span>
+                            )}
+                            {isLast && crumb.badge && <Badge variant="outline">{crumb.badge}</Badge>}
+                          </BreadcrumbItem>
+                          {!isLast && (
+                            <BreadcrumbSeparator className="hidden opacity-60 md:block [&>svg]:size-3">
+                              <OpenRowIcon />
+                            </BreadcrumbSeparator>
+                          )}
+                        </Fragment>
+                      )
+                    })}
+                  </BreadcrumbList>
+                </Breadcrumb>
+              </div>
+            </header>
+            <Panes />
           </div>
-        </header>
-        {/* Contenu de la route courante via Outlet */}
-        <div className="flex flex-1 flex-col gap-6 p-6 overflow-y-auto">
-          {/* Sanctions globales — le bandeau décide seul s'il a quelque chose
-              à dire selon la route (serveur suspendu, module non activable…). */}
-          <DashboardSanctionBanner />
-          <Outlet />
-        </div>
-      </SidebarInset>
+        </SidebarInset>
 
-      <CommandMenu
-        open={commandMenuOpen}
-        onOpenChange={setCommandMenuOpen}
-        servers={servers}
-        onSelectServer={selectGuild}
-        onLogoutRequest={handleLogoutRequest}
-        onOpenNotifications={handleOpenNotifications}
-        onOpenSettings={handleOpenSettings}
-        onOpenBilling={handleOpenBilling}
-        onNavigateToStaff={handleNavigateToStaff}
-        isStaff={user?.is_staff ?? false}
-      />
+        <CommandMenu
+          open={commandMenuOpen}
+          onOpenChange={(open) => {
+            setCommandMenuOpen(open)
+            // Au clavier, la recherche navigue dans l'onglet en cours.
+            if (open) setSearchForTab(false)
+          }}
+          newTab={searchForTab}
+          servers={servers}
+          onSelectServer={selectGuild}
+          onLogoutRequest={handleLogoutRequest}
+          onOpenNotifications={handleOpenNotifications}
+          onOpenSettings={() => handleOpenSettings()}
+          onOpenBilling={handleOpenBilling}
+          onNavigateToStaff={handleNavigateToStaff}
+          isStaff={user?.is_staff ?? false}
+        />
 
-      <NotificationDrawer
-        open={notificationDrawerOpen}
-        onOpenChange={setNotificationDrawerOpen}
-        state={notifications}
-        user={user}
-      />
+        <NotificationDrawer
+          open={notificationDrawerOpen}
+          onOpenChange={setNotificationDrawerOpen}
+          state={notifications}
+          user={user}
+        />
 
-      <InstallWelcomeDialog
-        state={installWelcome.state}
-        onDismiss={installWelcome.dismiss}
-        guilds={guilds}
-      />
+        <InstallWelcomeDialog state={installWelcome.state} onDismiss={installWelcome.dismiss} guilds={guilds} />
 
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        user={user}
-        defaultTab={settingsDefaultTab}
-      />
+        {settings && user && (
+          <SettingsDialog
+            section={settings.section}
+            onSectionChange={(section) => setSettings({ section })}
+            onClose={() => setSettings(null)}
+            user={user}
+            onLogout={handleLogoutRequest}
+            onOpenInbox={handleOpenNotifications}
+          />
+        )}
 
-      {/* Badge debug — visible uniquement si ?debug=true dans l'URL */}
-      <DebugModeBadge />
+        {/* Badge debug — visible uniquement si ?debug=true dans l'URL */}
+        <DebugModeBadge />
 
-      <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('navUser.logoutDialog.title')}</DialogTitle>
-            <DialogDescription>
-              {t('navUser.logoutDialog.description')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setLogoutDialogOpen(false)}>
-              {t('navUser.logoutDialog.cancel')}
-            </Button>
-            <Button variant="destructive" onClick={handleLogout}>
-              {t('navUser.logoutDialog.confirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </SidebarProvider>
+        <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("navUser.logoutDialog.title")}</DialogTitle>
+              <DialogDescription>{t("navUser.logoutDialog.description")}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setLogoutDialogOpen(false)}>
+                {t("navUser.logoutDialog.cancel")}
+              </Button>
+              <Button variant="destructive" onClick={handleLogout}>
+                {t("navUser.logoutDialog.confirm")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </SidebarProvider>
     </div>
   )
 }

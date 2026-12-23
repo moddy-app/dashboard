@@ -1,449 +1,348 @@
-import { Spinner } from '@/components/ui/spinner'
-import * as React from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { AlertTriangleIcon, BellIcon, CheckCheckIcon, CheckIcon, MailXIcon, RefreshCwIcon } from '@/components/icons'
 
-import { useMediaQuery } from "@/hooks/use-media-query"
-import { cn } from "@/lib/utils"
-import { getGuildIconUrl } from "@/lib/auth"
-import type { User } from "@/lib/auth"
-import { degradeDiscordSyntax, notificationOrigin } from "@/lib/notifications"
-import type { InboxNotification, NotificationsState } from "@/hooks/useNotifications"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DiscordMarkup } from "@/components/discord-markup"
-import { VerifiedBadge } from "@/components/verified-badge"
-import { ErrorState } from "@/components/error-state"
+import { EmptyState, ErrorState, LoadMore, Notice } from "@/components/kit"
+import { BackIcon, BellIcon, ExternalIcon } from "@/components/kit/icons"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer"
-import { Separator } from "@/components/ui/separator"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { VerifiedBadge } from "@/components/verified-badge"
+import { useMediaQuery } from "@/hooks/use-media-query"
+import type { InboxNotification, NotificationsState } from "@/hooks/useNotifications"
+import { getGuildIconUrl, type User } from "@/lib/auth"
+import { relativeTime } from "@/lib/cases"
+import { degradeDiscordSyntax, notificationOrigin } from "@/lib/notifications"
+import { cn } from "@/lib/utils"
 
-// Boîte de réception du compte connecté. Une carte = une ligne `notifications`
-// dont le contenu a déjà été résolu (§5–6 du guide d'intégration) : ici on ne
-// fait que mettre en forme, jamais substituer.
+// Boîte de réception : la liste, puis le message ouvert à sa place. Le contenu
+// arrive déjà résolu par l'API, il n'y a rien à substituer ici.
 
-/** Mise en forme du markdown rendu par `DiscordMarkup` — mêmes variantes que
- *  l'aperçu des messages de bienvenue, pour un rendu cohérent d'un écran à
- *  l'autre. */
-const MARKUP_CLASSNAME = cn(
-  "text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words",
-  "[&_h1]:text-sm [&_h1]:font-semibold [&_h1]:text-foreground",
-  "[&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-foreground",
-  "[&_h3]:text-xs [&_h3]:font-semibold [&_h3]:text-foreground",
-  "[&_small]:text-[11px] [&_small]:text-muted-foreground/70",
-  "[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-2",
-  "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono",
-  "[&_a]:text-primary [&_a]:underline"
+/** Le texte vient d'un admin de serveur : `DiscordMarkup` le rend sans jamais injecter de HTML. */
+const MARKUP = cn(
+  "text-base leading-6 wrap-break-word whitespace-pre-wrap",
+  "[&_:is(h1,h2,h3)]:font-medium [&_h1]:text-lg [&_small]:text-sm [&_small]:text-muted-foreground",
+  "[&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_a]:text-link [&_a]:underline",
+  "[&_code]:rounded-md [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-sm"
 )
 
-// ─── Horodatage ──────────────────────────────────────────────────────────────
-
-function formatTimestamp(date: Date, locale: string): string {
-  const diffMs = Date.now() - date.getTime()
-  const diffMins = Math.floor(diffMs / 60_000)
-  const diffHours = Math.floor(diffMins / 60)
-  const diffDays = Math.floor(diffHours / 24)
-
-  try {
-    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
-    if (diffMins < 1) return rtf.format(0, "second")
-    if (diffMins < 60) return rtf.format(-diffMins, "minute")
-    if (diffHours < 24) return rtf.format(-diffHours, "hour")
-    if (diffDays < 7) return rtf.format(-diffDays, "day")
-  } catch {
-    // fallback si le locale n'est pas supporté
-  }
-  return date.toLocaleDateString(locale, { day: "numeric", month: "short" })
-}
-
-// ─── Origine ─────────────────────────────────────────────────────────────────
-
-/**
- * La ligne d'attribution, reproduite depuis Discord (§6.4) : le serveur avec sa
- * coche quand il y en a un, sinon le service Moddy, et **rien du tout** quand
- * Moddy parle en tant qu'institution.
- */
-function NotificationOriginLine({
-  notification,
-  lng,
-}: {
-  notification: InboxNotification
-  lng: string
-}) {
-  const { t } = useTranslation()
-  const origin = notificationOrigin(notification)
-
-  if (origin.type === "none") {
-    return (
-      <span className="truncate text-xs font-medium text-muted-foreground">
-        {t("notifications.origin.moddy", { lng })}
-      </span>
-    )
-  }
-
-  if (origin.type === "service") {
-    // L'API résout déjà le libellé (`service_label`) — un `service_id` inconnu
-    // d'elle se dégrade côté back-end, on n'a pas de repli à inventer ici.
-    return (
-      <span className="truncate text-xs font-medium text-muted-foreground">
-        {origin.source.service_label || t("notifications.origin.moddy", { lng })}
-      </span>
-    )
-  }
-
-  const { source } = origin
-  const iconUrl = getGuildIconUrl(source.guild_id as string, source.guild_icon)
-  const name = source.guild_name ?? source.guild_id
-
-  return (
-    <a
-      href={source.guild_url ?? undefined}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <Avatar className="size-4 shrink-0 rounded-sm">
-        {iconUrl && <AvatarImage src={iconUrl} alt="" />}
-        <AvatarFallback className="rounded-sm text-[9px]">
-          {name?.slice(0, 1).toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
-      <span className="truncate">{name}</span>
-      {(source.verified || source.official) && (
-        <VerifiedBadge kind="official" className="[&_svg]:size-3" />
-      )}
-    </a>
-  )
-}
-
-// ─── État de livraison Discord ───────────────────────────────────────────────
-
-/**
- * `platforms` est une intention, `notification_deliveries` un fait : un membre
- * dont les DM sont fermés voit ici pourquoi il n'a rien reçu sur Discord.
- * C'est précisément ce qui justifie une boîte de réception sur le dashboard.
- */
-function DiscordDeliveryNote({
-  notification,
-  lng,
-}: {
-  notification: InboxNotification
-  lng: string
-}) {
-  const { t } = useTranslation()
-  const discord = notification.delivery.discord
-  if (!discord || discord.status === "sent" || discord.status === "pending") return null
-
-  const Icon = discord.status === "failed" ? AlertTriangleIcon : MailXIcon
-  return (
-    <p className="flex items-start gap-1.5 text-xs text-muted-foreground/80">
-      <Icon className="mt-0.5 size-3 shrink-0" />
-      <span>{t(`notifications.delivery.${discord.status}`, { lng })}</span>
-    </p>
-  )
-}
-
-// ─── Carte ───────────────────────────────────────────────────────────────────
-
-interface NotificationItemProps {
-  notification: InboxNotification
-  user: User | null
-  onMarkRead: (id: string) => void
-}
-
-function NotificationCard({ notification, user, onMarkRead }: NotificationItemProps) {
+/** Qui envoie : un serveur, un service de Moddy, ou Moddy tout court. */
+function useSender(notification: InboxNotification) {
   const { t, i18n } = useTranslation()
-  const { content } = notification
+  const origin = notificationOrigin(notification)
+  if (origin.type === "guild") {
+    const { source } = origin
+    return {
+      name: source.guild_name ?? t("notifications.origin.server"),
+      image: getGuildIconUrl(source.guild_id as string, source.guild_icon),
+      verified: source.verified || source.official,
+      href: source.guild_url,
+    }
+  }
+  const moddy = t("notifications.origin.moddy", { lng: notification.locale || i18n.language })
+  return {
+    name: (origin.type === "service" && origin.source.service_label) || moddy,
+    image: "/favicon.svg",
+    verified: false,
+    href: null,
+  }
+}
 
-  // §17.7 : le chrome se localise depuis la locale **du message**, pas depuis
-  // celle du lecteur — rendre l'habillage en anglais autour d'un corps français
-  // est exactement l'erreur que cette colonne existe pour éviter.
+function useDegrade(notification: InboxNotification, user: User | null) {
+  const { t, i18n } = useTranslation()
+  // Les mots ajoutés autour du message suivent sa langue, pas celle du lecteur.
   const lng = notification.locale || i18n.language
+  // Figé à l'ouverture : lire l'heure pendant le rendu le rendrait impur.
+  const [now] = useState(() => Date.now())
+  return (text: string) =>
+    degradeDiscordSyntax(text, {
+      locale: lng,
+      now,
+      labels: {
+        user: t("notifications.mention.user", { lng }),
+        role: t("notifications.mention.role", { lng }),
+        channel: t("notifications.mention.channel", { lng }),
+      },
+      selfId: user?.user_id,
+      selfName: user?.global_name ?? user?.username,
+    })
+}
 
-  // Figé au montage : `Date.now()` lu pendant le rendu rendrait le composant
-  // impur (les dates relatives se recalculent à la réouverture du tiroir).
-  const [now] = React.useState(() => Date.now())
-
-  const degrade = React.useCallback(
-    (text: string) =>
-      degradeDiscordSyntax(text, {
-        locale: lng,
-        now,
-        labels: {
-          user: t("notifications.mention.user", { lng }),
-          role: t("notifications.mention.role", { lng }),
-          channel: t("notifications.mention.channel", { lng }),
-        },
-        selfId: user?.user_id,
-        selfName: user?.global_name ?? user?.username,
-      }),
-    [lng, now, t, user]
-  )
-
+function SenderAvatar({ name, image }: { name: string; image: string | null }) {
   return (
-    <article
-      className={cn(
-        "group flex flex-col gap-3 rounded-xl border p-4 transition-all duration-200",
-        notification.read
-          ? "border-border/30 bg-transparent opacity-55"
-          : "border-l-2 border-border bg-card shadow-sm"
-      )}
-      // L'accent est un entier côté base, converti en hex par le service. Pas
-      // de couleur = accent par défaut de la surface, jamais une couleur
-      // inventée.
-      style={
-        !notification.read && content.accent_color
-          ? { borderLeftColor: content.accent_color }
-          : undefined
-      }
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <NotificationOriginLine notification={notification} lng={lng} />
-        <span className="ml-auto shrink-0 pl-2 text-xs tabular-nums text-muted-foreground/70">
-          {formatTimestamp(new Date(notification.created_at), i18n.language)}
-        </span>
-        {!notification.read && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={() => onMarkRead(notification.id)}
-                aria-label={t("notifications.markAsRead")}
-                className="ml-1 flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/35 transition-colors hover:bg-muted hover:text-muted-foreground"
-              >
-                <CheckIcon className="size-3" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{t("notifications.markAsRead")}</TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-
-      {content.title && (
-        <p
-          className={cn(
-            "flex items-center gap-1.5 text-sm font-medium leading-snug",
-            notification.read && "text-muted-foreground"
-          )}
-        >
-          {content.icon_url && (
-            <img
-              src={content.icon_url}
-              alt=""
-              className="size-4 shrink-0"
-              draggable={false}
-              referrerPolicy="no-referrer"
-            />
-          )}
-          <span className="min-w-0">{content.title}</span>
-        </p>
-      )}
-
-      {/* Le corps est du markdown écrit par un admin de serveur : il passe par
-          le rendu contrôlé de DiscordMarkup, jamais par dangerouslySetInnerHTML. */}
-      {content.body && (
-        <div className={MARKUP_CLASSNAME}>
-          <DiscordMarkup text={degrade(content.body)} />
-        </div>
-      )}
-
-      {content.sections.map((section, index) => (
-        <div key={index} className="flex flex-col gap-1">
-          {section.title && (
-            <p className="text-xs font-semibold text-foreground/90">{section.title}</p>
-          )}
-          {section.body && (
-            <div className={MARKUP_CLASSNAME}>
-              <DiscordMarkup text={degrade(section.body)} />
-            </div>
-          )}
-        </div>
-      ))}
-
-      {content.links.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {content.links.map((link, index) => (
-            <Button key={index} variant="outline" size="sm" asChild>
-              {/* URL fournie par un tiers : `noopener noreferrer` obligatoire,
-                  et le service a déjà écarté tout ce qui n'est pas https. */}
-              <a href={link.url} target="_blank" rel="noopener noreferrer">
-                {link.label || link.url}
-              </a>
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {content.footer && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground/70">{content.footer}</p>
-      )}
-
-      <DiscordDeliveryNote notification={notification} lng={lng} />
-    </article>
+    <Avatar className="size-10">
+      {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
+      <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+    </Avatar>
   )
 }
 
-// ─── Liste ───────────────────────────────────────────────────────────────────
+/** Première ligne d'un message, sans sa mise en forme. */
+const excerpt = (text: string) =>
+  text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<a?:(\w+):\d+>/g, ":$1:")
+    .replace(/^\s*(#{1,3}|-#|>|[-*])\s+/gm, "")
+    .replace(/[*_~`|]{2,}|`/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
 
-function NotificationList({
-  state,
-  user,
-}: {
-  state: NotificationsState
+interface RowProps {
+  notification: InboxNotification
   user: User | null
-}) {
-  const { t } = useTranslation()
-  const { notifications, loading, loadingMore, error, hasMore, unreadCount } = state
+  onOpen: () => void
+}
 
-  if (loading) {
-    return (
-      <div className="flex flex-col gap-2.5 py-2">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-xl" />
-        ))}
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="py-6">
-        <ErrorState error={error} onRetry={state.refresh} />
-      </div>
-    )
-  }
-
-  if (notifications.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 py-14 text-center">
-        <BellIcon className="size-8 text-muted-foreground/25" />
-        <p className="text-sm text-muted-foreground">{t("notifications.empty")}</p>
-      </div>
-    )
-  }
-
+function Row({ notification, user, onOpen }: RowProps) {
+  const { t, i18n } = useTranslation()
+  const sender = useSender(notification)
+  const degrade = useDegrade(notification, user)
+  const { content, read } = notification
+  const text = excerpt(degrade(content.body || content.sections[0]?.body || ""))
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center justify-end gap-3 pb-3 pt-1">
-        {unreadCount > 0 && (
-          <button
-            onClick={state.markAllRead}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground/70 transition-colors hover:text-foreground"
-          >
-            <CheckCheckIcon className="size-3.5" />
-            {t("notifications.markAllAsRead")}
-          </button>
-        )}
-        <button
-          onClick={state.refresh}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground/70 transition-colors hover:text-foreground"
-        >
-          <RefreshCwIcon className="size-3.5" />
-          {t("notifications.refresh")}
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2.5 pb-2">
-        {notifications.map((notification) => (
-          <NotificationCard
-            key={notification.id}
-            notification={notification}
-            user={user}
-            onMarkRead={state.markRead}
-          />
-        ))}
-      </div>
-
-      {hasMore && (
-        <div className="flex justify-center pb-2 pt-1">
-          <Button variant="ghost" size="sm" onClick={state.loadMore} disabled={loadingMore}>
-            {loadingMore && <Spinner />}
-            {t("notifications.loadMore")}
-          </Button>
-        </div>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="-mx-4 flex items-start gap-3 px-4 py-3 text-left transition-colors outline-none hover:bg-accent/60 focus-visible:bg-accent"
+    >
+      <SenderAvatar {...sender} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-baseline gap-3">
+          <span className={cn("min-w-0 flex-1 truncate text-base leading-6", !read && "font-medium")}>
+            {content.title || sender.name}
+          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">{relativeTime(notification.created_at, i18n.language)}</span>
+        </span>
+        <span className="flex items-start gap-3">
+          <span className="line-clamp-2 min-w-0 flex-1 text-muted-foreground">
+            {content.title && <span className="text-foreground">{sender.name}</span>}
+            {content.title && text && " · "}
+            {text}
+          </span>
+          {!read && (
+            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
+              <span className="sr-only">{t("notifications.unread")}</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </button>
   )
 }
 
-// ─── Composant principal ─────────────────────────────────────────────────────
+const DAY = 86_400_000
 
-export interface NotificationDrawerProps {
+/** Aujourd'hui, les sept derniers jours, puis le reste. */
+function byPeriod(items: InboxNotification[], now: number) {
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  const periodOf = (n: InboxNotification) => {
+    const at = Date.parse(n.created_at)
+    return at >= midnight ? "today" : at >= midnight - 6 * DAY ? "week" : "older"
+  }
+  return (["today", "week", "older"] as const)
+    .map((period) => ({ period, items: items.filter((n) => periodOf(n) === period) }))
+    .filter((g) => g.items.length > 0)
+}
+
+function List({ state, user, onOpen }: { state: NotificationsState; user: User | null; onOpen: (id: string) => void }) {
+  const { t } = useTranslation()
+  const [now] = useState(() => Date.now())
+
+  if (state.loading) {
+    return (
+      <Card role="status" aria-label={t("kit.loading")} className="gap-0 divide-y px-4 py-0 shadow-xs ring-0">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3 py-4">
+            <Skeleton className="size-10 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3.5 w-4/5" />
+            </div>
+          </div>
+        ))}
+      </Card>
+    )
+  }
+  if (state.error) return <ErrorState message={t("notifications.loadError")} onRetry={state.refresh} />
+  if (state.notifications.length === 0) {
+    return <EmptyState icon={BellIcon} title={t("notifications.empty")} description={t("notifications.emptyDescription")} />
+  }
+  return (
+    <>
+      {byPeriod(state.notifications, now).map(({ period, items }) => (
+        <section key={period} aria-label={t(`notifications.period.${period}`)} className="flex flex-col gap-2">
+          <h3 className="px-4 font-medium text-muted-foreground">{t(`notifications.period.${period}`)}</h3>
+          <Card className="gap-0 divide-y px-4 py-0 shadow-xs ring-0">
+            {items.map((n) => (
+              <Row key={n.id} notification={n} user={user} onOpen={() => onOpen(n.id)} />
+            ))}
+          </Card>
+        </section>
+      ))}
+      {state.hasMore && <LoadMore key={state.notifications.length} onVisible={state.loadMore} />}
+    </>
+  )
+}
+
+function Reader({ notification, user }: { notification: InboxNotification; user: User | null }) {
+  const { t, i18n } = useTranslation()
+  const sender = useSender(notification)
+  const degrade = useDegrade(notification, user)
+  const { content, delivery } = notification
+  const lng = notification.locale || i18n.language
+  const date = new Date(notification.created_at).toLocaleString(i18n.language, { dateStyle: "long", timeStyle: "short" })
+  // Un message privé refusé par Discord : c'est ici, et seulement ici, qu'on l'apprend.
+  const undelivered = delivery.discord?.status === "failed" || delivery.discord?.status === "skipped" ? delivery.discord.status : null
+
+  return (
+    <>
+      <div className="flex items-center gap-3 px-4">
+        <SenderAvatar {...sender} />
+        <div className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-1.5">
+            {sender.href ? (
+              <a href={sender.href} target="_blank" rel="noopener noreferrer" className="truncate text-base leading-6 font-medium hover:underline">
+                {sender.name}
+              </a>
+            ) : (
+              <span className="truncate text-base leading-6 font-medium">{sender.name}</span>
+            )}
+            {sender.verified && <VerifiedBadge kind="official" />}
+          </span>
+          <time dateTime={notification.created_at} className="text-muted-foreground">
+            {date}
+          </time>
+        </div>
+      </div>
+
+      <Card className="relative gap-4 px-5 py-5 shadow-xs ring-0">
+        {/* Couleur choisie par le serveur : une donnée. */}
+        {content.accent_color && (
+          <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: content.accent_color }} />
+        )}
+        {content.title && (
+          <h3 className="flex items-center gap-2 text-lg leading-7 font-medium">
+            {content.icon_url && <img src={content.icon_url} alt="" referrerPolicy="no-referrer" className="size-5 shrink-0" />}
+            <span className="min-w-0 wrap-break-word">{content.title}</span>
+          </h3>
+        )}
+        {content.body && (
+          <div className={MARKUP}>
+            <DiscordMarkup text={degrade(content.body)} />
+          </div>
+        )}
+        {content.sections.map((section, i) => (
+          <div key={i} className="flex flex-col gap-1">
+            {section.title && <h4 className="text-base leading-6 font-medium">{section.title}</h4>}
+            {section.body && (
+              <div className={MARKUP}>
+                <DiscordMarkup text={degrade(section.body)} />
+              </div>
+            )}
+          </div>
+        ))}
+        {content.links.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {content.links.map((link, i) => (
+              <Button key={i} variant={i === 0 ? "default" : "outline"} asChild>
+                <a href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.label || link.url}
+                  <ExternalIcon data-icon="inline-end" />
+                </a>
+              </Button>
+            ))}
+          </div>
+        )}
+        {content.footer && <p className="text-muted-foreground">{content.footer}</p>}
+      </Card>
+
+      {undelivered && (
+        <Notice tone={undelivered === "failed" ? "warning" : "info"} title={t(`notifications.delivery.${undelivered}`, { lng })} />
+      )}
+    </>
+  )
+}
+
+interface NotificationDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   state: NotificationsState
   user: User | null
 }
 
-export function NotificationDrawer({
-  open,
-  onOpenChange,
-  state,
-  user,
-}: NotificationDrawerProps) {
+export function NotificationDrawer({ open, onOpenChange, state, user }: NotificationDrawerProps) {
   const { t } = useTranslation()
   const isDesktop = useMediaQuery("(min-width: 768px)")
+  const [reading, setReading] = useState<string | null>(null)
+  const current = state.notifications.find((n) => n.id === reading)
 
-  const titleNode = (
-    <span className="flex items-center gap-2">
-      {t("notifications.title")}
-      {state.unreadCount > 0 && (
-        <Badge
-          variant="secondary"
-          className="h-5 px-1.5 text-[11px] font-medium tabular-nums"
-        >
-          {state.unreadCount}
-        </Badge>
-      )}
-    </span>
+  // Ouvrir la boîte la remet à jour : pas de bouton pour ça.
+  const { refresh } = state
+  useEffect(() => {
+    if (open) refresh()
+  }, [open, refresh])
+
+  const change = (next: boolean) => {
+    onOpenChange(next)
+    if (!next) setReading(null)
+  }
+
+  const body = (Title: typeof DialogTitle | typeof DrawerTitle): ReactNode => (
+    <>
+      <header className={cn("flex h-16 shrink-0 items-center gap-1", current ? "pl-4" : "pl-8", isDesktop ? "pr-14" : "pr-4")}>
+        {current && (
+          <Button type="button" variant="ghost" size="icon" onClick={() => setReading(null)} aria-label={t("notifications.back")}>
+            <BackIcon />
+          </Button>
+        )}
+        <Title className="min-w-0 flex-1 truncate text-xl font-medium">{t("notifications.title")}</Title>
+        {!current && state.unreadCount > 0 && (
+          <Button type="button" variant="ghost" size="sm" onClick={state.markAllRead} className="text-link hover:text-link">
+            {t("notifications.markAllAsRead")}
+          </Button>
+        )}
+      </header>
+      {/* La clé rejoue le fondu et repart du haut à chaque message ouvert. */}
+      <div
+        key={current?.id ?? "list"}
+        className="flex min-h-0 flex-1 animate-in flex-col gap-5 overflow-y-auto px-4 pt-1 pb-6 duration-200 fade-in-0 motion-reduce:animate-none *:shrink-0"
+      >
+        {current ? (
+          <Reader notification={current} user={user} />
+        ) : (
+          <List
+            state={state}
+            user={user}
+            onOpen={(id) => {
+              state.markRead(id)
+              setReading(id)
+            }}
+          />
+        )}
+      </div>
+    </>
   )
-
-  const list = <NotificationList state={state} user={user} />
 
   if (isDesktop) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="gap-0 p-0 sm:max-w-lg">
-          <DialogHeader className="px-6 pb-4 pr-14 pt-6">
-            <DialogTitle>{titleNode}</DialogTitle>
-          </DialogHeader>
-          <Separator />
-          <div className="no-scrollbar max-h-[60vh] overflow-y-auto px-6 py-2">{list}</div>
+      <Dialog open={open} onOpenChange={change}>
+        <DialogContent
+          data-kit-modal
+          aria-describedby={undefined}
+          className="flex max-h-[min(720px,calc(100dvh-4rem))] min-h-96 flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[600px]"
+        >
+          {body(DialogTitle)}
         </DialogContent>
       </Dialog>
     )
   }
-
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[90dvh]">
-        <DrawerHeader>
-          <DrawerTitle>{titleNode}</DrawerTitle>
-        </DrawerHeader>
-        <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-2">{list}</div>
-        <DrawerFooter className="pt-2">
-          <DrawerClose asChild>
-            <Button variant="outline">{t("notifications.close")}</Button>
-          </DrawerClose>
-        </DrawerFooter>
+    <Drawer open={open} onOpenChange={change}>
+      <DrawerContent data-kit-modal aria-describedby={undefined} className="h-[90dvh] px-0 before:bg-background">
+        {body(DrawerTitle)}
       </DrawerContent>
     </Drawer>
   )

@@ -29,7 +29,7 @@ import { logger } from '@/lib/logger'
 
 // ─── Types du contexte ────────────────────────────────────────────────────────
 
-interface GuildContextValue {
+export interface GuildContextValue {
   // Données globales
   guilds: Guild[]
   user: User
@@ -75,7 +75,8 @@ interface GuildContextValue {
   syncModule: (moduleId: string, config: Record<string, unknown> | null) => void
 }
 
-const GuildContext = createContext<GuildContextValue | null>(null)
+// eslint-disable-next-line react-refresh/only-export-components -- fourni en données fictives par la galerie /design
+export const GuildContext = createContext<GuildContextValue | null>(null)
 
 // ─── Provider ────────────────────────────────────────────────────────────────
 
@@ -108,10 +109,11 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
   const [guildError, setGuildError] = useState<string | null>(null)
 
   // Charge les données du serveur sélectionné
-  const loadGuildData = useCallback(async (guildId: string) => {
+  const loadGuildData = useCallback(async (guildId: string, silent = false) => {
     logger.event('guild', `Loading data for guild ${guildId}`)
     const start = performance.now()
-    setIsLoadingGuild(true)
+    // Actualiser ne démonte pas les pages : leurs brouillons seraient perdus.
+    if (!silent) setIsLoadingGuild(true)
     setGuildError(null)
     try {
       // Essaie l'endpoint combiné /discord d'abord (guild + channels + roles en 1 appel)
@@ -212,7 +214,7 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
   const selectGuild = useCallback(
     (id: string) => {
       logger.event('guild', `Selecting guild ${id}`)
-      setSelectedGuildId(id)
+      // Le serveur suit l'URL : si un brouillon retient la navigation, rien ne change.
       // Préserve ?debug=true si présent dans l'URL actuelle
       const debugParam = new URLSearchParams(location.search).get('debug')
       const query = debugParam ? `?debug=${debugParam}` : ''
@@ -224,9 +226,9 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
   const refreshGuildData = useCallback(async () => {
     if (selectedGuildId) {
       logger.event('guild', `Manually refreshing guild ${selectedGuildId}`)
-      await loadGuildData(selectedGuildId)
+      await loadGuildData(selectedGuildId, guildError === null)
     }
-  }, [selectedGuildId, loadGuildData])
+  }, [selectedGuildId, loadGuildData, guildError])
 
   const refreshGuildList = useCallback(async () => {
     logger.event('guild', 'Refreshing guild list from Discord')

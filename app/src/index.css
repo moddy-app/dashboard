@@ -4,30 +4,34 @@
 @import "./fonts.css";
 @import "./styles/discord-name-styles.css";
 @import "./styles/discord-profile.css";
+@import "./styles/kit.css";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: oklch(0.17 0.012 264);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.17 0.012 264);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --popover-foreground: oklch(0.17 0.012 264);
     --primary: oklch(0.488 0.243 264.376);
     --primary-foreground: oklch(0.97 0.014 254.604);
-    --secondary: oklch(0.967 0.001 286.375);
+    /* Bleu de Moddy : en texte (liens, actions) et en fond pâle. */
+    --link: oklch(0.488 0.243 264.376);
+    --tint: oklch(0.94 0.032 264);
+    --secondary: oklch(0.955 0.014 264);
     --secondary-foreground: oklch(0.21 0.006 285.885);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
+    --muted: oklch(0.96 0.01 264);
+    --muted-foreground: oklch(0.455 0.018 264);
+    --accent: oklch(0.955 0.014 264);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --success: oklch(0.627 0.17 149.2);
     --warning: oklch(0.769 0.165 70.1);
     --info: oklch(0.685 0.14 232);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    --border: oklch(0.915 0.012 264);
+    --input: oklch(0.915 0.012 264);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.809 0.105 251.813);
     --chart-2: oklch(0.623 0.214 259.815);
@@ -46,19 +50,21 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    --background: oklch(0.155 0.01 264);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: oklch(0.212 0.016 264);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --popover: oklch(0.212 0.016 264);
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.424 0.199 265.638);
     --primary-foreground: oklch(0.97 0.014 254.604);
-    --secondary: oklch(0.274 0.006 286.033);
+    --link: oklch(0.8 0.1 264);
+    --tint: oklch(0.31 0.06 264);
+    --secondary: oklch(0.28 0.022 264);
     --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --muted: oklch(0.27 0.02 264);
+    --muted-foreground: oklch(0.755 0.018 264);
+    --accent: oklch(0.27 0.02 264);
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --success: oklch(0.723 0.19 149.6);
@@ -97,6 +103,8 @@
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-info: var(--info);
+    --color-link: var(--link);
+    --color-tint: var(--tint);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -139,12 +147,29 @@
     }
   html {
     @apply font-sans;
-    /* Google Sans a un visuel plus petit que Geist à taille égale (x-height/cap-height
-       plus réduits). On compense en augmentant légèrement la taille de base : comme
-       tous les textes Tailwind (text-sm, text-base, etc.) sont en rem, ça remonte
-       uniformément toute la hiérarchie typographique sans toucher aux composants. */
-    font-size: 106.25%;
+    /* Google Sans a deux dessins : « Text » jusqu'à 17 px, « Display » à partir de
+       18. Le navigateur choisit d'après la taille du texte. */
+    font-optical-sizing: auto;
+    font-size: calc(106.25% * var(--text-scale, 1));
     }
+  /* Paramètres → Apparence (`applyDisplay()` dans lib/preferences.ts). */
+  html[data-text-size="large"] {
+    --text-scale: 1.1;
+    }
+  html[data-text-size="larger"] {
+    --text-scale: 1.2;
+    }
+  /* Clair sur sombre, un trait paraît plus épais : on l'affine sans changer la largeur. */
+  .dark body {
+    font-variation-settings: "GRAD" -20;
+    }
+}
+
+/* Une icône n'est jamais grise : même posée dans un texte gris, elle garde la
+   couleur du texte principal. Seule une couleur qui porte un sens la remplace. */
+svg.text-muted-foreground,
+.text-muted-foreground > svg:not([class*="text-"]) {
+  color: var(--foreground);
 }
 
 @layer utilities {
@@ -300,4 +325,13 @@ input[type="color"].color-field::-moz-color-swatch {
   .brocoli-word {
     animation: none;
   }
+}
+
+/* Animations réduites, choisies dans les paramètres. Une roue de chargement
+   continue de tourner : arrêtée, elle ferait croire à un blocage. */
+html[data-motion="reduced"] :is(*, *::before, *::after):not(.animate-spin) {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }

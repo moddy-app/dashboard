@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // Icônes Material Symbols compilées en composants React SVG (voir src/components/icons.ts)
+    // Icônes Lucide compilées en composants React SVG (voir src/components/icons.ts)
     Icons({ compiler: "jsx", jsx: "react" }),
   ],
   resolve: {

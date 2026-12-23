@@ -1,17 +1,28 @@
 import * as React from "react"
 import { Avatar as AvatarPrimitive } from "radix-ui"
 
+import { discordImageAt } from "@/lib/discord-image"
 import { cn } from "@/lib/utils"
+
+const AvatarWidth = React.createContext<number | null>(null)
 
 function Avatar({
   className,
   size = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> & {
   size?: "default" | "sm" | "lg"
 }) {
+  const ref = React.useRef<HTMLSpanElement>(null)
+  const [width, setWidth] = React.useState<number | null>(null)
+  React.useLayoutEffect(() => {
+    // Un avatar monté dans une page cachée ne mesure rien : la taille par défaut suffit.
+    setWidth(ref.current?.offsetWidth || 32)
+  }, [])
   return (
     <AvatarPrimitive.Root
+      ref={ref}
       data-slot="avatar"
       data-size={size}
       className={cn(
@@ -19,17 +30,25 @@ function Avatar({
         className
       )}
       {...props}
-    />
+    >
+      <AvatarWidth.Provider value={width}>{children}</AvatarWidth.Provider>
+    </AvatarPrimitive.Root>
   )
 }
 
+// Réduire une image de 1024 px à 24 la rend crénelée : on demande à Discord la
+// taille affichée, en pixels réels.
 function AvatarImage({
   className,
+  src,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  const width = React.useContext(AvatarWidth)
+  if (width === null) return null
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
+      src={typeof src === "string" ? discordImageAt(src, width) : src}
       className={cn(
         "aspect-square size-full rounded-full object-cover",
         className
@@ -47,7 +66,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
+        "flex size-full items-center justify-center rounded-full bg-tint text-sm font-medium text-link group-data-[size=sm]/avatar:text-xs [&>svg]:text-foreground",
         className
       )}
       {...props}
