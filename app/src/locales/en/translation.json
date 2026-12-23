@@ -219,6 +219,167 @@
     }
   },
   "modules": {
+    "discord_automod": {
+      "name": "Discord AutoMod",
+      "description": "Moddy creates the rules in Discord's AutoMod: a message is blocked before anyone sees it.",
+      "rulesTitle": "Protections",
+      "rulesDescription": "Your own AutoMod rules are never changed.",
+      "rules": {
+        "words": {
+          "name": "Banned words",
+          "description": "Blocks the words and phrases on your list"
+        },
+        "invites": {
+          "name": "Invites",
+          "description": "Blocks invites to other servers"
+        },
+        "links": {
+          "name": "Links",
+          "description": "Blocks links, except the allowed websites"
+        },
+        "scams": {
+          "name": "Known scams",
+          "description": "Blocks fake Nitro and Steam sites and IP grabbers"
+        },
+        "mentions": {
+          "name": "Mass mentions",
+          "description": "Blocks messages that mention too many people"
+        },
+        "spam": {
+          "name": "Spam",
+          "description": "Discord's spam detection"
+        },
+        "presets": {
+          "name": "Discord word lists",
+          "description": "Profanity, sexual content and slurs"
+        },
+        "profiles": {
+          "name": "Member profiles",
+          "description": "Blocks names and bios containing banned words"
+        }
+      },
+      "status": {
+        "active": "Active",
+        "empty": "Empty list",
+        "paused": "Paused",
+        "limit": "No slot left",
+        "missing": "Not created",
+        "forbidden": "Missing permission",
+        "rejected": "Refused by Discord"
+      },
+      "statusHelp": {
+        "empty": "Add at least one word, or a list, to create the rule.",
+        "limit": "Discord limits the number of rules of this kind, and other rules take every slot. Delete one in Server Settings → AutoMod.",
+        "missing": "This rule is not in Discord. Turn it off, save, then turn it back on to create it again.",
+        "forbidden": "Moddy needs the Manage Server permission to create the rules.",
+        "rejected": "Discord refused this rule. Shorten the list or remove an option."
+      },
+      "unreadableTitle": "Rule status unknown",
+      "unreadableDescription": "Discord did not let us read the rules. Check that Moddy has the Manage Server permission.",
+      "enable": "Protection on",
+      "words": "Banned words",
+      "wordsDescription": "One word or phrase per line.",
+      "wordsPlaceholder": "word\nanother word",
+      "allowed": "Always allowed",
+      "allowedDescription": "Words that must never be blocked.",
+      "allowedPlaceholder": "assistant",
+      "allowedInvites": "Allowed invites",
+      "addInvite": "Add an invite",
+      "invite": "Invite {{index}}",
+      "allowedSites": "Allowed websites",
+      "addSite": "Add a website",
+      "site": "Website {{index}}",
+      "remove": "Remove",
+      "mentionLimit": "Mentions allowed per message",
+      "raid": "Raid protection",
+      "raidDescription": "Discord reacts to waves of mentions.",
+      "optionsTitle": "Options",
+      "partial": "Also inside other words",
+      "partialDescription": "Also blocks the word glued to other letters.",
+      "antiBypass": "Anti-bypass",
+      "antiBypassDescription": "Also blocks look-alikes and separators.",
+      "categoriesTitle": "Blocked lists",
+      "categories": {
+        "profanity": "Profanity",
+        "sexual_content": "Sexual content",
+        "slurs": "Slurs"
+      },
+      "blockedTitle": "When a message is blocked",
+      "message": "Message shown to the member",
+      "messageDescription": "Leave empty for the default message.",
+      "messagePlaceholder": "Default message",
+      "timeout": "Timeout",
+      "timeoutDescription": "Applied by Discord on the first blocked message.",
+      "noTimeout": "No timeout",
+      "followUpTitle": "Alerts and sanctions",
+      "alerts": "Alert channel",
+      "alertsDescription": "Discord reports every blocked message there.",
+      "noAlerts": "No alerts",
+      "escalation": "Escalating sanctions",
+      "escalationDescription": "When the same member keeps being blocked, Moddy sanctions them: case, sanction and private message.",
+      "window": "Period counted",
+      "steps": "Steps",
+      "addStep": "Add a step",
+      "editStep": "Edit the step",
+      "noStep": "No step",
+      "stepName_one": "{{count}} block → {{action}}",
+      "stepName_other": "{{count}} blocks → {{action}}",
+      "stepCount_one": "{{count}} step",
+      "stepCount_other": "{{count}} steps",
+      "stepBlocks": "Number of blocked messages",
+      "sanction": "Sanction",
+      "actions": {
+        "warn": "Warning",
+        "mute": "Mute",
+        "kick": "Kick",
+        "ban": "Ban"
+      },
+      "durationLabel": "Duration",
+      "banFor": "Banned for",
+      "permanent": "Permanent",
+      "temporary": "Temporary",
+      "add": "Add",
+      "apply": "Apply",
+      "delete": "Delete",
+      "removeStep": "Delete this step",
+      "removeStepTitle": "Delete this step?",
+      "removeStepDescription": "It goes away once the changes are saved.",
+      "duration": {
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "hour_one": "{{count}} hour",
+        "hour_other": "{{count}} hours",
+        "day_one": "{{count}} day",
+        "day_other": "{{count}} days"
+      },
+      "exemptions": "Exemptions",
+      "exemptionsDescription": "Moddy's rules ignore these roles and channels.",
+      "exemptRoles": "Exempt roles",
+      "exemptChannels": "Exempt channels",
+      "addRole": "Add a role",
+      "addChannel": "Add a channel",
+      "noExemption": "None",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles",
+      "channelCount_one": "{{count}} channel",
+      "channelCount_other": "{{count}} channels",
+      "resetNote": "The rules Moddy created are removed from Discord.",
+      "saved": "Discord AutoMod saved",
+      "savedPartly": "Saved, but Discord did not take every rule",
+      "savedPending": "Saved. The rules will be created as soon as the bot answers.",
+      "errors": {
+        "refusedTitle": "Not saved",
+        "tooMany": "{{max}} entries at most",
+        "tooLong": "“{{value}}…” is longer than {{max}} characters",
+        "notInvite": "“{{value}}” is not an invite",
+        "notSite": "“{{value}}” is not a website",
+        "limit": "From 1 to {{max}}",
+        "stepTaken": "A step already uses this number",
+        "stepCount": "From 1 to {{max}}",
+        "mute": "From 1 minute to 28 days",
+        "ban": "One year at most"
+      }
+    },
     "sanction_appeals": {
       "name": "Sanction appeals",
       "description": "An Appeal link in the sanction message, a form on the website and the team's decision in a forum.",

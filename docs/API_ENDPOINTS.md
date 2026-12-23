@@ -2824,6 +2824,19 @@ des annuaires retirés). `DELETE` écrit `{}`. `enabled` de module calculé.
 
 ---
 
+## Module — AutoMod Discord (`discord_automod`)
+
+Config par le routeur générique `/guilds/{id}/modules/discord_automod`
+(`alert_channel_id`, `exempt_role_ids`, `exempt_channel_ids`, `protections`,
+`escalation`). Les snowflakes sont des chaînes. Les limites dépassées renvoient 422.
+
+- `GET …/discord_automod/status` → `{readable, rules}` ; une règle vaut `off`,
+  `empty`, `paused`, `active`, `limit` ou `missing`.
+- Le `PUT` attend le bot et répond avec `_apply` (`{ok, rules, error}`), où
+  `rules` peut aussi dire `forbidden` ou `rejected`. `_apply` n'est pas de la config.
+
+---
+
 ## Cases (moderation)
 
 Schéma unifié `cases`/`case_sanctions`/`case_events`/`case_appeals`, partagé avec

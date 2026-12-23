@@ -11,6 +11,7 @@ import {
   MailIcon,
   MessageIcon,
   PaletteIcon,
+  ShieldIcon,
   SocialIcon,
   StarIcon,
   TicketIcon,
@@ -27,6 +28,7 @@ import { isTicketsActive } from '@/lib/tickets'
 import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
 import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
+import { isDiscordAutomodActive } from '@/lib/discord-automod'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -98,6 +100,7 @@ export const MODULES: readonly ModuleDefinition[] = [
       Boolean(r.notify_channel_id)
     )
   }, { supportsSimulation: true }),
+  def('discord_automod', 'moderation', ShieldIcon, isDiscordAutomodActive),
   def('altguard', 'moderation', FingerprintIcon, (c) => isAltGuardActive(asRec(c))),
   def('adaptive_slowmode', 'moderation', GaugeIcon, (c) => {
     const channels = asRec(c).channels

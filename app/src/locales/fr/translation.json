@@ -219,6 +219,167 @@
     }
   },
   "modules": {
+    "discord_automod": {
+      "name": "AutoMod Discord",
+      "description": "Moddy crée les règles dans l'AutoMod de Discord : le message est bloqué avant que quelqu'un le voie.",
+      "rulesTitle": "Protections",
+      "rulesDescription": "Vos propres règles AutoMod ne sont jamais modifiées.",
+      "rules": {
+        "words": {
+          "name": "Mots interdits",
+          "description": "Bloque les mots et expressions de votre liste"
+        },
+        "invites": {
+          "name": "Invitations",
+          "description": "Bloque les invitations vers d'autres serveurs"
+        },
+        "links": {
+          "name": "Liens",
+          "description": "Bloque les liens, sauf les sites autorisés"
+        },
+        "scams": {
+          "name": "Arnaques connues",
+          "description": "Bloque les faux sites Nitro et Steam et les traqueurs d'IP"
+        },
+        "mentions": {
+          "name": "Mentions de masse",
+          "description": "Bloque les messages qui mentionnent trop de monde"
+        },
+        "spam": {
+          "name": "Spam",
+          "description": "La détection de spam de Discord"
+        },
+        "presets": {
+          "name": "Listes de Discord",
+          "description": "Grossièretés, contenu sexuel et insultes"
+        },
+        "profiles": {
+          "name": "Profils des membres",
+          "description": "Bloque les pseudos et les bios contenant des mots interdits"
+        }
+      },
+      "status": {
+        "active": "Active",
+        "empty": "Liste vide",
+        "paused": "En pause",
+        "limit": "Plus de place",
+        "missing": "Pas créée",
+        "forbidden": "Permission manquante",
+        "rejected": "Refusée par Discord"
+      },
+      "statusHelp": {
+        "empty": "Ajoutez au moins un mot, ou une liste, pour créer la règle.",
+        "limit": "Discord limite le nombre de règles de ce type, et d'autres règles occupent toutes les places. Supprimez-en une dans Paramètres du serveur → AutoMod.",
+        "missing": "Cette règle n'est pas dans Discord. Désactivez-la, enregistrez, puis réactivez-la pour la recréer.",
+        "forbidden": "Il faut à Moddy la permission « Gérer le serveur » pour créer les règles.",
+        "rejected": "Discord a refusé cette règle. Raccourcissez la liste ou retirez une option."
+      },
+      "unreadableTitle": "État des règles inconnu",
+      "unreadableDescription": "Discord n'a pas laissé lire les règles. Vérifiez que Moddy a la permission « Gérer le serveur ».",
+      "enable": "Protection activée",
+      "words": "Mots interdits",
+      "wordsDescription": "Un mot ou une expression par ligne.",
+      "wordsPlaceholder": "mot\nautre mot",
+      "allowed": "Toujours autorisés",
+      "allowedDescription": "Des mots qui ne doivent jamais être bloqués.",
+      "allowedPlaceholder": "concours",
+      "allowedInvites": "Invitations autorisées",
+      "addInvite": "Ajouter une invitation",
+      "invite": "Invitation {{index}}",
+      "allowedSites": "Sites autorisés",
+      "addSite": "Ajouter un site",
+      "site": "Site {{index}}",
+      "remove": "Retirer",
+      "mentionLimit": "Mentions autorisées par message",
+      "raid": "Protection anti-raid",
+      "raidDescription": "Discord réagit aux vagues de mentions.",
+      "optionsTitle": "Options",
+      "partial": "Aussi à l'intérieur des mots",
+      "partialDescription": "Bloque aussi le mot collé à d'autres lettres.",
+      "antiBypass": "Anti-contournement",
+      "antiBypassDescription": "Bloque aussi m3rde ou m-e-r-d-e.",
+      "categoriesTitle": "Listes bloquées",
+      "categories": {
+        "profanity": "Grossièretés",
+        "sexual_content": "Contenu sexuel",
+        "slurs": "Insultes discriminatoires"
+      },
+      "blockedTitle": "Quand un message est bloqué",
+      "message": "Message affiché au membre",
+      "messageDescription": "Laissez vide pour le message par défaut.",
+      "messagePlaceholder": "Message par défaut",
+      "timeout": "Exclusion temporaire",
+      "timeoutDescription": "Appliquée par Discord dès le premier message bloqué.",
+      "noTimeout": "Aucune exclusion",
+      "followUpTitle": "Alertes et sanctions",
+      "alerts": "Salon des alertes",
+      "alertsDescription": "Discord y signale chaque message bloqué.",
+      "noAlerts": "Aucune alerte",
+      "escalation": "Sanctions progressives",
+      "escalationDescription": "Quand un même membre est bloqué plusieurs fois, Moddy le sanctionne : dossier, sanction et message privé.",
+      "window": "Période prise en compte",
+      "steps": "Paliers",
+      "addStep": "Ajouter un palier",
+      "editStep": "Modifier le palier",
+      "noStep": "Aucun palier",
+      "stepName_one": "{{count}} blocage → {{action}}",
+      "stepName_other": "{{count}} blocages → {{action}}",
+      "stepCount_one": "{{count}} palier",
+      "stepCount_other": "{{count}} paliers",
+      "stepBlocks": "Nombre de blocages",
+      "sanction": "Sanction",
+      "actions": {
+        "warn": "Avertissement",
+        "mute": "Mute",
+        "kick": "Expulsion",
+        "ban": "Ban"
+      },
+      "durationLabel": "Durée",
+      "banFor": "Banni pendant",
+      "permanent": "Définitif",
+      "temporary": "Temporaire",
+      "add": "Ajouter",
+      "apply": "Valider",
+      "delete": "Supprimer",
+      "removeStep": "Supprimer ce palier",
+      "removeStepTitle": "Supprimer ce palier ?",
+      "removeStepDescription": "Il disparaîtra une fois les changements enregistrés.",
+      "duration": {
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "hour_one": "{{count}} heure",
+        "hour_other": "{{count}} heures",
+        "day_one": "{{count}} jour",
+        "day_other": "{{count}} jours"
+      },
+      "exemptions": "Exceptions",
+      "exemptionsDescription": "Les règles de Moddy ne s'appliquent ni à ces rôles ni dans ces salons.",
+      "exemptRoles": "Rôles exemptés",
+      "exemptChannels": "Salons exemptés",
+      "addRole": "Ajouter un rôle",
+      "addChannel": "Ajouter un salon",
+      "noExemption": "Aucune",
+      "roleCount_one": "{{count}} rôle",
+      "roleCount_other": "{{count}} rôles",
+      "channelCount_one": "{{count}} salon",
+      "channelCount_other": "{{count}} salons",
+      "resetNote": "Les règles créées par Moddy sont retirées de Discord.",
+      "saved": "AutoMod Discord enregistré",
+      "savedPartly": "Enregistré, mais Discord n'a pas pris toutes les règles",
+      "savedPending": "Enregistré. Les règles seront créées dès que le bot répondra.",
+      "errors": {
+        "refusedTitle": "Enregistrement refusé",
+        "tooMany": "{{max}} entrées au plus",
+        "tooLong": "« {{value}}… » dépasse {{max}} caractères",
+        "notInvite": "« {{value}} » n'est pas une invitation",
+        "notSite": "« {{value}} » n'est pas un site",
+        "limit": "De 1 à {{max}}",
+        "stepTaken": "Un palier existe déjà à ce nombre",
+        "stepCount": "De 1 à {{max}}",
+        "mute": "De 1 minute à 28 jours",
+        "ban": "Un an au plus"
+      }
+    },
     "sanction_appeals": {
       "name": "Appels de sanctions",
       "description": "Un lien « Faire appel » dans le message d'une sanction, un formulaire sur le site et la décision de l'équipe dans un forum.",

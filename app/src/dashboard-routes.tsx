@@ -25,6 +25,7 @@ import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
 import { EconomyPage } from "@/pages/modules/EconomyPage"
 import { LevelsPage } from "@/pages/modules/LevelsPage"
 import { SanctionAppealsPage } from "@/pages/modules/SanctionAppealsPage"
+import { DiscordAutomodPage } from "@/pages/modules/DiscordAutomodPage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -58,6 +59,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/levels", element: <LevelsPage /> },
   { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
+  { path: "servers/:guildId/modules/discord_automod", element: <DiscordAutomodPage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },

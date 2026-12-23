@@ -150,6 +150,7 @@ export type ModuleId =
   | 'logs'
   | 'member_applications'
   | 'sanction_appeals'
+  | 'discord_automod'
   | 'bump_reminder'
   | 'levels'
   | 'economy'
