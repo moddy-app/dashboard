@@ -130,6 +130,8 @@ Les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 
 ## Fenêtres
 
+Une fenêtre est toujours centrée dans l'écran, en largeur comme en hauteur.
+
 `Modal` : on écrit d'abord, dans un champ encadré (`ModalText`), puis les
 réglages suivent dans un encadré blanc (`ModalFields`, avec les lignes habituelles), puis
 un complément facultatif (`ModalText secondary`). Pour un simple choix, des
