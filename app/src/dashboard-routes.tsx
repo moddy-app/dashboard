@@ -21,6 +21,7 @@ import { LogsPage } from "@/pages/modules/LogsPage"
 import { TicketsPage } from "@/pages/modules/TicketsPage"
 import { MemberApplicationsPage } from "@/pages/modules/MemberApplicationsPage"
 import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
+import { TempVoicePage } from "@/pages/modules/TempVoicePage"
 import { EconomyPage } from "@/pages/modules/EconomyPage"
 import { LevelsPage } from "@/pages/modules/LevelsPage"
 import { StaffPage } from "@/pages/StaffPage"
@@ -52,6 +53,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/tickets", element: <TicketsPage /> },
   { path: "servers/:guildId/modules/member_applications", element: <MemberApplicationsPage /> },
   { path: "servers/:guildId/modules/bump_reminder", element: <BumpReminderPage /> },
+  { path: "servers/:guildId/modules/temp_voice", element: <TempVoicePage /> },
   { path: "servers/:guildId/modules/levels", element: <LevelsPage /> },
   { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "staff", element: <StaffPage /> },

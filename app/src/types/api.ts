@@ -150,6 +150,7 @@ export type ModuleId =
   | 'logs'
   | 'member_applications'
   | 'bump_reminder'
+  | 'temp_voice'
   | 'levels'
   | 'economy'
 
