@@ -40,7 +40,7 @@ import { useAiStatus } from '@/hooks/useAiStatus'
 import { useBrocoli, type BrocoliError } from '@/hooks/useBrocoli'
 import { isActionDecidable } from '@/lib/brocoli'
 import { useGuildContext } from '@/contexts/GuildContext'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePreference } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
 
 // ─── Encart d'erreur ──────────────────────────────────────────────────────────
@@ -152,14 +152,15 @@ export function BrocoliPage() {
   const { selectedGuildId, guildDetail, isGuildReady, guildError, user } = useGuildContext()
   const { status, loading: statusLoading, enabled, refresh: refreshStatus } = useAiStatus()
 
-  usePageTitle(t('brocoli.title'))
 
   // Salons et rôles du serveur : autocomplétion dans la saisie, pastilles dans
   // le fil. Mémoïsé sur `GuildContext`, donc gratuit à chaque fragment de flux.
   const mentions = useMentionSource()
 
   const guildId = selectedGuildId ?? ''
-  const defaultMode = status?.default_mode ?? 'ask'
+  const preferredMode = usePreference('brocoliMode')
+  const defaultMode =
+    preferredMode && status?.modes.includes(preferredMode) ? preferredMode : (status?.default_mode ?? 'ask')
 
   const brocoli = useBrocoli({
     guildId,

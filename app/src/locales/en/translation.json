@@ -105,12 +105,13 @@
   "dashboard": {
     "breadcrumb": {
       "app": "Dashboard",
-      "overview": "Overview"
+      "overview": "Overview",
+      "servers": "Your servers"
     },
     "noServer": {
-      "title": "No server selected",
-      "description": "Select a server from the sidebar or add Moddy to one of your Discord servers to get started.",
-      "addModdy": "Add Moddy",
+      "title": "No server yet",
+      "description": "Add Moddy to a Discord server you manage and it will show up here.",
+      "addModdy": "Add Moddy to a server",
       "browseServers": "Browse servers",
       "learnMore": "Learn more"
     },
@@ -120,10 +121,14 @@
     }
   },
   "guildSelection": {
-    "title": "My Servers",
-    "description": "Select a server to manage its configuration.",
-    "manage": "Manage server",
-    "addDescription": "Add Moddy to a new server"
+    "greeting": "Hello {{name}}",
+    "description": "Which server do you want to manage?",
+    "descriptionEmpty": "Add Moddy to a server to get started.",
+    "search": "Search for a server",
+    "noMatch": "No server matches \"{{query}}\"",
+    "addDescription": "You need permission to manage that server on Discord",
+    "casesDescription": "What servers have decided about you",
+    "violationsDescription": "How your account stands with Moddy's terms of service"
   },
   "guildOverview": {
     "refresh": "Refresh",
@@ -132,39 +137,33 @@
       "members": "Members",
       "online": "Online",
       "cases": "Open cases",
-      "boostLevel": "Level {{level}}",
-      "activeModules": "Active Modules"
+      "tickets": "Open tickets"
     },
     "premium": {
-      "title": "Unlock Max features",
+      "title": "Moddy Max",
       "description": "Advanced modules, higher limits and priority support.",
       "cta": "Upgrade to Max",
       "checkoutError": "Could not open checkout, please try again."
     },
     "modules": {
-      "title": "Modules",
-      "description": "Turn on and adjust Moddy's features on this server.",
-      "running_one": "{{count}} of {{total}} running",
-      "running_other": "{{count}} of {{total}} running",
-      "configure": "Configure"
-    }
+      "yours": "Your modules",
+      "discover": "Discover"
+    },
+    "recentCases": "Latest cases",
+    "allCases": "See all"
   },
   "guildSettings": {
     "title": "Server settings",
-    "description": "Settings shared by every module.",
-    "descriptionNamed": "Settings shared by every module of {{name}}.",
     "language": {
       "title": "Server language",
-      "description": "The language Moddy speaks to everyone in: welcome messages, verification and ticket panels, logs, moderation notices and social notifications.",
+      "description": "For messages sent to the whole server.",
       "saved": "Server language saved",
       "saveError": "Couldn't save the server language",
       "effectiveBadge": "Speaking {{language}}",
-      "autoCommunity": "Moddy follows your Discord server language: {{language}}.",
-      "autoNotCommunity": "Your server isn't a Community server, so Moddy will speak English.",
-      "autoNotCommunityLocale": "Your server's Discord language ({{locale}}) is only an account default. Enable Community mode or pick a language above.",
-      "discordUnreachable": "Couldn't reach Discord to determine the effective language.",
-      "scopeHint": "This setting only applies to messages sent to the server. Your private replies follow your Discord language, and this dashboard follows your account preference.",
-      "moduleNote": "This module's text follows the server language →",
+      "autoCommunity": "On automatic, Moddy follows your Discord server language.",
+      "autoNotCommunity": "Without Community mode, Moddy will speak English",
+      "autoNotCommunityLocale": "The server's Discord language ({{locale}}) is only an account default. Enable Community mode or pick a language.",
+      "discordUnreachable": "Discord can't be reached, so the language in use is unknown for now.",
       "choices": {
         "auto": "Automatic",
         "en-US": "English",
@@ -172,7 +171,9 @@
         "es-ES": "Español",
         "pt-BR": "Português (Brasil)",
         "de": "Deutsch"
-      }
+      },
+      "sectionTitle": "Moddy's language",
+      "saving": "Saving"
     }
   },
   "teamSwitcher": {
@@ -183,7 +184,8 @@
     "addServer": "Add server",
     "refreshServers": "Refresh list",
     "staffPanel": "Moddy Staff",
-    "noServerSelected": "No server selected"
+    "noServerSelected": "No server selected",
+    "refreshCurrent": "Refresh this server"
   },
   "modules": {
     "noChannels": "No channels available",
@@ -193,26 +195,24 @@
     "starboard": {
       "name": "Starboard",
       "description": "Pin popular messages to a dedicated channel via reactions.",
-      "configTitle": "Settings",
-      "channel": "Starboard channel",
-      "emoji": "Reaction emoji",
+      "channel": "Channel",
+      "emoji": "Reaction",
       "emojiCustomNotAllowed": "Custom emoji are not supported. Pick a standard Unicode emoji.",
       "emojiInvalid": "Please enter a valid Unicode emoji.",
-      "reactionCount": "Required reactions"
+      "reactionCount": "Required reactions",
+      "sectionTitle": "Highlighted messages",
+      "channelRequired": "Pick a channel.",
+      "countRange": "Enter a number between 1 and 100."
     },
     "welcome_channel": {
       "name": "Welcome Messages",
       "description": "Greet new members with up to 5 messages, one per channel.",
-      "messagesTitle": "Welcome messages",
-      "messagesDescription": "{{used}} of {{max}} messages, one per channel.",
+      "messagesTitle": "Messages",
+      "messagesDescription": "{{used}} of {{max}}, one per channel.",
       "addMessage": "Add a message",
-      "addFirst": "Add a message",
       "empty": "No welcome message yet",
       "emptyDescription": "Add one to greet new members when they join.",
-      "limitReached": "You have reached the limit of {{max}} welcome messages.",
       "addTitle": "New welcome message",
-      "editTitle": "Edit welcome message",
-      "dialogDescription": "Pick a channel, write the message and choose its accent color.",
       "channel": "Channel",
       "duplicateChannelHint": "Another welcome message already targets this channel: both will be sent.",
       "message": "Message",
@@ -220,14 +220,6 @@
       "placeholdersHint": "Placeholders are replaced when the message is sent. Use <t:{timestamp}:R> to show the join time as a relative date.",
       "defaultMessage": "Welcome {user} to **{server}**!\n-# They are the **{member_count}**th member",
       "accentColor": "Accent color",
-      "active": "Active",
-      "activeHint": "Pause to stop sending this message without deleting it.",
-      "paused": "Paused",
-      "pause": "Pause",
-      "resume": "Resume",
-      "add": "Add",
-      "save": "Save",
-      "cancel": "Cancel",
       "delete": "Delete",
       "confirmDeleteTitle": "Delete this welcome message?",
       "confirmDeleteDescription": "It will no longer be sent when a member joins. This cannot be undone.",
@@ -238,22 +230,21 @@
       "errorChannelRequired": "Pick a channel.",
       "errorMessageRequired": "The message cannot be empty.",
       "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
-      "errorColorInvalid": "Invalid color. Use the #RRGGBB format.",
-      "errorLimit": "You cannot configure more than {{max}} welcome messages."
+      "errorLimit": "You cannot configure more than {{max}} welcome messages.",
+      "preview": "Preview",
+      "deleteTitle": "Delete this message",
+      "content": "Content",
+      "add": "Add"
     },
     "welcome_dm": {
       "name": "Welcome DM",
       "description": "Greet new members with up to 3 private messages.",
-      "messagesTitle": "Welcome DMs",
-      "messagesDescription": "{{used}} of {{max}} messages, sent in order.",
+      "messagesTitle": "Messages",
+      "messagesDescription": "{{used}} of {{max}}, sent in order.",
       "addMessage": "Add a message",
-      "addFirst": "Add a message",
       "empty": "No welcome DM yet",
       "emptyDescription": "Add one to greet new members privately when they join.",
-      "limitReached": "You have reached the limit of {{max}} welcome DMs.",
       "addTitle": "New welcome DM",
-      "editTitle": "Edit welcome DM",
-      "dialogDescription": "Write the message and choose its accent color. It is sent privately to the new member.",
       "messageNumber": "Message {{index}}",
       "message": "Message",
       "messagePlaceholder": "Welcome to {server}, {display_name}!",
@@ -261,14 +252,7 @@
       "defaultMessage": "Welcome to **{server}**, {display_name}!\n-# You are the **{member_count}**th member to join us.",
       "previewServer": "Your server",
       "accentColor": "Accent color",
-      "active": "Active",
-      "activeHint": "Pause to stop sending this message without deleting it.",
-      "paused": "Paused",
-      "pause": "Pause",
-      "resume": "Resume",
       "add": "Add",
-      "save": "Save",
-      "cancel": "Cancel",
       "delete": "Delete",
       "confirmDeleteTitle": "Delete this welcome DM?",
       "confirmDeleteDescription": "It will no longer be sent when a member joins. This cannot be undone.",
@@ -279,23 +263,20 @@
       "errorMessageRequired": "The message cannot be empty.",
       "errorMessageTooLong": "The message cannot exceed {{max}} characters.",
       "errorColorInvalid": "Invalid color. Use the #RRGGBB format.",
-      "errorLimit": "You cannot configure more than {{max}} welcome DMs."
+      "errorLimit": "You cannot configure more than {{max}} welcome DMs.",
+      "content": "Content",
+      "preview": "Preview",
+      "deleteTitle": "Delete this message"
     },
     "auto_role": {
       "name": "Auto Role",
       "description": "Automatically assign roles to members when they join.",
-      "memberTitle": "Members",
-      "memberDescription": "Roles given to every human who joins.",
-      "botTitle": "Bots",
-      "botDescription": "Roles given to every bot that joins.",
-      "tagTitle": "Server tag",
-      "tagDescription": "Roles given while a member displays this server's tag on their profile, and removed when they take it off.",
-      "tagDescriptionWithTag": "Roles given while a member displays the {{tag}} tag on their profile, and removed when they take it off.",
-      "rolesLabel": "Roles",
-      "addRole": "Add a role...",
-      "max": "Up to {{max}} roles.",
+      "tagTitle": "Server tag roles",
+      "tagDescription": "Removed when the member takes the tag off.",
+      "addRole": "Add a role",
+      "max": "Limit of {{max}} roles reached.",
       "aboveBot": "Above Moddy's role",
-      "emptyHint": "All lists are empty: saving will reset the module.",
+      "emptyHint": "With no roles at all, the module will be reset.",
       "disabledSuccess": "Auto Role reset.",
       "errors": {
         "auto_role_role_not_found": "One of the roles no longer exists.",
@@ -303,7 +284,12 @@
         "auto_role_managed": "Roles managed by an integration cannot be given.",
         "auto_role_too_high": "Moddy cannot give roles placed above its own role.",
         "auto_role_missing_permission": "Moddy is missing the Manage Roles permission on this server."
-      }
+      },
+      "arrivalTitle": "Roles given on join",
+      "memberLabel": "To members",
+      "botLabel": "To bots",
+      "tagLabel": "While the tag is displayed",
+      "tagLabelWithTag": "While {{tag}} is displayed"
     },
     "auto_restore_roles": {
       "name": "Auto Restore Roles",
@@ -324,32 +310,21 @@
       "errorMaxRange": "The maximum delay must be between 1 s and 6 h.",
       "name": "Adaptive Slowmode",
       "description": "Automatically adjusts the slowmode delay based on channel activity.",
-      "configTitle": "Configured Channels",
       "addChannel": "Add channel",
       "addChannelTitle": "Add a channel",
-      "addFirstChannel": "Add first channel",
-      "editChannel": "Edit channel",
-      "dialogDescription": "Configure the slowmode parameters for this channel.",
       "channel": "Channel",
-      "channelLocked": "Channel cannot be changed when editing.",
-      "delayRangeDescription": "Moddy adjusts the slowmode between these two values.",
       "delayOff": "Off",
       "sensitivity": "Reactivity",
-      "sensitivity_low": "Low",
-      "sensitivity_low_desc": "Reacts slowly to activity spikes",
-      "sensitivity_medium": "Medium",
-      "sensitivity_medium_desc": "Balanced behavior",
-      "sensitivity_high": "High",
-      "sensitivity_high_desc": "Reacts immediately to spikes",
-      "empty": "No channels configured",
-      "emptyDescription": "Add a channel to enable adaptive slowmode.",
+      "empty": "No watched channels",
       "channelRemoved": "Channel removed.",
       "errorMaxMin": "Maximum delay must be greater than minimum delay.",
-      "confirmDeleteTitle": "Remove channel?",
+      "confirmDeleteTitle": "Remove this channel?",
       "confirmDeleteDescription": "The slowmode configuration for #{{channel}} will be deleted. Moddy will no longer manage this channel.",
-      "cancel": "Cancel",
-      "save": "Save",
-      "delete": "Remove"
+      "delete": "Remove",
+      "add": "Add",
+      "listTitle": "Watched channels",
+      "summary": "{{min}} → {{max}} · {{sensitivity}} reactivity",
+      "removeTitle": "Remove this channel"
     },
     "automod_ai": {
       "name": "Automod",
@@ -359,21 +334,12 @@
       "noNotifyChannel": "No channel (module stopped)",
       "ignoreModerators": "Ignore moderators",
       "ignoreModeratorsDescription": "Members who can manage messages are never moderated.",
-      "severityDescription": "The higher the severity, the more violations the AI detects.",
-      "severity": "Severity",
-      "severity_1": "1: Very permissive",
-      "severity_2": "2: Permissive",
-      "severity_3": "3: Balanced",
-      "severity_4": "4: Strict",
-      "severity_5": "5: Very strict",
+      "severity": "Strictness",
       "maxAction": "Maximum sanction",
       "maxActionDescription": "The AI never applies a heavier sanction.",
       "maxAction_warn": "Warning",
-      "maxAction_warn_desc": "Delete and warn only.",
       "maxAction_mute": "Mute",
-      "maxAction_mute_desc": "Up to a temporary mute.",
       "maxAction_ban": "Ban",
-      "maxAction_ban_desc": "Up to a ban for the worst cases.",
       "errors": {
         "sanctions_flag_invalid": "A flag in the custom scale must be true or false.",
         "sanctions_actions_invalid": "The actions of a custom scale must be a list.",
@@ -382,8 +348,7 @@
         "sanctions_timeout_range": "The mute duration must be between 1 minute and 28 days.",
         "sanctions_by_gravity_invalid": "The per-severity plan of a custom scale is invalid.",
         "module_state_invalid": "Invalid module state.",
-        "automod_ai_blocked": "This server is under a global sanction: Automod settings can't be changed.",
-        "check_unavailable": "The check is unavailable right now. Try again in a moment."
+        "automod_ai_blocked": "This server is under a global sanction: Automod settings can't be changed."
       },
       "checkUnavailableTitle": "Safety check unavailable",
       "checkUnavailableSaveDescription": "Nothing was saved. Try again in a moment.",
@@ -414,8 +379,6 @@
       "exemptRolesHint": "Members with one of these roles are never moderated.",
       "exemptChannels": "Exempt channels",
       "exemptChannelsHint": "These channels are ignored, along with the threads they contain.",
-      "addRole": "Add a role",
-      "addChannel": "Add a channel",
       "warnings": {
         "missing_notify_channel": "No alert channel: the module is not running.",
         "no_feature_enabled": "No detector enabled.",
@@ -424,12 +387,9 @@
         "unknown": "Configuration warning: {{code}}",
         "blocked_by_global_sanction": "This server is under a global sanction: Automod is switched off."
       },
-      "cancel": "Cancel",
-      "advanced": "Advanced settings",
       "scanAll": "Read every image",
       "scanAllDescription": "By default, Moddy only reads the text of images that look risky. When on, it reads the text of every image.",
-      "scanAllWarning": "Every image read counts towards the quota of 300 reads per day and per server: on an active server, it runs out fast.",
-      "exemptCount": "{{count}} / {{max}}",
+      "scanAllWarning": "Limited to 300 images a day: a busy server uses that up quickly.",
       "exemptionsDivergedTitle": "Detectors don't all have the same exemptions",
       "exemptionsDivergedDescription": "The configuration was changed elsewhere and each detector has its own list. You are seeing their union. Nothing changes until you edit the list or click “Unify”.",
       "exemptionsUnify": "Unify",
@@ -439,15 +399,7 @@
         "banner": "Banner",
         "pseudo": "Display name"
       },
-      "profileBannerNote": "Banners are only checked when the member joins and when their profile changes.",
-      "tabs": {
-        "settings": "Settings",
-        "monitoring": "Monitoring",
-        "sanctions": "Sanctions",
-        "exemptions": "Exemptions",
-        "advanced": "Advanced",
-        "refused": "Rejected"
-      },
+      "profileBannerNote": "Checked when the member joins and when they change their profile in other ways.",
       "catalogErrorTitle": "Couldn't load the catalog",
       "catalogErrorDescription": "The infraction list and penalty ladder are unavailable right now. The other settings still work.",
       "notSavedTitle": "Nothing was saved",
@@ -462,12 +414,10 @@
         "modePerso": "Custom",
         "modeAuto": "Moddy default",
         "mode": "Sanction",
-        "disabledBadge": "Off",
-        "disabledHelp": "Disabled: the message is deleted but no penalty is applied.",
-        "disabledHelpProfile": "Disabled: no penalty is applied for this kind of profile.",
-        "enabledLabel": "Penalties for {{name}}",
+        "disabledHelp": "The message is deleted, without any sanction.",
+        "disabledHelpProfile": "Nothing is applied for this kind of profile.",
         "profileAction": "Action on profiles",
-        "autoNote": "Moddy's plan, adjusted to the severity and the member's history.",
+        "autoNote": "Depends on how serious the AI finds it, adjusted to the member's history.",
         "recidive": "Escalate on repeat offences",
         "recidiveHelp": "Raises the penalty when the member has already been sanctioned for this infraction.",
         "reset": "Reset to Moddy's setting",
@@ -480,13 +430,8 @@
           "kick": "Kick",
           "ban": "Ban"
         },
-        "supersededBy": "Superseded by \"{{action}}\", not applied.",
         "timeoutLabel": "Timeout duration",
-        "timeoutHelp": "Between {{min}} and {{max}}.",
         "timeoutRange": "The duration must be between {{min}} and {{max}}.",
-        "unitDays": "Days",
-        "unitHours": "Hours",
-        "unitMinutes": "Minutes",
         "durationDays": "{{count}} d",
         "durationHours": "{{count}} h",
         "durationMinutes": "{{count}} min",
@@ -497,109 +442,117 @@
         "legacyTitle": "Per-severity plan",
         "legacyDescription": "This plan comes from an older configuration and is read-only. Replacing it with a single list of actions erases it.",
         "legacyReplace": "Replace with a single plan",
-        "policyTitle": "What Moddy applies",
         "policyUnavailable": "Moddy's plan can't be shown right now.",
         "policyMissing": "No plan reported for this infraction.",
-        "policyRecidive": "Escalates on repeat offences",
-        "policyApproval": "Moderator approval",
-        "planUnused": "The action plan is only used with the \"Penalty scale\" action."
+        "enabled": "Sanction this violation",
+        "recidiveShort": "Repeat offences",
+        "recidiveAuto": "Harsher sanction",
+        "approvalShort": "Approval",
+        "approvalAuto": "By a moderator",
+        "replaced": "Already covered by “{{action}}”",
+        "applies": "What will be applied",
+        "sanction": "Sanction",
+        "resetTitle": "Go back to the Moddy setting?",
+        "resetDescription": "Your choices for “{{name}}” will be cleared when you save."
       },
       "custom": {
-        "fromTemplate": "From a template",
         "fromScratch": "Start from scratch",
-        "refusedBadge": "Refused",
         "deleteTitle": "Delete this infraction?",
         "deleteDescription": "\"{{name}}\" and its sanction will be removed when you save.",
         "deleteConfirm": "Delete",
-        "createTitle": "New custom infraction",
-        "editTitle": "Edit infraction",
         "formDescription": "The AI reads this text to decide what counts as an infraction. It is checked before being accepted.",
         "nom": "Name",
         "description": "Description",
-        "descriptionHelp": "Describe what is forbidden and what remains allowed.",
+        "descriptionHelp": "Say what is forbidden and what stays allowed.",
         "exemples": "Examples",
-        "exemplesHelp": "Example messages that should be caught (up to {{max}} characters each).",
         "exemple": "Example {{n}}",
         "addExemple": "Add an example",
         "removeExemple": "Remove example {{n}}",
         "motsCles": "Keywords",
-        "motsClesHelp": "Press Enter to add a keyword ({{max}} characters maximum).",
-        "keywordPlaceholder": "Type a keyword",
-        "keywordTooLong": "A keyword can be up to {{max}} characters.",
-        "keywordsFull": "Maximum {{max}} keywords.",
-        "removeKeyword": "Remove {{word}}",
-        "validate": "Validate",
-        "checking": "Checking...",
-        "rejectedFallback": "This infraction was rejected by the safety check."
+        "untitled": "Untitled violation",
+        "nomRequired": "Give this violation a name.",
+        "descriptionRequired": "Describe what is forbidden: the AI relies on this text.",
+        "fromScratchHint": "Describe what is forbidden in your own words.",
+        "exemplesHint": "Messages you would want caught.",
+        "motsClesHint": "One per line.",
+        "motsClesLimit": "{{max}} keywords at most, {{length}} characters each.",
+        "refused": "Refused",
+        "delete": "Delete the violation"
       },
       "levelTitle": "Protection level",
-      "levelDescription": "A starting point: everything stays adjustable in the other tabs.",
+      "levelDescription": "A starting point you can adjust afterwards.",
       "levelApplied": "Level applied. Save to confirm it.",
       "monitoring": {
         "messagesLabel": "Messages and images",
-        "messagesHelp": "What the AI analyzes in your channels.",
         "profileLabel": "Member profiles",
-        "none": "Nothing is monitored"
+        "title": "What is monitored",
+        "count_one": "{{count}} detector",
+        "count_other": "{{count}} detectors",
+        "nothing": "Nothing"
       },
       "sanctions": {
-        "searchPlaceholder": "Search for an infraction",
-        "add": "Add an infraction",
-        "count": "{{count}} / {{max}} custom",
-        "custom": "Custom",
-        "noResults": "No infraction found",
-        "noResultsHint": "Try another word, or create your own infraction.",
+        "add": "Add",
         "summaryDeleteOnly": "Message deletion only",
         "summaryDefault": "Moddy default",
-        "contentTitle": "Infraction content",
-        "contentHelp": "The text the AI reads to recognize this infraction.",
-        "editContent": "Edit content"
+        "contentTitle": "What the AI should recognise",
+        "customCount": "{{count}} of {{max}}",
+        "changed_one": "{{count}} changed",
+        "changed_other": "{{count}} changed",
+        "byDefault": "Moddy setting",
+        "addTitle": "New violation",
+        "emptyTitle": "No custom violation",
+        "emptyDescription": "Forbid what is specific to your server, such as advertising or spoilers.",
+        "off": "Deleted without sanction"
       },
       "precedents": "Use this server's learned precedents",
-      "precedentsDescription": "Your server's human decisions, such as appeals and annotations made during simulation, guide the AI."
+      "precedentsDescription": "Your server's human decisions, such as appeals and annotations made during simulation, guide the AI.",
+      "detection": "Detection",
+      "sanctionsTitle": "Sanctions",
+      "toFix": "Needs fixing",
+      "exemptions": "Exemptions",
+      "exemptNone": "None",
+      "exemptRoleCount_one": "{{count}} role",
+      "exemptRoleCount_other": "{{count}} roles",
+      "exemptChannelCount_one": "{{count}} channel",
+      "exemptChannelCount_other": "{{count}} channels",
+      "noRole": "No role",
+      "noChannel": "No channel",
+      "strictness": "Strictness and limits",
+      "severityName_1": "Very lenient",
+      "severityName_2": "Lenient",
+      "severityName_3": "Balanced",
+      "severityName_4": "Strict",
+      "severityName_5": "Very strict",
+      "severityHint": "The higher it is, the more the AI flags."
     },
     "social_notifications": {
       "name": "Social Notifications",
       "description": "Post a Discord notification when a followed account publishes new content.",
-      "subscriptionsTitle": "Subscriptions",
-      "subscriptionsDescription": "Followed accounts ({{limit}} per platform).",
-      "addSubscription": "Add subscription",
-      "addFirst": "Add first subscription",
+      "subscriptionsTitle": "Followed accounts",
+      "subscriptionsDescription": "{{limit}} per platform",
       "empty": "No subscriptions yet",
-      "emptyDescription": "Follow a YouTube, Twitch, Bluesky or RSS account to get notified.",
-      "paused": "Paused",
-      "pause": "Pause",
-      "resume": "Resume",
+      "emptyDescription": "Follow a YouTube, Twitch, Bluesky or RSS account.",
       "pausedSuccess": "Subscription paused.",
       "resumedSuccess": "Subscription resumed.",
       "removedSuccess": "Subscription removed.",
       "addedSuccess": "Now following {{name}}.",
       "rolesCount_one": "{{count}} role",
       "rolesCount_other": "{{count}} roles",
-      "quotaUpsell": "You've reached the free limit of 1 account per platform. Upgrade to Moddy Max for up to 5.",
-      "addTitle": "Add a subscription",
-      "editTitle": "Edit subscription",
-      "addDialogDescription": "Follow a social account and choose where notifications are posted.",
-      "editDialogDescription": "Update where and how this account's notifications are posted.",
+      "quotaUpsell": "Free limit reached. Moddy Max allows 5 accounts per platform.",
+      "addTitle": "New subscription",
       "platform": "Platform",
       "reserved": "Reserved",
       "full": "Limit reached",
       "identifier": "Account",
       "channel": "Channel",
       "mentionRoles": "Mention roles",
-      "addRole": "Add a role",
-      "mentionRolesHint": "These roles will be pinged on every new notification.",
-      "message": "Custom message",
+      "message": "Message",
       "messagePlaceholder": "Write your notification message…",
-      "messageHint": "The markdown title is included. Leave empty to use the default template.",
-      "embedColor": "Embed color",
+      "messageHint": "Leave empty for the default message.",
+      "embedColor": "Color",
       "showAvatar": "Show avatar",
       "showMedia": "Show media",
-      "active": "Active",
-      "activeHint": "Turn off to pause without unsubscribing.",
-      "learnMore": "Accepted formats & placeholders",
-      "cancel": "Cancel",
       "add": "Add",
-      "save": "Save",
       "delete": "Remove",
       "confirmDeleteTitle": "Remove subscription?",
       "confirmDeleteDescription": "{{name}} will no longer trigger notifications on this server.",
@@ -614,21 +567,21 @@
         "instagram": "Instagram"
       },
       "identifierPlaceholder": {
-        "youtube": "@handle, channel URL or UC… ID",
-        "twitch": "username or channel URL",
-        "bluesky": "@handle.bsky.social or profile URL",
+        "youtube": "@channelname",
+        "twitch": "username",
+        "bluesky": "name.bsky.social",
         "rss": "https://example.com/feed.xml",
-        "instagram": "Reserved"
+        "instagram": ""
       },
       "identifierHint": {
-        "youtube": "Accepts a @handle, channel URL, video URL or UC… channel ID.",
-        "twitch": "Accepts a username or channel URL.",
-        "bluesky": "Accepts a @handle.bsky.social, post or profile URL.",
-        "rss": "Accepts an RSS/Atom feed URL.",
-        "instagram": "Instagram is not available yet."
+        "youtube": "@name, channel link or video link",
+        "twitch": "Channel name or link",
+        "bluesky": "Name, profile link or post link",
+        "rss": "RSS or Atom feed address",
+        "instagram": "Not available yet"
       },
       "errors": {
-        "handle_not_found": "Account not found. Check the handle or URL.",
+        "handle_not_found": "Account not found. Check the name or link.",
         "channel_not_found": "Channel not found.",
         "user_not_found": "User not found.",
         "unsafe_url": "This URL was rejected for safety reasons.",
@@ -641,47 +594,32 @@
         "fetch_failed": "Could not reach the service. Try again later.",
         "bot_timeout": "Moddy did not respond in time. Try again."
       },
-      "optionsTitle": "Options",
-      "colorBrand": "Platform color",
-      "showAvatarHint": "Show the account's avatar in the notification.",
-      "showMediaHint": "Show the post's thumbnail or media preview.",
       "errorLimitFree": "Limit reached (1 account per platform). Upgrade to Moddy Max to follow up to 5.",
       "errorLimitPremium": "Limit reached (5 accounts per platform).",
-      "upgrade": "Upgrade"
+      "upgrade": "Upgrade",
+      "messageText": "Text",
+      "messageDefault": "Default",
+      "messageCustom": "Custom",
+      "appearanceTitle": "Appearance",
+      "help": "Help",
+      "deleteTitle": "Stop following this account"
     },
     "bot_customization": {
       "refreshFailed": "Saved, but the preview could not be refreshed. Reload the page.",
       "name": "Bot Customization",
       "description": "Give Moddy its own nickname, bio, avatar, banner and name style on this server.",
-      "previewTitle": "Preview",
-      "previewDescription": "Preview of Moddy's profile in Discord. Empty fields fall back to Moddy's global profile.",
       "identityTitle": "Identity",
-      "identityDescription": "Nickname, bio, avatar and banner of Moddy on this server.",
       "premiumBadge": "Moddy Max",
-      "premiumLockDescription": "Nickname, bio, avatar and banner require Moddy Max on this server. Clearing values that are already applied stays possible.",
-      "premiumCta": "Get Moddy Max",
+      "premiumLockDescription": "Needed to change Moddy's nickname, images and bio here.",
       "nickname": "Nickname",
       "nicknamePlaceholder": "Moddy",
-      "nicknameHint": "Shown instead of “Moddy” on this server. Leave empty to reset it.",
       "nicknameTooLong": "The nickname must be {{max}} characters or fewer.",
       "bio": "Bio",
       "bioPlaceholder": "Our server's moderation bot",
       "bioTooLong": "The bio must be {{max}} characters or fewer.",
-      "attributionHint": "Moddy adds this line at the end of the bio. It does not count towards the character limit.",
       "avatar": "Avatar",
-      "avatarHint": "Square image, displayed as a circle on Discord.",
       "banner": "Banner",
-      "bannerHint": "Wide image displayed at the top of the profile.",
-      "chooseImage": "Choose an image",
-      "replaceImage": "Replace",
-      "removeImage": "Remove",
-      "cancelImage": "Cancel",
-      "undoRemove": "Undo removal",
-      "imageRules": "{{types}} · {{size}} max",
-      "pendingUpload": "{{name}} will be uploaded when you save.",
-      "pendingRemoval": "Will be removed when you save.",
       "styleTitle": "Name style",
-      "styleDescription": "Font, effect and colors of the nickname. Available on every server, no Moddy Max needed.",
       "font": "Font",
       "fontDefault": "Default font",
       "fontGeneric": "Font #{{id}}",
@@ -689,20 +627,9 @@
       "effectNone": "No effect",
       "effectGradient": "Gradient",
       "effectGeneric": "Effect #{{id}}",
-      "colors": "Colors",
-      "colorsGradientHint": "The gradient needs exactly two colors.",
-      "colorsSingleHint": "This effect needs exactly one color.",
-      "colorsOptionalHint": "Without an effect, a single color is optional.",
-      "colorFrom": "From",
-      "colorTo": "To",
-      "addColor": "Add a color",
-      "removeColor": "Remove this color",
+      "colorFrom": "Start color",
+      "colorTo": "End color",
       "colorInvalid": "Use a hex color such as #FF0000.",
-      "resetField": "Clear",
-      "savingHint": "Applying, this can take a few seconds.",
-      "lastUpdate": "Last change on {{date}}",
-      "lastUpdateBy": "by {{name}}",
-      "unknownUser": "unknown user",
       "errors": {
         "premium_required": "This field requires Moddy Max on this server.",
         "missing_permissions": "You don't have permission to customize Moddy on this server.",
@@ -746,6 +673,13 @@
         "mutualServers_one": "{{count}} mutual server",
         "mutualServers_other": "{{count}} mutual servers",
         "badges": "User badges"
+      },
+      "color": "Color",
+      "imageMax": "{{size}} at most.",
+      "lastChange": "Last change",
+      "erase": {
+        "nickname": "Clear the nickname",
+        "bio": "Clear the bio"
       }
     },
     "altguard": {
@@ -753,7 +687,6 @@
       "name": "AltGuard",
       "description": "Hold every new member behind an anti-alt verification before they can access the server.",
       "configTitle": "Verification gate",
-      "configDescription": "New members only see the verification channel. Once verified, AltGuard replaces the unverified role with the verified role.",
       "channel": "Verification channel",
       "channelDescription": "The only channel unverified members can see. Moddy posts its panel there.",
       "unverifiedRole": "Unverified role",
@@ -763,11 +696,8 @@
       "logChannel": "Log channel",
       "logChannelDescription": "Verdicts and manual decisions are posted here.",
       "noLogChannel": "No log channel",
-      "optional": "optional",
       "selectRole": "Select a role",
-      "noRoles": "No assignable role found",
       "roleAboveBot": "above Moddy",
-      "saveDurationHint": "Saving can take a few seconds: Moddy reposts the panel and locks the channels.",
       "apply": {
         "savedOnly": "Settings saved.",
         "applied": "Settings saved and applied.",
@@ -780,17 +710,17 @@
         "permissionsFailed": "{{count}} channel(s) couldn't be locked (missing “Manage Roles” permission).",
         "hookError": "An error occurred in Discord. The settings are saved.",
         "notCleaned": "Moddy could not find the panel to delete. Remove the message manually in Discord."
-      }
+      },
+      "moreTitle": "Log and language",
+      "language": "Panel language",
+      "languageDescription": "It follows the server language."
     },
     "logs": {
       "name": "Server logs",
-      "description": "Sends Discord events to your log channels, category by category.",
+      "description": "What happens on your server, in the channels you choose.",
       "savedButInactive": "Saved, but no category has a channel. Nothing will be logged.",
       "errorsTitle": "Settings refused",
-      "categoriesTitle": "Categories",
-      "categoriesDescription": "{{categories}} categories, {{events}} events. Uncheck the ones you do not want to log.",
-      "duplicateChannelHint": "A ban belongs to both the server and moderation categories. If they point to the same channel, only one message is sent.",
-      "requiredPermissions": "Moddy needs {{permissions}} in every log channel.",
+      "categoriesTitle": "Logged events",
       "permissions": {
         "view_channel": "View channel",
         "send_messages": "Send messages",
@@ -798,32 +728,21 @@
         "embed_links": "Embed links",
         "manage_webhooks": "Manage webhooks"
       },
-      "eventCount": "{{active}}/{{total}} events",
-      "categoryChannels": "Log channels",
-      "categoryChannelsHint": "Threads are accepted while they are active. An archived thread can no longer be used.",
-      "addChannel": "Add a channel",
+      "eventCount": "{{active}} of {{total}} events",
       "checkAll": "Check all",
       "uncheckAll": "Uncheck all",
-      "eventsHint": "New events added to this category are enabled by default.",
+      "eventsHint": "Events Moddy adds later will be checked automatically.",
       "soon": "soon",
       "partial": "partial",
-      "filtersTitle": "Filters",
-      "filtersDescription": "What never gets logged, whatever the category.",
-      "ignoredChannels": "Ignored channels",
-      "ignoredChannelsHint": "Every channel type is accepted.",
-      "ignoredRoles": "Ignored roles",
-      "ignoredRolesHint": "Members carrying one of these roles produce no log.",
-      "addRole": "Add a role",
-      "ignoreBots": "Ignore bots",
-      "ignoreBotsHint": "Skip everything done by a bot account.",
-      "outputTitle": "Log rendering",
-      "outputDescription": "How the messages themselves are sent.",
-      "attachTranscripts": "Attach transcripts",
-      "attachTranscriptsHint": "Attach the .txt files (transcripts, overflowing content). Turn it off to strip them before sending.",
+      "filtersTitle": "Never log",
+      "ignoredChannels": "Channels",
+      "ignoredRoles": "Members with these roles",
+      "ignoreBots": "Bot actions",
+      "outputTitle": "Sending",
+      "attachTranscripts": "Attach long texts",
+      "attachTranscriptsHint": "As a .txt file, such as the messages from a bulk deletion",
       "mergeDuplicates": "Merge duplicates",
-      "mergeDuplicatesHint": "Groups the logs of a single action into one message, with a slight delay.",
-      "unlinkAll": "Unlink every channel",
-      "unlinkAllHint": "Removing the channels pauses the module and keeps your settings. Resetting erases everything.",
+      "mergeDuplicatesHint": "A single message when an action belongs to several categories, such as a ban",
       "orphanWebhookTitle": "Webhook kept",
       "orphanWebhookDescription": "The “Moddy Logs” webhook stays in {{channels}}. It is never reused, but you can delete it in Channel Settings → Integrations.",
       "validation": {
@@ -834,15 +753,11 @@
         "tooManyIgnoredRoles": "Ignored roles: {{max}} max."
       },
       "diagnostics": {
-        "deletedTitle": "Channel deleted",
         "deleted": "{{channel}} no longer exists. Pick another channel: its logs are not being sent anywhere.",
-        "unsupportedTypeTitle": "Unsupported channel",
         "unsupportedType": "{{channel}} is not a text channel, an announcement channel or a thread. Nothing can be logged there.",
-        "missingPermissionsTitle": "Moddy cannot write here",
         "missingPermissions": "Missing in {{channel}}: {{permissions}}. Nothing will be logged until it is granted.",
-        "manageWebhooksTitle": "Missing “Manage webhooks”",
         "manageWebhooks": "Moddy does not have the Manage Webhooks permission in {{channel}}. Logs will still be sent, but more slowly during activity spikes (raid, message purge).",
-        "affectedCategories": "Categories routed here: {{categories}}."
+        "title": "Some logs are not being sent as expected"
       },
       "categories": {
         "server": {
@@ -1323,18 +1238,33 @@
       },
       "channelCount_one": "{{count}} channel",
       "channelCount_other": "{{count}} channels",
-      "noChannel": "No channel"
+      "noChannel": "No channel",
+      "sendTo": "Send to",
+      "settingsTab": "Settings",
+      "toFix": "Needs fixing",
+      "oneByOne": "Or one category at a time",
+      "quickTitle": "Getting started",
+      "quickHint": "You can then split categories or uncheck events.",
+      "quickLabel": "Send everything to one channel",
+      "addCategory": "Add a category",
+      "choose": "Choose",
+      "noRole": "No role",
+      "language": "Language",
+      "languageHint": "The server language",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles",
+      "bots": "Bots",
+      "nothingIgnored": "Nothing"
     },
     "tickets": {
       "name": "Tickets",
-      "description": "Panels your members click to open a private ticket channel, and the categories behind each button.",
+      "description": "Panels with buttons, so members can open a private channel with your team.",
       "tabs": {
         "settings": "Panels",
         "tickets": "Tickets",
         "general": "Settings",
         "ratings": "Feedback"
       },
-      "panelQuota": "{{count}} of {{max}} panels used",
       "panelQuotaUnknown": "Quotas unavailable. You can still save.",
       "freePlan": "Free plan",
       "addPanel": "Add a panel",
@@ -1342,8 +1272,8 @@
       "saveDurationHint": "Saving can take a few seconds: Moddy reposts every panel in Discord.",
       "cancel": "Cancel",
       "empty": {
-        "title": "No panel yet",
-        "description": "A panel is a message posted by Moddy. Each of its categories is a button (or a menu option) that opens a ticket."
+        "title": "Create your first panel",
+        "description": "This is the message with the buttons members click to open a ticket."
       },
       "orphans": {
         "title_one": "{{count}} orphan ticket",
@@ -1392,37 +1322,47 @@
         "defaultName": "Panel {{index}}",
         "noChannel": "No channel",
         "noChannelOption": "No channel (draft)",
-        "categoryCount_one": "{{count}}/{{max}} category",
-        "categoryCount_other": "{{count}}/{{max}} categories",
+        "categoryCount_one": "{{count}} category",
+        "categoryCount_other": "{{count}} categories",
         "disabled": "Disabled",
         "enabledLabel": "Enable this panel",
-        "name": "Panel name",
+        "name": "Name",
         "nameDescription": "Internal name, also used as the panel title when you leave the title empty.",
         "channel": "Channel",
-        "channelDescription": "Channel where Moddy posts the panel. Without a channel, the panel stays a draft.",
+        "channelDescription": "Choose a channel to publish the panel",
         "title": "Title",
         "description": "Description",
         "descriptionHint": "Discord markdown is supported.",
-        "style": "Style",
-        "styleDescription": "One button per category, or a dropdown menu to offer more.",
+        "style": "Layout",
+        "styleDescription": "A menu works better beyond five categories",
         "styles": {
           "buttons": "Buttons",
-          "select": "Dropdown menu"
+          "select": "Menu"
         },
-        "accentColor": "Accent colour",
+        "accentColor": "Color",
         "accentColorDescription": "Colored bar of the panel. Without a color, Moddy uses its default.",
         "placeholder": "Menu placeholder",
         "placeholderDescription": "The greyed-out text shown before a member opens the menu.",
         "categories": "Categories",
-        "noCategories": "This panel opens no tickets until it has a category.",
+        "noCategories": "Add one so members can open a ticket.",
         "addCategory": "Add a category",
         "categoryCapReached": "{{max}} categories max on this panel.",
         "idHint": "ID: {{id}}",
         "delete": "Delete this panel",
         "default_title": "Need help?",
-        "default_description": "Pick a category below to open a ticket. A private channel will be created for you."
+        "default_description": "Pick a category below to open a ticket. A private channel will be created for you.",
+        "publication": "Publishing",
+        "look": "Appearance",
+        "texts": "Texts",
+        "draft": "Not published yet",
+        "categoriesDescription": "Each one is a button that opens a type of ticket.",
+        "noCategoriesTitle": "No categories",
+        "default_placeholder": "Choose a category",
+        "confirmDelete": "It will be removed from Discord when you save, along with its categories.",
+        "confirmDeleteOpen_one": "{{count}} open ticket comes from this panel. It will stay open but become unusable. Move it first with /ticket move.",
+        "confirmDeleteOpen_other": "{{count}} open tickets come from this panel. They will stay open but become unusable. Move them first with /ticket move."
       },
-      "leaveEmptyForDefault": "Leave empty to use Moddy's text, translated into the server language.",
+      "leaveEmptyForDefault": "Leave empty to keep Moddy's text, translated into the server language.",
       "category": {
         "untitled": "Untitled category",
         "defaultName": "Category {{index}}",
@@ -1438,36 +1378,36 @@
         "emoji": "Emoji",
         "buttonStyle": "Button colour",
         "description": "Option description",
-        "descriptionHint": "Second line of the menu option (dropdown panels only).",
+        "descriptionHint": "Shown under the name in the menu",
         "discordCategory": "Discord category",
-        "discordCategoryDescription": "Where ticket channels are created.",
+        "discordCategoryDescription": "Where channels are created",
         "selectDiscordCategory": "Select a category",
-        "noParent": "No category",
+        "noParent": "None",
         "nameFormat": "Channel name",
-        "nameFormatDescription": "For example ticket-{number}.",
+        "nameFormatDescription": "{number} becomes the ticket number",
         "maxOpenPerUser": "Open tickets per member",
-        "claimEnabled": "Allow claiming",
-        "claimEnabledDescription": "Staff can take a ticket in charge, so everyone knows who handles it.",
-        "claimLock": "Lock on claim",
-        "claimLockDescription": "Once a ticket is claimed, only the person who claimed it, admin roles, the author and manually added members can write. Everyone else can still read.",
-        "allowedRoles": "Roles allowed to open",
-        "allowedRolesDescription": "If no role is selected, everyone can open a ticket.",
+        "claimEnabled": "Claiming",
+        "claimEnabledDescription": "A team member can assign the ticket to themselves",
+        "claimLock": "Restrict writing",
+        "claimLockDescription": "Once claimed, only that person, the author, added members and roles with full access can write",
+        "allowedRoles": "Allowed roles",
+        "allowedRolesDescription": "With none selected, everyone can open a ticket",
         "deniedRoles": "Denied roles",
-        "deniedRolesDescription": "Takes priority over allowed roles, administrators included.",
-        "pingRoles": "Roles to ping",
+        "deniedRolesDescription": "Even if they also have an allowed role",
+        "pingRoles": "Also mention",
         "pingRolesDescription": "Pinged when a ticket is opened in this category.",
         "addRole": "Add a role",
-        "pingStaffRoles": "Ping staff roles",
+        "pingStaffRoles": "Mention the team",
         "pingStaffRolesDescription": "Also ping the roles that carry ticket permissions below.",
         "openMessage": "Opening message",
         "openMessageDescription": "The complete message, title included. Moddy adds nothing around it.",
         "closeMessage": "Closing message",
         "closeMessageDescription": "Posted in the channel when the ticket is closed.",
         "usingDefault": "Moddy's default message.",
-        "separatorHint": "A line containing only --- becomes a real separator. Click a placeholder to insert it.",
-        "customizeButtons": "Customise the buttons",
+        "separatorHint": "A line with only --- draws a divider.",
+        "customizeButtons": "Buttons shown",
         "customizeButtonsDescription": "Off, Moddy uses its default buttons. On, you choose which buttons are shown.",
-        "noButtonsWarning": "No button at all: everything will go through the /ticket commands.",
+        "noButtonsWarning": "No buttons: you will need to use the /ticket commands.",
         "buttonsOrderHint": "The order of the buttons cannot be changed.",
         "done": "Done",
         "openTickets_one": "{{count}} open ticket",
@@ -1475,9 +1415,26 @@
         "noOpenTickets": "No open ticket",
         "delete": "Delete",
         "confirmDeleteTitle": "Delete '{{name}}'?",
-        "confirmDeleteDescription": "The category disappears from the panel on the next save.",
+        "confirmDeleteDescription": "It will disappear from the panel when you save.",
         "confirmDeleteOpen_one": "{{count}} open ticket uses this category. It will stay open but become unusable. Move it first with /ticket move in its channel.",
-        "confirmDeleteOpen_other": "{{count}} open tickets use this category. They will stay open but become unusable. Move them first with /ticket move in their channels."
+        "confirmDeleteOpen_other": "{{count}} open tickets use this category. They will stay open but become unusable. Move them first with /ticket move in their channels.",
+        "button": "Button",
+        "option": "Menu option",
+        "color": "Color",
+        "ticketsHere": "Tickets opened here",
+        "views": {
+          "access": "Who can open a ticket",
+          "team": "Team and permissions",
+          "channel": "Ticket channel",
+          "messages": "Messages",
+          "handling": "Claiming and buttons"
+        },
+        "everyone": "Everyone",
+        "everyoneExcept_one": "Everyone except {{count}} role",
+        "everyoneExcept_other": "Everyone except {{count}} roles",
+        "deleteLabel": "Delete this category",
+        "onOpen": "When a ticket opens",
+        "buttonsTitle": "Buttons in the ticket"
       },
       "buttonStyles": {
         "primary": "Blurple",
@@ -1512,42 +1469,42 @@
         }
       },
       "permissions": {
-        "title": "Role permissions",
-        "description": "Per role and per category. The ticket author and manually added members only get “View”.",
+        "title": "Team roles",
+        "description": "They see and answer tickets in this category.",
         "empty": "No role has specific permissions on this category yet.",
         "addRole": "Add a role",
         "items": {
           "view": {
             "label": "View",
-            "description": "See and write in these tickets."
+            "description": "See tickets and write in them"
           },
           "close": {
             "label": "Close",
-            "description": "Close and reopen."
+            "description": "Close and reopen"
           },
           "claim": {
             "label": "Claim",
-            "description": "Take a ticket, and release their own."
+            "description": "Claim a ticket"
           },
           "unclaim_others": {
             "label": "Unclaim others",
-            "description": "Take a ticket away from the agent holding it."
+            "description": "Take a ticket away from whoever claimed it"
           },
           "staff_thread": {
             "label": "Staff thread",
-            "description": "Open and join the private staff thread."
+            "description": "Use the team's private thread"
           },
           "rename": {
             "label": "Rename",
-            "description": "Rename the ticket channel."
+            "description": "Rename the channel"
           },
           "move": {
             "label": "Move",
-            "description": "Move a ticket to another category."
+            "description": "Move to another category"
           },
           "participants": {
             "label": "Participants",
-            "description": "Add or remove members and roles."
+            "description": "Add or remove members and roles"
           },
           "admin": {
             "label": "Admin",
@@ -1555,10 +1512,20 @@
           },
           "stats": {
             "label": "Feedback",
-            "description": "Read the ratings left on this category's tickets."
+            "description": "Read the ratings"
           }
         },
-        "removeRole": "Remove this role"
+        "removeRole": "Remove this role from the team",
+        "none": "None",
+        "all": "Full access",
+        "allDescription": "Also keeps access after an escalation",
+        "count_one": "{{count}} permission",
+        "count_other": "{{count}} permissions",
+        "can": "This role can",
+        "deletedRole": "Deleted role",
+        "remove": "Remove",
+        "confirmRemoveTitle": "Remove this role?",
+        "confirmRemove": "Its permissions on this category will be lost when you save."
       },
       "states": {
         "open": "Open",
@@ -1572,7 +1539,8 @@
         "closed": "Closed",
         "claimed": "Claimed",
         "escalated": "Escalated",
-        "avgResolution": "Avg. resolution"
+        "avgResolution": "Average time",
+        "none": "None"
       },
       "filters": {
         "open": "Open",
@@ -1596,7 +1564,24 @@
         "pagination": "Page {{page}} of {{pages}} · {{total}} tickets",
         "noArchiveTitle": "No archive found",
         "noArchiveDescription": "This ticket's conversation was never archived, or its retention period has already passed.",
-        "emptyArchives": "No archive matches these filters."
+        "emptyArchives": "No archive matches these filters.",
+        "groups": {
+          "open": "Unclaimed",
+          "claimed": "Claimed",
+          "escalated": "Escalated"
+        },
+        "noOpenTitle": "No open tickets",
+        "noOpenDescription": "New tickets will show up here.",
+        "noClosedTitle": "No closed tickets",
+        "noClosedDescription": "Conversations from closed tickets can be read here.",
+        "withoutArchive": "Without archive",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "notConfiguredTitle": "Tickets are not set up",
+        "notConfiguredDescription": "Create a panel so members can open them.",
+        "state": "State",
+        "openOnly": "Open tickets",
+        "closedOnly": "Closed tickets"
       },
       "channel": {
         "default_open_message": "### {icon} Ticket #{number}\nThanks for opening a ticket. Describe your request as precisely as you can — the team will answer you here.\n-# Opened by · {user} · `{category}`",
@@ -1604,29 +1589,39 @@
       },
       "settings": {
         "logChannel": "Ticket log channel",
-        "logChannelDescription": "Where Moddy posts the closing summary and the link to the archive. Leave empty to post nothing.",
+        "logChannelDescription": "Moddy posts a summary of each closed ticket there, with the archive link",
         "selectLogChannel": "Select a channel",
-        "noLogChannel": "No log channel",
-        "transcripts": "Archive conversations",
-        "transcriptsDescription": "When a ticket is closed, Moddy keeps the whole conversation so it can be read again from the dashboard.",
-        "retention": "Keep archives for",
+        "noLogChannel": "None",
+        "transcripts": "Keep conversations",
+        "transcriptsDescription": "A closed ticket stays readable from the dashboard",
+        "retention": "Retention period",
         "retentionDescription": "How long a closed conversation is kept. After that, it is deleted.",
         "retentionUnlimited": "Forever",
         "retentionDays_one": "{{count}} day",
         "retentionDays_other": "{{count}} days",
-        "retentionCustom": "Custom…",
+        "retentionCustom": "Other",
         "retentionWarningTitle": "This will delete conversations",
         "retentionWarningDescription": "Saving with this value will delete, on the next daily purge, every archive closed more than {{days}} days ago. This cannot be undone.",
         "confirmRetentionTitle": "Shorten the retention?",
         "confirmRetentionDescription": "Every archive closed more than {{days}} days ago will be deleted on the next daily purge. Ratings are kept, conversations are not. This cannot be undone.",
         "confirmRetentionAction": "Save and delete",
-        "closureDetection": "Detect finished conversations",
-        "closureDetectionDescription": "Moddy's AI notices when a conversation looks resolved and offers to close the ticket. This uses your AI quota.",
-        "rating": "Ask for feedback",
-        "ratingDescription": "When a ticket closes, the author is offered five appreciations and an optional comment.",
-        "keepChannelOnClose": "Keep the ticket after closing",
-        "keepChannelOnCloseDescription": "On, a closed ticket stays visible in the dashboard until its channel is deleted. Off, it disappears as soon as it is closed. The Discord channel is never deleted automatically.",
-        "purgeHint": "Expired archives are deleted once a day."
+        "closureDetection": "Suggest closing",
+        "closureDetectionDescription": "When the request seems resolved. Uses your AI quota",
+        "rating": "Ask for a rating",
+        "ratingDescription": "The author picks one of five ratings and can comment",
+        "keepChannelOnClose": "Keep the ticket in the list",
+        "keepChannelOnCloseDescription": "Until its channel is deleted. Otherwise only the archive remains",
+        "purgeHint": "Expired archives are deleted once a day.",
+        "archives": "Archives",
+        "closing": "On closing",
+        "off": "Off",
+        "ratingOn": "Rating requested",
+        "retentionCustomLabel": "Number of days",
+        "days": "days",
+        "retentionWarning_one": "Conversations closed more than {{count}} day ago will be permanently deleted.",
+        "retentionWarning_other": "Conversations closed more than {{count}} days ago will be permanently deleted.",
+        "ratingOff": "No rating requested",
+        "archivesOff": "Off"
       },
       "transcripts": {
         "disabledTitle": "Archiving is off",
@@ -1640,15 +1635,10 @@
       },
       "transcript": {
         "title": "Ticket #{{number}}",
-        "closedOn": "Closed on {{date}}",
         "back": "Back",
         "backToDashboard": "Back to the dashboard",
         "details": "Ticket details",
-        "conversation": "Conversation",
         "staffThread": "Staff thread",
-        "staffThreadTitle": "Private staff conversation",
-        "staffThreadDescription": "This thread is only visible to the server team, never to the ticket author.",
-        "staffThreadWithheldTitle": "A staff thread existed on this ticket",
         "staffThreadWithheldDescription": "The team had a private conversation about this ticket. Its content is not part of this archive.",
         "truncatedTitle": "The beginning was not kept",
         "truncatedDescription": "This ticket exceeded 20,000 messages: only the most recent ones were archived. The beginning of the conversation is no longer available.",
@@ -1656,11 +1646,8 @@
         "copyLinkHint": "Only signed-in people who are allowed to read this archive can open this link. Share it carefully.",
         "download": "Download",
         "searchPlaceholder": "Search this conversation",
-        "clearSearch": "Clear search",
-        "matchCount": "Match {{index}} of {{count}}",
+        "matchCount": "{{index}} of {{count}}",
         "noMatch": "No match",
-        "previousMatch": "Previous match",
-        "nextMatch": "Next match",
         "noMessage": "This archive has no message.",
         "noTextContent": "No text",
         "replyUnavailable": "The replied-to message is not in this archive.",
@@ -1685,10 +1672,7 @@
           "opened": "Opened",
           "closed": "Closed",
           "duration": "Duration",
-          "messages": "Messages",
-          "size": "Size",
-          "participants_one": "{{count}} participant",
-          "participants_other": "{{count}} participants"
+          "others": "Also took part"
         },
         "system": {
           "unknown": "{{user}}: system event ({{type}})",
@@ -1722,7 +1706,9 @@
           "openInDiscord": "Open in Discord"
         },
         "loadingEarlier_one": "Loading the earlier block…",
-        "loadingEarlier_other": "Loading {{count}} earlier blocks…"
+        "loadingEarlier_other": "Loading {{count}} earlier blocks…",
+        "linkCopied": "Link copied",
+        "staffThreadHint": "{{ticket}} · only visible to the team"
       },
       "ratings": {
         "title": "Feedback",
@@ -1734,7 +1720,7 @@
         "negativeCount_one": "{{count}} negative rating",
         "negativeCount_other": "{{count}} negative ratings",
         "negativeShort": "Negative",
-        "negativeOnly": "Bad experiences",
+        "negativeOnly": "Negative ratings",
         "allTriggers": "Any moment",
         "byStaff": "Per agent",
         "byStaffHint": "Ranked by number of tickets handled. This number comes from the archives: an agent can appear without having received any rating.",
@@ -1761,41 +1747,69 @@
           "close_request": "Accepted a closing request",
           "self_close": "Closed the ticket themselves",
           "dm_button": "Came back from the DM"
-        }
-      }
+        },
+        "period": "Period",
+        "moment": "Moment",
+        "allScores": "All ratings",
+        "noComment": "No comment",
+        "disabledTitle": "Ratings are off",
+        "disabledDescription": "Moddy no longer asks for a rating on closing. Existing ones remain visible."
+      },
+      "add": "Add",
+      "preview": "Preview",
+      "customized": "Customized",
+      "byDefault": "Default",
+      "toFix": "Needs fixing",
+      "seeTickets": "View tickets",
+      "language": "Language",
+      "languageDescription": "Moddy's texts follow the server language",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles",
+      "configure": "Configure",
+      "views": {
+        "open": "Open",
+        "closed": "Closed",
+        "ratings": "Ratings",
+        "team": "Team"
+      },
+      "team": {
+        "emptyTitle": "No tickets handled",
+        "emptyDescription": "Your team members will show up here after their first tickets.",
+        "handled_one": "{{count}} handled",
+        "handled_other": "{{count}} handled",
+        "ratings_one": "{{count}} rating",
+        "ratings_other": "{{count}} ratings",
+        "average": "Average {{value}}",
+        "lowSample": "Too few ratings"
+      },
+      "panelQuota_one": "{{count}} of {{max}} panels",
+      "panelQuota_other": "{{count}} of {{max}} panels",
+      "closingTitle": "Settings",
+      "configCrumb": "Tickets (settings)"
     },
     "member_applications": {
       "name": "Applications",
       "description": "Review join applications from Discord in a staff channel.",
-      "configTitle": "Review cards",
-      "configDescription": "Moddy posts one card per application, with Accept and Reject buttons. Every decision is made in Discord.",
       "channel": "Review channel",
-      "channelDescription": "Text or announcement channel where application cards are posted. The module is active as soon as a channel is set; pick “No channel” to turn it off.",
+      "channelDescription": "Without a channel, the module is off.",
       "noChannel": "No channel",
       "pingRoles": "Roles to ping",
-      "pingRolesDescription": "Mentioned when a new application arrives.",
       "reviewerRoles": "Reviewer roles",
-      "reviewerRolesDescription": "Can accept or reject, in addition to members who have the Kick Members permission.",
+      "reviewerRolesDescription": "In addition to members who can kick.",
       "addRole": "Add a role…",
       "rejectionReasons": "Rejection reasons",
-      "rejectionReasonsDescription": "Offered when rejecting from the card. The applicant sees the reason you pick.",
+      "rejectionReasonsDescription": "Offered when rejecting. The applicant sees the reason you pick.",
       "rejectionReasonLabel": "Reason {{index}}",
       "rejectionReasonPlaceholder": "e.g. Incomplete answers",
       "addReason": "Add a reason",
       "removeReason": "Remove this reason",
-      "applyDelayHint": "Moddy picks up changes within about two minutes.",
       "saved": "Applications settings saved.",
       "savedDelay": "Moddy will apply them within about two minutes.",
       "diagnostics": {
-        "manualApprovalDisabledTitle": "Applications aren't turned on in Discord",
         "manualApprovalDisabled": "Turn them on in Server Settings → Access (Membership). Without this setting, Moddy receives no applications.",
-        "missingKickMembersTitle": "Missing permission",
         "missingKickMembers": "Moddy needs the Kick Members permission to accept or reject applications.",
-        "channelDeletedTitle": "Review channel deleted",
         "channelDeleted": "The selected channel no longer exists. Pick another one.",
-        "channelUnsupportedTitle": "Unsupported channel",
         "channelUnsupported": "This channel isn't a text channel.",
-        "channelMissingPermissionsTitle": "Moddy can't write in this channel",
         "channelMissingPermissions": "Missing permissions: {{permissions}}."
       },
       "errors": {
@@ -1808,43 +1822,44 @@
         "reasonEmpty": "A reason can't be empty.",
         "reasonTooLong": "{{max}} characters at most per reason.",
         "reasonDuplicate": "This reason is already listed (case doesn't matter)."
-      }
+      },
+      "reviewTitle": "Application review",
+      "reviewDescription": "You accept or reject requests directly in Discord.",
+      "reasonsLabel": "Reasons",
+      "reasonsUsed": "{{used}} of {{max}}",
+      "reasonCount_one": "{{count}} reason",
+      "reasonCount_other": "{{count}} reasons",
+      "noReason": "None",
+      "reasonsInvalid": "Needs fixing"
     },
     "bump_reminder": {
       "add": "Add a reminder",
-      "edit": "Edit reminder",
       "name": "Bump reminders",
       "description": "Get reminded when your server can be bumped again on server listings.",
       "remindersTitle": "Reminders",
-      "remindersDescription": "Up to {{max}} reminder(s) per listing site.",
       "premiumHint": "{{max}} reminders per listing site with Moddy Max.",
       "premiumCta": "Discover Moddy Max",
       "remove": "Remove",
-      "paused": "Paused",
       "unsaved": "Not saved",
       "noChannel": "No channel",
-      "intervalDefault": "{{interval}} (site default)",
-      "intervalCustom": "{{interval}}",
       "emptyTitle": "No reminders",
       "emptyDescription": "Add a listing site and the channel where you bump.",
       "saved": "Bump reminders saved.",
       "overQuotaTitle": "Too many reminders for your plan",
-      "overQuota": "{{directories}}: {{max}} reminder(s) per listing site on this server. Remove the extra ones to save again.",
+      "overQuota_one": "{{directories}}: {{count}} reminder per listing site on this server. Remove the extra ones to save again.",
+      "overQuota_other": "{{directories}}: {{count}} reminders per listing site on this server. Remove the extra ones to save again.",
       "overQuotaBadge": "Over quota",
       "pingModes": {
         "auto": {
           "label": "Always",
-          "short": "Bumper always mentioned",
           "description": "The person who bumped is always mentioned in the reminder."
         },
         "button": {
           "label": "On request",
-          "short": "Bumper mentioned on request",
           "description": "The person who bumped is mentioned only if they click “Remind me”."
         },
         "never": {
           "label": "Never",
-          "short": "Bumper never mentioned",
           "description": "The person who bumped is never mentioned."
         }
       },
@@ -1852,26 +1867,18 @@
         "bot": "Listing site",
         "botPlaceholder": "Pick a listing site",
         "channel": "Channel",
-        "channelDescription": "Channel where you bump and where the reminder is sent. Text or announcement channels only.",
+        "channelDescription": "Where you bump and where the reminder is sent.",
         "roles": "Roles to mention",
         "rolesPlaceholder": "Add a role…",
-        "pingMode": "Mention the person who bumped",
-        "interval": "Reminder delay",
-        "hours": "h",
-        "minutes": "min",
-        "intervalDescription": "Leave empty to use the listing site's delay ({{default}}).",
-        "intervalDescriptionNoDirectory": "Leave empty to use the listing site's delay.",
-        "intervalAnnounced": "If the listing site announces the next bump time itself, that time takes precedence.",
+        "pingMode": "Mention the bumper",
+        "interval": "Delay",
+        "intervalAnnounced": "A time announced by the listing site takes precedence.",
         "enabled": "Active",
-        "enabledDescription": "A paused reminder is kept but never sent.",
-        "botFull": "Greyed-out listing sites already have {{max}} reminder(s)."
-      },
-      "dialog": {
-        "addTitle": "Add a reminder",
-        "editTitle": "Edit the reminder",
-        "description": "Changes are saved with the save bar.",
-        "add": "Add",
-        "apply": "Apply"
+        "botFull": "Greyed-out listing sites have reached the limit ({{max}}).",
+        "intervalDefault": "{{interval}} (site default)",
+        "intervalDefaultUnknown": "Site default",
+        "intervalCustom": "Other",
+        "intervalValue": "Delay after a bump"
       },
       "diagnostics": {
         "channelDeleted": "The channel was deleted.",
@@ -1891,7 +1898,382 @@
         "everyoneRole": "@everyone can't be mentioned here.",
         "intervalRange": "Between {{min}} and {{max}}.",
         "duplicateTarget": "This listing site already has a reminder in this channel.",
-        "quota": "{{max}} reminder(s) at most for this listing site."
+        "quota_one": "At most {{count}} reminder for this listing site.",
+        "quota_other": "At most {{count}} reminders for this listing site."
+      },
+      "submit": "Add",
+      "toFix": "Needs fixing",
+      "mentionsTitle": "Mentions",
+      "reminderTitle": "Reminder",
+      "noRole": "No role",
+      "rolesCount_one": "{{count}} role",
+      "rolesCount_other": "{{count}} roles",
+      "removeTitle": "Remove this reminder",
+      "confirmRemoveTitle": "Remove this reminder?",
+      "confirmRemoveDescription": "Its channel, roles and delay will be lost.",
+      "tags": {
+        "channelDeleted": "Channel deleted",
+        "channelUnsupported": "Unsupported channel",
+        "channelMissingPermissions": "Missing permission",
+        "missingRoles": "Role deleted",
+        "unnotifiedRoles": "Silent mention"
+      },
+      "remindersDescription_one": "One reminder per listing site.",
+      "remindersDescription_other": "Up to {{count}} reminders per listing site."
+    },
+    "rewards": {
+      "activate": "Turn on",
+      "apply": "Apply",
+      "add": "Add",
+      "remove": "Delete",
+      "optional": "Optional",
+      "toFix": "Needs fixing",
+      "off": "Off",
+      "between": "{{min}} to {{max}}",
+      "sourceOn": "Reward this activity",
+      "leaderboard": {
+        "title": "Leaderboard",
+        "search": "Search for a member",
+        "level": "Level {{level}}",
+        "noLevel": "No level",
+        "empty": "Nobody ranked yet",
+        "emptyHint_levels": "Members appear here after their first XP.",
+        "emptyHint_economy": "Members appear here after their first gain.",
+        "noResult": "No ranked member",
+        "noResultHint": "Nobody on the leaderboard has this name.",
+        "error": "Could not load the leaderboard."
+      },
+      "deletedRole": "deleted role",
+      "noRole": "No role",
+      "noChannel": "No channel",
+      "sourcesCount_zero": "No activity",
+      "sourcesCount_one": "{{count}} activity",
+      "sourcesCount_other": "{{count}} activities",
+      "rolesCount_zero": "No role",
+      "rolesCount_one": "{{count}} role",
+      "rolesCount_other": "{{count}} roles",
+      "channelsCount_one": "{{count}} channel",
+      "channelsCount_other": "{{count}} channels",
+      "display": "Display",
+      "rules": "Rules",
+      "exclusions": "Exclusions",
+      "noExclusion": "None",
+      "excludedChannels": "Excluded channels",
+      "excludedChannelsHint": "A category excludes all of its channels.",
+      "excludedRoles": "Excluded roles",
+      "excludedRolesHint": "A member with one of these roles earns nothing.",
+      "sources": {
+        "message": {
+          "name": "Messages",
+          "description": "A random gain for each message, then nothing during the delay.",
+          "per": "{{gain}} per message"
+        },
+        "voice": {
+          "name": "Voice",
+          "description": "In voice with at least one other person, microphone on.",
+          "per": "{{gain}} per minute"
+        },
+        "reaction": {
+          "name": "Reactions",
+          "description": "For reacting to someone else's message, once per message.",
+          "per": "{{gain}} per reaction"
+        },
+        "invite": {
+          "name": "Invites",
+          "description": "For whoever invited a new member. Someone coming back does not count.",
+          "per": "{{gain}} per invite"
+        },
+        "boost": {
+          "name": "Boosts",
+          "description": "When a member boosts the server.",
+          "per": "{{gain}} per boost"
+        },
+        "bump": {
+          "name": "Bumps",
+          "description": "For each successful bump, detected by the Bump reminders module.",
+          "per": "{{gain}} per bump"
+        },
+        "starboard": {
+          "name": "Starboard",
+          "description": "For the author of a highlighted message, once per message.",
+          "per": "{{gain}} per highlighted message"
+        }
+      },
+      "fields": {
+        "min": "Minimum gain",
+        "max": "Maximum gain",
+        "amount": "Gain",
+        "cooldown": "Delay between two gains",
+        "stay_days": "Required stay",
+        "account_days": "Minimum age of the invited account",
+        "renew_days": "Delay before a new gain"
+      },
+      "units": {
+        "cooldown": "s",
+        "stay_days": "days",
+        "account_days": "days",
+        "renew_days": "days",
+        "days": "days"
+      },
+      "card": {
+        "preview": "Card preview",
+        "background": "Background",
+        "backgrounds": {
+          "avatar": "Avatar",
+          "color": "Color",
+          "image": "Image"
+        },
+        "image": "Background image",
+        "imageShared": "Shared by the level and balance cards.",
+        "imageMissing": "Without an image, Moddy uses the member's avatar.",
+        "shade": "Darken the image",
+        "shades": {
+          "light": "A little",
+          "medium": "Medium",
+          "strong": "A lot"
+        },
+        "color": "Color",
+        "parts": "Displayed information",
+        "part": {
+          "username": "Username",
+          "rank": "Rank",
+          "total_xp": "Total XP"
+        },
+        "level": "Level",
+        "rank": "Rank",
+        "total": "Total XP",
+        "percent": "{{value}}%",
+        "none": "No levels on this server",
+        "max": "Maximum level reached",
+        "next": "{{current}} / {{needed}} XP to level {{next}}",
+        "gift": "Your daily gift is waiting"
+      },
+      "errors": {
+        "fix": "Fix the highlighted fields.",
+        "range": "Between {{min}} and {{max}}.",
+        "maxBelowMin": "The maximum must be greater than or equal to the minimum.",
+        "announce_channel_required": "Choose the announcement channel.",
+        "announce_channel_invalid": "Moddy cannot write in the announcement channel.",
+        "orders_channel_required": "Choose the orders channel.",
+        "orders_channel_invalid": "Moddy cannot write in the orders channel.",
+        "missing_permission": "Moddy needs the “Manage Roles” permission.",
+        "missing_manage_guild": "Moddy needs the “Manage Server” permission to reward invites.",
+        "role_everyone": "The @everyone role cannot be given.",
+        "role_managed_one": "{{roles}} is managed by an app and cannot be given.",
+        "role_managed_other": "{{roles}} are managed by apps and cannot be given.",
+        "role_too_high_one": "{{roles}} is above Moddy's role.",
+        "role_too_high_other": "{{roles}} are above Moddy's role.",
+        "content_empty": "Write what the buyer will receive.",
+        "content_too_long": "1,000 characters at most per buyer.",
+        "too_many_codes": "1,000 codes at most at a time.",
+        "image_too_large": "This image is too large: 8 MB at most.",
+        "image_invalid": "This image cannot be read. Try a PNG or a JPEG."
+      }
+    },
+    "levels": {
+      "name": "Levels",
+      "description": "Reward active members with XP, levels and roles.",
+      "startTitle": "Let your members level up",
+      "startDescription": "They earn XP by chatting, joining voice or boosting the server. You choose the levels and the roles.",
+      "activated": "Levels turned on.",
+      "resetNote": "Members keep their XP.",
+      "noLevelTitle": "No levels yet",
+      "noLevelDescription": "Members earn XP, but have no level to reach.",
+      "createLevels": "Create levels",
+      "views": {
+        "sources": "XP gains",
+        "levels": "Levels and roles",
+        "multipliers": "Multipliers",
+        "announce": "Announcements",
+        "card": "Level card",
+        "activity": "Leaving and inactivity"
+      },
+      "levelsCount_zero": "No levels",
+      "levelsCount_one": "{{count}} level",
+      "levelsCount_other": "{{count}} levels",
+      "emptyTitle": "No levels",
+      "emptyDescription": "Create the first one, or start from an example of {{count}} levels you can edit.",
+      "useExample": "Use the example",
+      "addLevel": "Add a level",
+      "editLevel": "Edit level",
+      "levelNumber": "Level {{level}}",
+      "xp": "XP to reach",
+      "xpHint": "The member's total XP.",
+      "levelName": "Name",
+      "levelRoles": "Roles to give",
+      "removeLevel": "Delete this level",
+      "rolesTitle": "Roles",
+      "stack": "Keep the roles of previous levels",
+      "stackOff": "Only the roles of the highest level reached are kept.",
+      "drop": "Remove roles if the level drops",
+      "dropHint": "After an XP loss or a correction by your team.",
+      "multipliersHint": "If a member has several of these roles, only the best multiplier counts.",
+      "multiplierRoles": "Roles that earn more XP",
+      "multiplierValues": "Multiplier per role",
+      "announceWhere": "When a member levels up",
+      "announce": {
+        "same": "Message in the same channel",
+        "channel": "Message in a chosen channel",
+        "dm": "Direct message",
+        "reaction": "Reaction on their message"
+      },
+      "announceShort": {
+        "same": "Same channel",
+        "channel": "Channel",
+        "dm": "Direct message",
+        "reaction": "Reaction"
+      },
+      "announceNone": "None",
+      "announceChannel": "Announcement channel",
+      "message": "Message",
+      "messageText": "Text",
+      "messageHint": "Leave empty for Moddy's message, in the server's language.",
+      "defaultMessage": "Well done {user}, you reached level **{level}**!",
+      "defaultMessageNamed": "Well done {user}, you reached level **{level}**: **{level_name}**!",
+      "announceCard": "Attach the level card",
+      "resetOnLeave": "Erase the XP of a member who leaves",
+      "resetOnLeaveOn": "If they come back, they start from zero.",
+      "resetOnLeaveOff": "If they come back, they get their level back.",
+      "decayTitle": "Inactivity",
+      "decayExample": "An inactive member with {{from}} XP drops to {{to}} XP in a week.",
+      "decay": "Lose XP when inactive",
+      "decayHint": "Every day, until the next message or time in voice.",
+      "decayAfter": "After",
+      "decayUnit": "Loss expressed in",
+      "decayUnits": {
+        "xp": "XP points",
+        "percent": "Percentage"
+      },
+      "decayAmount": "Loss per day",
+      "decayFloor": "Floor level",
+      "decayFloorHint": "A member never drops below it. 0 for no floor.",
+      "decaySummary": "−{{amount}} per inactive day",
+      "resetSummary": "XP erased on leave",
+      "xpKept": "XP kept",
+      "errors": {
+        "sameXp": "Another level already starts at this XP.",
+        "announceChannel": "Choose the announcement channel."
+      }
+    },
+    "economy": {
+      "name": "Economy",
+      "description": "A currency, a daily gift and a shop for your members.",
+      "startTitle": "Start your server's economy",
+      "startDescription": "Your members earn money by taking part and spend it in your shop.",
+      "activated": "Economy turned on.",
+      "resetNote": "Members keep their balances and purchases.",
+      "views": {
+        "shop": "Shop",
+        "gains": "Gains",
+        "card": "Balance card"
+      },
+      "gainsFixed": "Set by Moddy",
+      "currency": {
+        "label": "Currency",
+        "oddies": "Oddies",
+        "server": "Server currency",
+        "oddiesHint": "Moddy's currency: one balance per member, on every server.",
+        "serverHint": "It stays on this server, with the name and gains you choose.",
+        "switchHint": "Prices keep their number and each member moves to their balance in the other currency. Nothing is lost if you switch back.",
+        "name": "Name",
+        "defaultName": "credits",
+        "emoji": "Emoji",
+        "emojiHint": "Replaces the name after amounts."
+      },
+      "itemsCount_zero": "No items",
+      "itemsCount_one": "{{count}} item",
+      "itemsCount_other": "{{count}} items",
+      "addItem": "Add an item",
+      "shopEmptyTitle": "The shop is empty",
+      "shopEmptyDescription": "Sell a role, a service from your team or hidden content.",
+      "itemAdded": "Item added.",
+      "itemRemoved": "Item deleted.",
+      "sold_one": "{{count}} sold",
+      "sold_other": "{{count}} sold",
+      "contentMissing": "Content to add",
+      "soldOut": "Sold out",
+      "ordersChannel": "Orders channel",
+      "ordersChannelHint": "Your team receives the purchases to deliver here. Choose a private channel.",
+      "kinds": {
+        "role": {
+          "label": "A role",
+          "short": "Role",
+          "description": "Moddy gives it right away, forever or for a few days.",
+          "new": "Sell a role",
+          "section": "Duration and limits"
+        },
+        "custom": {
+          "label": "An item delivered by your team",
+          "short": "Delivered by the team",
+          "description": "A drawing, an emoji, a perk… anything you want.",
+          "new": "Sell a delivered item",
+          "section": "Delivery"
+        },
+        "secret": {
+          "label": "Hidden content",
+          "short": "Hidden content",
+          "description": "A code, a link or a text, sent privately to the buyer.",
+          "new": "Sell hidden content",
+          "section": "Hidden content"
+        }
+      },
+      "role": "Role for sale",
+      "itemName": "Name",
+      "itemDescription": "Description",
+      "itemImage": "Image",
+      "price": "Price",
+      "priceHint": "In {{currency}}.",
+      "days": "Role duration",
+      "daysHint": "0 to keep it forever.",
+      "question": "Question for the buyer",
+      "questionPlaceholder": "Which color do you want?",
+      "contentMode": "Each buyer receives",
+      "contentModes": {
+        "shared": "The same text",
+        "codes": "A different code"
+      },
+      "content": "Text sent",
+      "codes": "Codes for sale",
+      "codesHint": "One code per line. The item sells out after the last one.",
+      "contentStored": "A text is already saved.",
+      "codesLeft_zero": "Nothing left to sell.",
+      "codesLeft_one": "{{count}} code left to sell.",
+      "codesLeft_other": "{{count}} codes left to sell.",
+      "contentReplace": "Write here to replace what is left to sell",
+      "contentPlaceholders": {
+        "shared": "The link, code or text to send",
+        "codes": "CODE-1\nCODE-2"
+      },
+      "limits": "Limits",
+      "noLimit": "None",
+      "stock": "Copies",
+      "stockHint": "In total, including those already sold. 0 for no limit.",
+      "perMember": "Purchases per member",
+      "perMemberHint": "0 for no limit.",
+      "requiredRole": "Reserved for the role",
+      "everyone": "Everyone",
+      "stockSummary_one": "{{count}} copy",
+      "stockSummary_other": "{{count}} copies",
+      "perMemberSummary": "{{count}} per member",
+      "removeItem": "Delete the item",
+      "removeItemTitle": "Delete this item?",
+      "removeItemDescription": "Its image and hidden content will be deleted. Members keep what they bought.",
+      "oddiesFixed": "Moddy sets these amounts, the same on every server.",
+      "dailyLimit": "Maximum per day and per member",
+      "daily": "Daily gift",
+      "dailyAmount": "Amount",
+      "dailyTop": "By coming back every day, up to",
+      "activity": "Activity",
+      "bonuses": "Bonuses",
+      "dailyHint": "To be claimed every day. 0 to turn it off.",
+      "streak": "Reward consecutive days",
+      "streakHint": "The gift grows by 10% per day, up to {{top}}.",
+      "levelUp": "Level up",
+      "levelUpHint": "0 to turn it off.",
+      "errors": {
+        "name": "Give the item a name.",
+        "role": "Choose the role to sell.",
+        "ordersChannel": "Choose the orders channel."
       }
     },
     "status": {
@@ -2086,7 +2468,8 @@
       "myServers": "My Servers",
       "usefulLinks": "Useful Links",
       "myAccount": "My Account",
-      "assistant": "Assistant"
+      "assistant": "Assistant",
+      "pages": "Server pages"
     },
     "items": {
       "addModdyToServer": "Add Moddy to a server",
@@ -2101,7 +2484,8 @@
       "settings": "Settings",
       "logOut": "Log out",
       "brocoli": "Ask Brocoli"
-    }
+    },
+    "newTabPlaceholder": "Open a page in a new tab"
   },
   "notFound": {
     "title": "404 — Page not found",
@@ -2129,15 +2513,11 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "You have no notifications",
-    "unreadCount": "{{count}} unread",
-    "markAsRead": "Mark as read",
+    "empty": "No notifications",
     "markAllAsRead": "Mark all as read",
-    "close": "Close",
-    "loadMore": "Load more",
-    "refresh": "Refresh",
     "origin": {
-      "moddy": "Moddy"
+      "moddy": "Moddy",
+      "server": "A server"
     },
     "mention": {
       "user": "user",
@@ -2151,6 +2531,15 @@
     "reportBlock": {
       "moddy_authored": "This message is written by Moddy.",
       "official_guild": "This server is an official Moddy server."
+    },
+    "unread": "Unread",
+    "back": "Back to notifications",
+    "emptyDescription": "Messages from your servers and from Moddy will show up here.",
+    "loadError": "Your notifications could not be loaded.",
+    "period": {
+      "today": "Today",
+      "week": "Last seven days",
+      "older": "Older"
     }
   },
   "premium": {
@@ -2257,42 +2646,155 @@
   },
   "settings": {
     "title": "Settings",
-    "tabs": {
+    "sections": {
       "account": "Account",
+      "general": "General",
       "appearance": "Appearance",
-      "billing": "Billing"
+      "notifications": "Notifications",
+      "shortcuts": "Keyboard shortcuts",
+      "billing": "Subscription",
+      "privacy": "Privacy",
+      "help": "Help"
     },
     "account": {
-      "connectedWith": "Connected with",
-      "connected": "Connected",
-      "staffBadge": "Staff roles",
-      "discordBadges": "Discord badges"
+      "copyId": "Copy ID",
+      "idCopied": "ID copied",
+      "email": "Email address",
+      "servers": "My servers",
+      "serversHint": "Missing a server? Ask Discord for the list again.",
+      "refresh": "Refresh",
+      "refreshError": "The list could not be refreshed. Try again in a moment.",
+      "casesHint": "Your cases on servers",
+      "violationsHint": "Compliance with Moddy's terms of service",
+      "session": "Session on this browser"
+    },
+    "general": {
+      "language": "Language",
+      "languageHint": "For the dashboard, not for your servers",
+      "languageAuto": "Automatic",
+      "arrival": "On arrival",
+      "startPage": "Opening page",
+      "startServers": "My servers",
+      "startLast": "Last opened server",
+      "sidebar": "Sidebar",
+      "sidebarOpen": "Open",
+      "sidebarClosed": "Collapsed",
+      "sidebarLast": "As I left it",
+      "welcome": "Welcome message"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "themeAuto": "Automatic",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "textSize": "Text size",
+      "textNormal": "Normal",
+      "textLarge": "Large",
+      "textLarger": "Very large",
+      "motion": "Reduce animations",
+      "motionHint": "Windows and menus appear without transitions."
+    },
+    "notifications": {
+      "badge": "Unread message count",
+      "badgeHint": "Shown in your menu, next to Notifications",
+      "browser": "Browser notifications",
+      "browserHint": "While the dashboard is open, even in a hidden tab",
+      "unsupported": "This browser does not allow these notifications.",
+      "denied": "Your browser is blocking them. Allow them in the settings for this site.",
+      "test": "Your messages will show up here.",
+      "inbox": "Open my notifications"
+    },
+    "brocoli": {
+      "mode": "Mode for new conversations",
+      "send": "Send a message with",
+      "newlineShift": "Shift + Enter starts a new line.",
+      "newlineEnter": "Enter starts a new line."
+    },
+    "keys": {
+      "enter": "Enter",
+      "click": "Click",
+      "escape": "Esc"
+    },
+    "shortcuts": {
+      "search": "Search for a page or a server",
+      "sidebar": "Collapse or open the sidebar",
+      "newTab": "Open a link in a new tab",
+      "close": "Close a window"
+    },
+    "privacy": {
+      "reports": "Send error reports",
+      "reportsHint": "They help fix failures and include your IP address and the page involved.",
+      "terms": "Terms of service",
+      "clear": "Data in this browser",
+      "clearHint": "Your settings, tabs and read messages",
+      "clearAction": "Clear",
+      "clearTitle": "Clear the data in this browser?",
+      "clearDescription": "Your settings go back to their defaults, your tabs close and your notifications become unread again. You stay signed in."
+    },
+    "help": {
+      "support": "Contact support",
+      "supportHint": "On Moddy's Discord server",
+      "status": "Service status",
+      "statusHint": "Current outages and maintenance"
     },
     "billing": {
-      "title": "Subscription & Billing",
-      "description": "Manage your Moddy Max subscription.",
       "manageButton": "Manage subscription",
       "portalError": "Could not open billing portal. Please try again.",
-      "note": "You will be redirected to Stripe to manage your subscription.",
-      "activeTitle": "Moddy Max — Active",
       "renewsAt": "Renews on {{date}}",
       "tier": {
-        "monthly": "Monthly",
-        "yearly": "Yearly",
-        "free_trial": "Free trial"
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "free_trial": "free trial"
       },
       "servers": {
         "title": "Premium servers",
-        "usage": "{{count}}/{{max}} servers used",
-        "empty": "No servers linked yet. Add one below.",
-        "addPlaceholder": "Select a server to add...",
-        "noAvailable": "All your servers are already linked.",
+        "usage": "{{count}} of {{max}}",
         "addError": "Could not add this server. Please try again.",
         "removeError": "Could not remove this server. Please try again.",
         "alreadyLinked": "This server is already linked to your subscription.",
-        "addForbidden": "You must be an admin and Moddy must be on this server."
-      }
+        "addForbidden": "You must be an admin and Moddy must be on this server.",
+        "add": "Add a server",
+        "remove": "Remove",
+        "sanctioned": "Sanctioned",
+        "removeTitle": "Remove {{name}}?",
+        "removeDescription": "This server loses its Moddy Max benefits. You can add it again later."
+      },
+      "plan": "Moddy Max, {{tier}}",
+      "inactive": "This subscription is not active.",
+      "none": "No subscription",
+      "discover": "Discover Moddy Max",
+      "loadError": "Your subscription could not be loaded."
     }
+  },
+  "kit": {
+    "more": "More actions",
+    "retry": "Try again",
+    "loading": "Loading",
+    "errorTitle": "This page could not be loaded",
+    "send": "Send",
+    "unit": "Unit",
+    "units": {
+      "s": "seconds",
+      "min": "minutes",
+      "h": "hours",
+      "d": "days"
+    },
+    "page": "Page {{page}} of {{pages}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "dayShort": "d",
+    "image": {
+      "choose": "Choose",
+      "replace": "Replace",
+      "remove": "Remove: {{name}}"
+    },
+    "closeSelection": "Exit selection",
+    "removeFilter": "Remove filter: {{name}}",
+    "openImage": "Enlarge image",
+    "previousMatch": "Previous result",
+    "nextMatch": "Next result",
+    "clearSearch": "Clear search",
+    "back": "Back"
   },
   "common": {
     "yes": "Yes",
@@ -2332,17 +2834,17 @@
       "external": "External"
     },
     "action": {
-      "warn": "Warn",
-      "mute": "Mute",
+      "warn": "Warning",
+      "mute": "Timeout",
       "ban": "Ban",
       "kick": "Kick",
-      "restrict": "Restrict",
-      "revoke_access": "Revoke access"
+      "restrict": "Restriction",
+      "revoke_access": "Access removed"
     },
     "sanctionStatus": {
-      "active": "Active",
-      "expired": "Expired",
-      "revoked": "Revoked"
+      "active": "In effect",
+      "expired": "Ended",
+      "revoked": "Lifted"
     },
     "subjectType": {
       "discord_user": "Discord user",
@@ -2350,191 +2852,93 @@
       "moddy_user": "Moddy account",
       "external": "External"
     },
+    "subject": {
+      "member": "Member",
+      "guild": "Server"
+    },
     "scopeType": {
       "discord_guild": "Server",
       "network": "Network",
-      "platform": "Platform",
+      "platform": "Whole platform",
       "external_service": "External service"
     },
-    "appealRoute": {
-      "server": "Server moderators",
-      "team": "Moddy team"
-    },
     "appealStatus": {
-      "pending": "Pending",
-      "accepted": "Accepted",
-      "refused": "Refused",
-      "transformed": "Transformed",
-      "cancelled": "Cancelled"
-    },
-    "trigger": {
-      "manual": "manually",
-      "expiration": "on expiry",
-      "revocation": "after revocation",
-      "system": "by the system"
+      "pending": "pending",
+      "accepted": "accepted",
+      "refused": "refused",
+      "transformed": "measure changed",
+      "cancelled": "cancelled"
     },
     "actor": {
-      "moddy_staff": "Moddy Staff",
-      "automod": "AutoMod",
-      "system": "System",
-      "external": "External"
+      "moddy_staff": "Moddy team",
+      "automod": "Automod",
+      "system": "Moddy",
+      "external": "External service"
     },
-    "cancel": "Cancel",
+    "copied": "Copied",
+    "copyReference": "Copy reference",
+    "copySubjectId": "Copy member ID",
+    "copyGroupId": "Copy group ID",
     "my": {
-      "navTitle": "My cases",
-      "title": "My cases",
-      "description": "Every moderation case involving you across all servers.",
-      "emptyTitle": "No cases",
-      "emptyDescription": "You have no moderation cases. Good standing!"
+      "title": "My sanctions",
+      "emptyTitle": "No sanctions",
+      "emptyDescription": "You have never been sanctioned by a server that uses Moddy."
     },
     "guild": {
       "navTitle": "Moderation",
       "title": "Moderation",
-      "description": "Moderation cases scoped to {{guild}}.",
       "emptyTitle": "No cases",
-      "emptyDescription": "No moderation case has been opened for this server yet."
+      "emptyDescription": "Every sanction given on this server will open a case here."
+    },
+    "staff": {
+      "title": "Sanctions",
+      "emptyTitle": "No cases",
+      "emptyDescription": "Global and network sanctions will appear here."
     },
     "list": {
-      "searchPlaceholder": "Search by reference, reason or ID…",
-      "statusAll": "All statuses",
-      "actionAll": "All actions",
-      "emptyTitle": "No cases",
-      "emptyDescription": "No case matches the current filters.",
-      "loadMore": "Load more"
+      "search": "Search",
+      "noMatch": "No results",
+      "noMatchDescription": "Try another word, a reference, or remove a filter.",
+      "pick": "Choose a case",
+      "pickDescription": "Its reason, evidence and discussion will show here."
     },
-    "detail": {
-      "back": "Back",
-      "openedOn": "Opened on {{date}}",
-      "addSanction": "Add sanction",
-      "editReason": "Edit reason",
-      "close": "Close case",
-      "reopen": "Reopen case",
-      "activity": "Activity",
-      "subject": "Subject",
-      "scope": "Scope",
-      "issuer": "Issued by",
-      "group": "Group",
-      "dates": "Dates",
-      "created": "Created {{date}}",
-      "updated": "Updated {{date}}",
-      "sanctions": "Sanctions",
-      "appeals": "Appeals",
-      "save": "Save",
-      "closedSuccess": "Case closed.",
-      "reopenedSuccess": "Case reopened.",
-      "statusError": "Could not change the case status.",
-      "reasonSaved": "Reason updated.",
-      "reasonError": "Could not update the reason.",
-      "details": "Details",
-      "copy": "Copy",
-      "copyReference": "Copy reference",
-      "copyId": "Copy ID",
-      "copied": "Copied!"
-    },
-    "timeline": {
-      "empty": "No activity yet.",
-      "you": "You",
-      "internalNote": "Internal note",
-      "evidenceAutomod": "AutoMod evidence",
-      "severity": "Severity",
-      "confidence": "Confidence",
-      "viewMessage": "View message",
-      "appealOpened": "Appeal opened · {{route}}",
-      "appealDecision": "Appeal decision · {{status}}",
-      "sanctionAdded": "{{action}} sanction added",
-      "aSanction": "Sanction",
-      "sanctionRevoked": "Sanction revoked",
-      "sanctionExpired": "{{action}} sanction expired",
-      "status_open": "Case reopened {{trigger}}",
-      "status_closed": "Case closed {{trigger}}",
-      "statusChanged": "Status changed",
-      "evidenceLog": "AutoMod server log"
-    },
-    "composer": {
-      "placeholder": "Write a comment… (⌘+Enter to send)",
-      "notePlaceholder": "Write an internal note…",
-      "comment": "Comment",
-      "note": "Note",
-      "send": "Comment",
-      "addNote": "Add note",
-      "error": "Could not post your comment."
-    },
-    "sanctions": {
-      "empty": "No sanctions on this case.",
-      "until": "Until {{date}}",
-      "permanent": "Permanent",
-      "by": "By",
-      "revoke": "Revoke",
-      "revokeTitle": "Revoke this sanction?",
-      "revokeDescription": "The sanction becomes revoked and the matching Discord action is reversed by the bot.",
-      "revokeNotePlaceholder": "Reason for revocation (optional)…",
-      "revokeSuccess": "Sanction revoked.",
-      "revokeError": "Could not revoke the sanction."
-    },
-    "appeals": {
-      "empty": "No appeals.",
-      "decision": "Decision"
-    },
-    "addSanction": {
-      "title": "Add a sanction",
-      "description": "Add a sanction to this case. Adding an active sanction reopens the case.",
-      "confirm": "Add sanction",
-      "success": "Sanction added.",
-      "error": "Could not add the sanction."
-    },
-    "form": {
-      "caseType": "Case type",
-      "subjectType": "Subject type",
-      "subjectId": "Subject ID",
-      "subjectIdPlaceholder": "Discord ID…",
-      "scopeType": "Scope",
-      "scopeId": "Scope ID",
-      "scopeIdPlaceholder": "e.g. guild ID…",
-      "reason": "Reason",
-      "reasonPlaceholder": "Describe the reason for this case…",
-      "action": "Action",
-      "duration": "Duration",
-      "note": "Note",
-      "sanctionNotePlaceholder": "Note attached to the sanction…",
-      "initialComment": "Initial comment",
-      "initialCommentPlaceholder": "Optional first comment on the case…",
-      "optional": "optional",
-      "notTemporary": "This action is permanent and cannot be timed.",
-      "permanent": "Permanent",
-      "temporary": "Temporary",
-      "subject": "Subject",
-      "scope": "Scope",
-      "scopeIdOptional": "Scope ID (optional)"
-    },
-    "create": {
-      "new": "New case",
-      "title": "Create a case",
-      "description": "Open a new moderation case with an initial sanction.",
-      "confirm": "Create case",
-      "success": "Case {{reference}} created.",
-      "error": "Could not create the case.",
-      "errorSubject": "A subject ID is required.",
-      "errorReason": "A reason is required.",
-      "errorAction": "An action is required.",
-      "descriptionGlobal": "Open a global case (Moddy network). A global ban blacklists the subject."
+    "row": {
+      "open": "Open"
     },
     "toolbar": {
       "refresh": "Refresh",
-      "filter": "Filters",
-      "massAction": "Select multiple"
+      "select": "Select several cases"
+    },
+    "mass": {
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "selected_zero": "None selected",
+      "reopen": "Reopen",
+      "close": "Close",
+      "closed_one": "Case closed",
+      "closed_other": "{{count}} cases closed",
+      "reopened_one": "Case reopened",
+      "reopened_other": "{{count}} cases reopened",
+      "failed_one": "{{count}} case could not be changed",
+      "failed_other": "{{count}} cases could not be changed",
+      "confirmTitle_one": "Close this case?",
+      "confirmTitle_other": "Close these {{count}} cases?",
+      "confirmDescription": "Measures in effect stay in effect. You can reopen the cases later."
     },
     "filters": {
-      "subject": "User",
-      "issuer": "Author",
+      "open": "Filter",
       "status": "Status",
-      "action": "Sanction",
+      "action": "Measure",
+      "subject": "Member",
+      "issuer": "Sanctioned by",
       "date": "Date",
+      "all": "All",
+      "allActions": "All",
+      "anyDate": "Any",
+      "custom": "Exact dates",
       "dateFrom": "From",
       "dateTo": "To",
-      "remove": "Remove filter",
-      "add": "Filter",
-      "allUsed": "All filters in use",
-      "custom": "Custom range",
+      "by": "By {{name}}",
       "datePreset": {
         "today": "Today",
         "yesterday": "Yesterday",
@@ -2542,63 +2946,144 @@
         "last7": "Last 7 days",
         "last30": "Last 30 days",
         "thisMonth": "This month"
+      },
+      "remove": "Remove filter",
+      "add": "Filter"
+    },
+    "detail": {
+      "titleFor": "{{action}}: {{name}}",
+      "titleOf": "Case: {{name}}",
+      "status": "Status",
+      "sanctions": "Measures",
+      "issuer": "Sanctioned by",
+      "scope": "Scope",
+      "type": "Type",
+      "created": "Opened on",
+      "reference": "Reference",
+      "activity": "Activity",
+      "appeals": "Appeal",
+      "editReason": "Edit reason",
+      "close": "Close case",
+      "reopen": "Reopen case",
+      "save": "Save",
+      "closedSuccess": "Case closed",
+      "reopenedSuccess": "Case reopened",
+      "statusError": "The status could not be changed",
+      "reasonSaved": "Reason updated",
+      "reasonError": "The reason could not be updated"
+    },
+    "timeline": {
+      "internalNote": "Internal note",
+      "someMeasure": "measure",
+      "opened": "{{name}} opened the case",
+      "added": "Measure applied: {{action}}",
+      "added_by": "{{name}} applied a measure: {{action}}",
+      "revoked": "Measure lifted: {{action}}",
+      "revoked_by": "{{name}} lifted a measure: {{action}}",
+      "expired": "Measure ended: {{action}}",
+      "closed": "Case closed",
+      "closed_by": "{{name}} closed the case",
+      "reopened": "Case reopened",
+      "reopened_by": "{{name}} reopened the case",
+      "closedAuto": "Case closed, no measure left in effect",
+      "reopenedAuto": "Case reopened",
+      "appealed": "Sanction appealed",
+      "other": "Case updated",
+      "openedWith": "{{name}} opened the case: {{action}}"
+    },
+    "composer": {
+      "placeholder": "Leave a comment",
+      "error": "Your comment was not sent"
+    },
+    "sanctions": {
+      "empty": "No measure on this case.",
+      "until": "Until {{date}}",
+      "permanent": "No end date",
+      "revoke": "Lift",
+      "revokeTitle": "Lift this measure?",
+      "revokeDescription": "{{action}}: the measure stops applying on Discord. The case keeps a record of it.",
+      "revokeNote": "Reason, optional",
+      "revokeSuccess": "Measure lifted",
+      "revokeError": "The measure could not be lifted"
+    },
+    "appeals": {
+      "opened_server": "{{name}} appealed to the server: {{action}}",
+      "opened_team": "{{name}} appealed to the Moddy team: {{action}}",
+      "decided": "Appeal {{status}}",
+      "transformed": "Measure replaced with: {{action}}"
+    },
+    "addSanction": {
+      "title": "Add a measure",
+      "reopens": "This case is closed: a new measure reopens it.",
+      "confirm": "Add",
+      "success": "Measure added",
+      "error": "The measure could not be added"
+    },
+    "form": {
+      "measure": "Measure",
+      "end": "Duration",
+      "duration": "For",
+      "errorDuration": "Enter a duration",
+      "note": "Note",
+      "notePlaceholder": "Optional",
+      "reason": "Reason",
+      "reasonPlaceholder": "What happened?",
+      "target": "Target",
+      "targetId": "ID",
+      "scopeId": "Scope ID",
+      "optional": "Optional",
+      "durations": {
+        "never": "No end",
+        "hour": "1 hour",
+        "day": "1 day",
+        "week": "7 days",
+        "month": "30 days",
+        "custom": "Custom"
       }
     },
-    "mass": {
-      "selectOne": "Select case",
-      "selectedCount": "{{count}} selected",
-      "reopen": "Reopen",
-      "close": "Close",
-      "clear": "Clear",
-      "done": "{{count}} case(s) updated.",
-      "partialError": "{{count}} could not be updated.",
-      "confirmCloseTitle": "Close selected cases?",
-      "confirmCloseDescription": "{{count}} case(s) will be closed and locked. This can be reversed by reopening them."
-    },
-    "row": {
-      "openCase": "Open case",
-      "copyReference": "Copy reference",
-      "copySubjectId": "Copy subject ID",
-      "copied": "Copied to clipboard."
+    "create": {
+      "new": "New case",
+      "descriptionGlobal": "The measure applies everywhere Moddy is present.",
+      "confirm": "Open case",
+      "success": "Case {{reference}} opened",
+      "error": "The case could not be opened",
+      "errorSubject": "Enter who is concerned",
+      "errorReason": "Enter the reason"
     },
     "evidence": {
       "title": "Evidence",
-      "citedMessage": "Cited message",
-      "noContent": "No text content.",
+      "noContent": "Message without text",
       "viewOnDiscord": "View on Discord",
-      "profileOrigin": {
-        "profil_avatar": "Profile: avatar",
-        "profil_banniere": "Profile: banner",
-        "profil_pseudo": "Profile: username"
-      },
-      "addedBy": "Added by",
-      "reason": "Reason",
-      "explanation": "Explanation",
-      "signalSource": "Signal source",
-      "detectorScore": "Detector score",
-      "viewContext": "View conversation context",
-      "contextTitle": "Conversation context",
-      "contextDescription": "The messages leading up to the one flagged by AutoMod.",
-      "flagged": "Flagged",
+      "addedBy": "Added by {{name}}",
       "image": "Image",
       "video": "Video",
-      "openOriginal": "Open original",
-      "imagePreview": "Image preview"
+      "file": "File",
+      "openOriginal": "Open",
+      "category": "Violation",
+      "origin": "Origin",
+      "reason": "Reason",
+      "explanation": "Explanation",
+      "severity": "Severity",
+      "confidence": "Confidence",
+      "context": "Conversation",
+      "flagged": "Flagged",
+      "level": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "profileOrigin": {
+        "profil_avatar": "Avatar",
+        "profil_banniere": "Banner",
+        "profil_pseudo": "Display name"
+      }
     }
   },
   "violations": {
     "title": "Violations",
-    "description": "Moddy sanctions breaches of its usage rules. This page lists what your account or your servers were flagged for, what it actually changes, and how to contest it. The rules are set out in",
-    "termsLink": "our Terms of Use",
-    "scaleTitle": "Your account standing",
     "refresh": "Refresh",
-    "appeal": "Contest this decision",
-    "locked": "Unavailable",
-    "viewOnly": "View only",
-    "guildSuspendedShort": "Server suspended",
     "premiumBlockedTitle": "Moddy Max unavailable",
     "premiumBlocked": "You cannot subscribe while a sanction is on your account. An existing paid subscription stays manageable and cancellable.",
-    "premiumGuildBlocked": "This server is sanctioned and cannot be attached to a subscription.",
     "premiumSuspendedTitle": "Subscription suspended by a sanction",
     "premiumSuspendedDescription": "Your subscription still exists and is still paid, but the sanction makes it inoperative: Max features no longer apply. It will be cancelled, without refund, if the sanction is not lifted in time.",
     "level": {
@@ -2609,7 +3094,7 @@
     },
     "ladder": {
       "none": "All good",
-      "warn": "Warning",
+      "warn": "Warned",
       "limited": "Limited",
       "suspended": "Suspended"
     },
@@ -2623,93 +3108,83 @@
       "expired": "Expired",
       "revoked": "Lifted"
     },
-    "scope": {
-      "all": "All",
-      "active": "Active",
-      "user": "My account",
-      "guilds": "My servers"
-    },
     "status": {
       "none": {
-        "title": "No active sanction",
-        "description": "Nothing is held against you: you have access to all of Moddy."
+        "title": "Your account is in good standing",
+        "description": "Nothing is held against you, you have access to all of Moddy."
       },
       "warn": {
         "title": "You have received a warning",
-        "description": "A breach of our rules was found and recorded. Nothing is blocked for now — your access to Moddy is exactly what it was. Another breach, however, leads to a limitation."
+        "description": "Nothing is blocked. Another breach would lead to a limitation."
       },
       "limited": {
         "title": "Your access is limited",
-        "description": "Moddy keeps running on your servers and you can still adjust everything already set up. Two things are closed to you: subscribing to Moddy Max, and putting into service a module you had never configured before."
+        "description": "Moddy keeps running on your servers."
       },
       "suspended": {
         "title": "Your access is suspended",
-        "description": "You no longer have access to the dashboard or to Moddy. This page is what remains, to understand why and to contest it."
-      }
+        "description": "You no longer have access to the dashboard or to Moddy."
+      },
+      "serversOnly": "The active sanction targets one of your servers, not your account."
     },
     "list": {
-      "activeTitle": "Active",
+      "active": "Active violations",
+      "past": "Past violations",
       "resolved": "Closed",
-      "emptyTitle": "No violations",
-      "emptyDescription": "Nothing has been held against your account or your servers.",
-      "affects": "Affects",
-      "moreServers": "+{{count}} servers"
+      "showAll": "Show all ({{count}})",
+      "loadError": "Your violations could not be loaded.",
+      "moreServers_one": "{{count}} more server",
+      "moreServers_other": "{{count}} more servers"
     },
     "detail": {
-      "back": "Back",
       "breadcrumb": "Violation",
-      "openedOn": "Recorded on {{date}}",
-      "created": "Recorded {{date}}",
-      "details": "Details",
       "subjects": "Who is affected",
-      "measures": "Measures taken",
-      "dates": "Date",
-      "applies": "What this changes",
+      "details": "Details",
+      "recordedOn": "Recorded on",
+      "issuer": "Issued by",
+      "issuedByModdy": "The Moddy team",
       "until": "Until {{date}}",
       "permanent": "Permanent",
-      "notFoundTitle": "Violation not found",
       "notFoundDescription": "This violation does not exist, or it does not concern you.",
-      "appealTitle": "Think this is a mistake?",
-      "appealDescription": "Contests are handled on the Moddy support server, where a team member picks the case back up. Contesting does not pause the sanction: it stays in force while it is reviewed.",
-      "issuedBy": "Issued by {{issuer}}",
-      "issuedByModdy": "the Moddy team"
+      "loadError": "This violation could not be loaded.",
+      "reference_one": "Reference",
+      "reference_other": "References"
     },
     "enforcement": {
       "title": {
-        "pending": "What happens next",
+        "pending": "The measures are about to be applied",
         "halted": "Contest under review",
-        "executed": "Measures applied",
-        "cancelled": "Cancelled"
+        "executed": "Measures applied"
       },
-      "pendingDescription": "Unless a contest succeeds before {{date}}, the measures below will be applied.",
-      "haltedDescription": "The team paused the countdown while your contest is reviewed. The sanction itself stays in force.",
+      "pendingDescription": "Unless a contest is accepted before {{date}}, the measures will be applied.",
+      "haltedDescription": "The countdown is paused. The sanction stays in place during the review.",
+      "inDays": "You have {{days}}d {{hours}}h left to contest",
+      "inHours": "You have {{hours}}h {{minutes}}min left to contest",
+      "inMinutes": "You have {{minutes}} min left to contest",
       "executedDescription": "The measures were applied on {{date}}.",
-      "inDays": "{{days}}d {{hours}}h left",
-      "inHours": "{{hours}}h {{minutes}}min left",
-      "inMinutes": "{{minutes}} min left",
       "premiumWarning": "Your paid subscription will be cancelled at the deadline, without refund."
     },
     "banner": {
       "seeDetails": "See details",
-      "until": "Until {{date}}",
+      "until": "Until {{date}}.",
       "userLimitedTitle": "Your access to Moddy is limited",
-      "userLimitedDescription": "You can still adjust the modules already set up. Subscribing to Moddy Max and putting a new module into service are closed to you.",
+      "userLimitedDescription": "You can no longer subscribe to Moddy Max or enable a new module. The ones already set up stay editable.",
       "guildLimitedTitle": "This server is limited",
-      "guildLimitedDescription": "Moddy keeps running on {{guild}}, but Automod is off there and no new module can be put into service.",
+      "guildLimitedDescription": "Automod is off here, and no new module can be enabled. Everything else works.",
       "guildSuspendedTitle": "This server is suspended",
       "guildSuspendedDescription": "Moddy has left {{guild}}. Its settings are no longer reachable.",
-      "newModuleBlockedTitle": "This module cannot be put into service",
-      "newModuleBlockedDescription": "A sanction forbids enabling a module that has never been configured. The ones already set up stay fully editable.",
+      "newModuleBlockedTitle": "This module cannot be enabled",
+      "newModuleBlockedDescription": "A sanction prevents enabling a new module. The ones already set up stay editable.",
       "automodBlockedTitle": "Automod is off here",
-      "automodBlockedDescription": "A sanction on this server turned Automod off: its settings are frozen until the sanction is lifted."
+      "automodBlockedDescription": "A sanction targets this server. Your settings are kept and will come back once it is lifted."
     },
     "errors": {
       "default": "Action refused by a sanction",
       "user_suspended": "Your account is suspended",
       "guild_suspended": "This server is suspended",
-      "premium_blocked_user": "Subscribing is closed while your account is sanctioned",
+      "premium_blocked_user": "You cannot subscribe while your account is sanctioned",
       "premium_blocked_guild": "This server cannot be attached to a subscription",
-      "new_module_blocked": "You cannot put a new module into service",
+      "new_module_blocked": "You cannot enable a new module",
       "automod_ai_blocked": "Automod is off on this server"
     },
     "errorSubject": {
@@ -2719,22 +3194,39 @@
     "errorReferences": "{{refs}}",
     "suspended": {
       "title": "Your access to Moddy is suspended",
-      "headlinePrefix": "Your access to Moddy is",
-      "description": "A breach of our rules ended your access. This page stays available so you can see what you were flagged for and contest it. The rules are set out in",
+      "description": "A breach of our rules ended your access. You can contest this decision.",
+      "why": "What you were flagged for",
       "recheck": "Check again",
-      "pastRecord": "Past violations",
-      "billingTitle": "Billing",
-      "billingDescription": "A sanction never touches your money: your invoices stay readable and your subscription cancellable at any time.",
       "billingAction": "Manage billing",
+      "billingDescription": "Your invoices and subscription stay accessible",
       "billingError": "Could not open the billing portal. Try again in a moment.",
-      "backToSummary": "Back to summary",
+      "backToSummary": "Summary",
       "emptyTitle": "Details unavailable",
-      "emptyDescription": "The sanction details could not be loaded. Contact support with your account ID.",
-      "activeRecord": "Active violations"
+      "emptyDescription": "The sanction details could not be loaded. Contact support."
     },
     "subject": {
-      "you": "your account",
+      "youTitle": "Your account",
       "guild": "this server"
+    },
+    "terms": "Terms of Use",
+    "termsDescription": "The rules that apply to your account and your servers",
+    "access": {
+      "title": "What this changes",
+      "premium": "Subscribe to Moddy Max",
+      "newModule": "Enable a new module",
+      "existing": "Edit the modules already set up",
+      "closed": "Unavailable",
+      "open": "Available"
+    },
+    "contest": {
+      "action": "Contest",
+      "title": "Contest the sanction",
+      "description": "Write to the team on the Moddy support server. Someone will review the decision.",
+      "open": "Open support",
+      "reference_one": "Reference to give",
+      "reference_other": "References to give",
+      "meanwhile": "During the review",
+      "stays": "The sanction stays in place"
     }
   },
   "brocoli": {
@@ -3224,9 +3716,23 @@
       "invalid": "Enter a valid user ID (17 to 20 digits).",
       "notFound": "User not found",
       "clear": "Clear the user"
+    },
+    "guild": {
+      "placeholder": "Choose a server",
+      "search": "Search for a server",
+      "empty": "No other server"
     }
   },
   "apiDown": {
     "title": "Moddy is unavailable"
+  },
+  "workspace": {
+    "new": "New tab",
+    "close": "Close {{name}}",
+    "list": "Open tabs",
+    "unsaved": "Not saved",
+    "confirmTitle": "Close without saving?",
+    "confirmDescription": "Your changes to \"{{name}}\" will be lost.",
+    "confirmAction": "Close tab"
   }
 }

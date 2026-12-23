@@ -1,10 +1,4 @@
-import { UsersIcon, UserCogIcon, CircleDotIcon, GavelIcon, CalendarIcon } from '@/components/icons'
-import type { IconComponent } from "@/components/icons"
-import type { CaseStatus, SanctionAction } from "@/types/cases"
-
-// ─── Modèle de filtres (partagé, sans JSX) ────────────────────────────────────
-
-export type FilterKey = "subject" | "issuer" | "status" | "action" | "date"
+import type { CaseFilters, CaseStatus, SanctionAction } from "@/types/cases"
 
 export const DATE_PRESETS = ["today", "yesterday", "thisWeek", "last7", "last30", "thisMonth"] as const
 export type DatePreset = (typeof DATE_PRESETS)[number]
@@ -14,86 +8,57 @@ export interface CaseFilterValues {
   issuer?: string
   status?: CaseStatus
   action?: SanctionAction
-  since?: string
-  until?: string
-  /** Préréglage de date choisi (UI seulement — sert au libellé du chip). */
-  datePreset?: DatePreset
+  /** Période choisie. `custom` lit `from` et `to`. */
+  date?: DatePreset | "custom"
+  /** Jours au format `aaaa-mm-jj`, bornes comprises. */
+  from?: string
+  to?: string
 }
 
-export const ALL_FILTER_KEYS: FilterKey[] = ["subject", "issuer", "status", "action", "date"]
+const DAY = 86_400_000
 
-export const FILTER_META: Record<FilterKey, { icon: IconComponent; labelKey: string }> = {
-  subject: { icon: UsersIcon, labelKey: "cases.filters.subject" },
-  issuer: { icon: UserCogIcon, labelKey: "cases.filters.issuer" },
-  status: { icon: CircleDotIcon, labelKey: "cases.filters.status" },
-  action: { icon: GavelIcon, labelKey: "cases.filters.action" },
-  date: { icon: CalendarIcon, labelKey: "cases.filters.date" },
-}
-
-/** Convertit un préréglage en bornes `since`/`until` (ISO). */
-export function datePresetRange(p: DatePreset): { since: string; until: string } {
-  const start = new Date()
-  const end = new Date()
-  switch (p) {
+function presetRange(preset: DatePreset): { since: string; until?: string } {
+  const midnight = new Date()
+  midnight.setHours(0, 0, 0, 0)
+  const from = (days: number) => {
+    const d = new Date(midnight)
+    d.setDate(d.getDate() - days)
+    return d.toISOString()
+  }
+  switch (preset) {
     case "today":
-      start.setHours(0, 0, 0, 0)
-      break
+      return { since: from(0) }
     case "yesterday":
-      start.setDate(start.getDate() - 1)
-      start.setHours(0, 0, 0, 0)
-      end.setDate(end.getDate() - 1)
-      end.setHours(23, 59, 59, 999)
-      break
-    case "thisWeek": {
-      // Semaine ISO (lundi → aujourd'hui).
-      const day = (start.getDay() + 6) % 7
-      start.setDate(start.getDate() - day)
-      start.setHours(0, 0, 0, 0)
-      break
-    }
+      return { since: from(1), until: new Date(midnight.getTime() - 1).toISOString() }
+    case "thisWeek":
+      // La semaine commence le lundi.
+      return { since: from((midnight.getDay() + 6) % 7) }
     case "last7":
-      start.setDate(start.getDate() - 7)
-      break
+      return { since: new Date(Date.now() - 7 * DAY).toISOString() }
     case "last30":
-      start.setDate(start.getDate() - 30)
-      break
+      return { since: new Date(Date.now() - 30 * DAY).toISOString() }
     case "thisMonth":
-      start.setDate(1)
-      start.setHours(0, 0, 0, 0)
-      break
-  }
-  return { since: start.toISOString(), until: end.toISOString() }
-}
-
-/** Un filtre est « renseigné » (a une valeur exploitable). */
-export function hasValue(key: FilterKey, v: CaseFilterValues): boolean {
-  switch (key) {
-    case "subject":
-      return !!v.subject?.trim()
-    case "issuer":
-      return !!v.issuer?.trim()
-    case "status":
-      return !!v.status
-    case "action":
-      return !!v.action
-    case "date":
-      return !!v.since || !!v.until
+      return { since: from(midnight.getDate() - 1) }
   }
 }
 
-/** Nombre de filtres réellement renseignés. */
-export function countFilters(v: CaseFilterValues, keys: FilterKey[]): number {
-  return keys.filter((k) => hasValue(k, v)).length
-}
-
-/** Convertit les valeurs de filtre UI en query params d'API. */
-export function filterValuesToApi(v: CaseFilterValues): Record<string, string | undefined> {
+/** À calculer quand le filtre change, pas à chaque rendu : les bornes contiennent l'heure. */
+export function filterValuesToApi(v: CaseFilterValues): CaseFilters {
+  const range =
+    v.date === "custom"
+      ? {
+          since: v.from ? new Date(`${v.from}T00:00:00`).toISOString() : undefined,
+          until: v.to ? new Date(`${v.to}T23:59:59`).toISOString() : undefined,
+        }
+      : v.date
+        ? presetRange(v.date)
+        : {}
   return {
-    ...(v.subject ? { subject_type: "discord_user", subject_id: v.subject } : {}),
+    ...(v.subject ? { subject_type: "discord_user" as const, subject_id: v.subject } : {}),
     ...(v.issuer ? { issuer_id: v.issuer } : {}),
     ...(v.status ? { status: v.status } : {}),
     ...(v.action ? { action: v.action } : {}),
-    ...(v.since ? { since: v.since } : {}),
-    ...(v.until ? { until: v.until } : {}),
+    ...(range.since ? { since: range.since } : {}),
+    ...(range.until ? { until: range.until } : {}),
   }
 }

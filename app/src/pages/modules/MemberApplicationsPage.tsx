@@ -1,36 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
-import { AddIcon, AlertCircleIcon, ClockIcon, CloseIcon, TriangleAlertIcon } from "@/components/icons"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ChannelPicker, RoleMultiPicker } from "@/components/pickers"
-import { UnsavedBar } from "@/components/unsaved-bar"
+  ChannelRow,
+  LinkRow,
+  ModulePage,
+  Notice,
+  RolesRow,
+  Section,
+  SettingsPage,
+  TextListRow,
+} from "@/components/kit"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
 import { ApiError } from "@/lib/auth"
@@ -83,6 +65,7 @@ function MemberApplicationsView() {
   const { selectedGuildId, channels, roles, syncModule } = useGuildContext()
   const guildId = selectedGuildId as string
   const gates = useSanctionGates(guildId)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const [saved, setSaved] = useState<MemberApplicationsConfig | null>(null)
   const [draft, setDraft] = useState<MemberApplicationsConfig | null>(null)
@@ -239,7 +222,7 @@ function MemberApplicationsView() {
     setServerError(null)
   }, [saved])
 
-  /** Réinitialisation (menu de l'en-tête) : DELETE, puis formulaire vierge. */
+  /** Réinitialisation (menu de l’en-tête) : DELETE, puis formulaire vierge. */
   const handleReset = useCallback(async () => {
     logger.event("module:member_applications", "Delete")
     await deleteMemberApplicationsConfig(guildId)
@@ -248,6 +231,7 @@ function MemberApplicationsView() {
     setDraft(fresh)
     setIsConfigured(false)
     setFieldErrors({})
+    setBadReasons(new Set())
     setServerError(null)
     syncModule(MODULE_ID, null)
     void loadDiagnostics()
@@ -255,183 +239,110 @@ function MemberApplicationsView() {
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
-  const notices = memberApplicationsNotices(diagnostics)
+  const openView = (view: "reasons" | null) => setSearchParams(view ? { view } : {})
+  const form = { dirty: isDirty, saving: isSaving, onSave: handleSave, onDiscard: handleDiscard }
+  const ready = !isLoading && draft && saved
+  const serverNotice = serverError && (
+    <Notice tone="danger" title={t(`${E}.errors.discordCheckTitle`)}>
+      {serverError}
+    </Notice>
+  )
+
+  // Les motifs ont leur page, dans le même brouillon et la même barre.
+  if (ready && searchParams.get("view") === "reasons") {
+    const reasons = draft.rejection_reasons
+    return (
+      <SettingsPage
+        title={t(`${E}.rejectionReasons`)}
+        description={t(`${E}.rejectionReasonsDescription`)}
+        back={{ label: t(`${E}.name`), onClick: () => openView(null) }}
+        form={form}
+        notice={serverNotice}
+      >
+        <Section>
+          <TextListRow
+            label={t(`${E}.reasonsLabel`)}
+            description={t(`${E}.reasonsUsed`, { used: reasons.length, max: limits.rejection_reasons })}
+            error={fieldErrors.rejection_reasons}
+            invalid={badReasons}
+            value={reasons}
+            onChange={(rejection_reasons) => patch({ rejection_reasons })}
+            addLabel={t(`${E}.addReason`)}
+            itemLabel={(index) => t(`${E}.rejectionReasonLabel`, { index: index + 1 })}
+            removeLabel={t(`${E}.removeReason`)}
+            placeholder={t(`${E}.rejectionReasonPlaceholder`)}
+            max={limits.rejection_reasons}
+            maxLength={limits.rejection_reason_length}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
+  const reasonCount = draft?.rejection_reasons.filter((r) => r.trim()).length ?? 0
 
   return (
     <ModulePage
       moduleId={MODULE_ID}
-      loading={isLoading || !draft || !saved}
+      loading={!ready}
       error={loadError}
       onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId={MODULE_ID} onReset={handleReset} />}
-    >
-      {draft && saved && (
+      onReset={handleReset}
+      form={form}
+      notice={
         <>
-          {notices.map((notice) => (
-            <Alert key={notice.key} variant={notice.level === "error" ? "destructive" : "default"}>
-              {notice.level === "error" ? <AlertCircleIcon /> : <TriangleAlertIcon />}
-              <AlertTitle>{t(`${E}.diagnostics.${notice.key}Title`)}</AlertTitle>
-              <AlertDescription>{t(`${E}.diagnostics.${notice.key}`, notice.params)}</AlertDescription>
-            </Alert>
+          {memberApplicationsNotices(diagnostics).map((notice) => (
+            <Notice
+              key={notice.key}
+              tone={notice.level === "error" ? "danger" : "warning"}
+              title={t(`${E}.diagnostics.${notice.key}Title`)}
+            >
+              {t(`${E}.diagnostics.${notice.key}`, notice.params)}
+            </Notice>
           ))}
-
-          {serverError && (
-            <Alert variant="destructive">
-              <AlertCircleIcon />
-              <AlertTitle>{t(`${E}.errors.discordCheckTitle`)}</AlertTitle>
-              <AlertDescription>{serverError}</AlertDescription>
-            </Alert>
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t(`${E}.configTitle`)}</CardTitle>
-              <CardDescription>{t(`${E}.configDescription`)}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field data-invalid={fieldErrors.channel_id ? true : undefined}>
-                  <FieldLabel htmlFor="ma-channel">{t(`${E}.channel`)}</FieldLabel>
-                  <ChannelPicker
-                    id="ma-channel"
-                    value={draft.channel_id}
-                    channels={textChannels}
-                    onChange={(channel_id) => patch({ channel_id })}
-                    placeholder={t("modules.selectChannel")}
-                    allowNone
-                    noneLabel={t(`${E}.noChannel`)}
-                    aria-invalid={Boolean(fieldErrors.channel_id) || undefined}
-                  />
-                  <FieldDescription>{t(`${E}.channelDescription`)}</FieldDescription>
-                  <FieldError>{fieldErrors.channel_id}</FieldError>
-                </Field>
-
-                <Field data-invalid={fieldErrors.ping_role_ids ? true : undefined}>
-                  <FieldLabel htmlFor="ma-ping-roles">{t(`${E}.pingRoles`)}</FieldLabel>
-                  <RoleMultiPicker
-                    id="ma-ping-roles"
-                    value={draft.ping_role_ids}
-                    roles={roleOptions}
-                    max={limits.ping_roles}
-                    onChange={(ping_role_ids) => patch({ ping_role_ids })}
-                    placeholder={t(`${E}.addRole`)}
-                    aria-invalid={Boolean(fieldErrors.ping_role_ids) || undefined}
-                  />
-                  <FieldDescription>{t(`${E}.pingRolesDescription`)}</FieldDescription>
-                  <FieldError>{fieldErrors.ping_role_ids}</FieldError>
-                </Field>
-
-                <Field data-invalid={fieldErrors.reviewer_role_ids ? true : undefined}>
-                  <FieldLabel htmlFor="ma-reviewer-roles">{t(`${E}.reviewerRoles`)}</FieldLabel>
-                  <RoleMultiPicker
-                    id="ma-reviewer-roles"
-                    value={draft.reviewer_role_ids}
-                    roles={roleOptions}
-                    max={limits.reviewer_roles}
-                    onChange={(reviewer_role_ids) => patch({ reviewer_role_ids })}
-                    placeholder={t(`${E}.addRole`)}
-                    aria-invalid={Boolean(fieldErrors.reviewer_role_ids) || undefined}
-                  />
-                  <FieldDescription>{t(`${E}.reviewerRolesDescription`)}</FieldDescription>
-                  <FieldError>{fieldErrors.reviewer_role_ids}</FieldError>
-                </Field>
-
-                <RejectionReasonsField
-                  reasons={draft.rejection_reasons}
-                  max={limits.rejection_reasons}
-                  maxLength={limits.rejection_reason_length}
-                  error={fieldErrors.rejection_reasons}
-                  badIndexes={badReasons}
-                  onChange={(rejection_reasons) => patch({ rejection_reasons })}
-                />
-              </FieldGroup>
-            </CardContent>
-          </Card>
-
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ClockIcon className="size-3.5 shrink-0" />
-            {t(`${E}.applyDelayHint`)}
-          </p>
-
-          <UnsavedBar isDirty={isDirty} isSaving={isSaving} onSave={handleSave} onDiscard={handleDiscard} />
+          {serverNotice}
         </>
+      }
+    >
+      {draft && (
+        <Section title={t(`${E}.reviewTitle`)} description={t(`${E}.reviewDescription`)}>
+          <ChannelRow
+            label={t(`${E}.channel`)}
+            description={t(`${E}.channelDescription`)}
+            error={fieldErrors.channel_id}
+            value={draft.channel_id}
+            channels={textChannels}
+            onChange={(channel_id) => patch({ channel_id })}
+            placeholder={t(`${E}.noChannel`)}
+            optional
+          />
+          <RolesRow
+            label={t(`${E}.reviewerRoles`)}
+            description={t(`${E}.reviewerRolesDescription`)}
+            error={fieldErrors.reviewer_role_ids}
+            value={draft.reviewer_role_ids}
+            roles={roleOptions}
+            max={limits.reviewer_roles}
+            onChange={(reviewer_role_ids) => patch({ reviewer_role_ids })}
+            placeholder={t(`${E}.addRole`)}
+          />
+          <RolesRow
+            label={t(`${E}.pingRoles`)}
+            error={fieldErrors.ping_role_ids}
+            value={draft.ping_role_ids}
+            roles={roleOptions}
+            max={limits.ping_roles}
+            onChange={(ping_role_ids) => patch({ ping_role_ids })}
+            placeholder={t(`${E}.addRole`)}
+          />
+          <LinkRow
+            label={t(`${E}.rejectionReasons`)}
+            error={fieldErrors.rejection_reasons && t(`${E}.reasonsInvalid`)}
+            value={reasonCount ? t(`${E}.reasonCount`, { count: reasonCount }) : t(`${E}.noReason`)}
+            onClick={() => openView("reasons")}
+          />
+        </Section>
       )}
     </ModulePage>
-  )
-}
-
-/**
- * Motifs de refus proposés sur la carte d'examen. Le candidat voit le motif
- * choisi : la description du champ le dit.
- */
-function RejectionReasonsField({
-  reasons,
-  max,
-  maxLength,
-  error,
-  badIndexes,
-  onChange,
-}: {
-  reasons: string[]
-  max: number
-  maxLength: number
-  error?: string
-  badIndexes: Set<number>
-  onChange: (reasons: string[]) => void
-}) {
-  const { t } = useTranslation()
-  const isFull = reasons.length >= max
-
-  return (
-    <FieldSet data-invalid={error ? true : undefined}>
-      <FieldLegend variant="label">{t(`${E}.rejectionReasons`)}</FieldLegend>
-      <FieldDescription>
-        {t(`${E}.rejectionReasonsDescription`)}
-        {reasons.length >= max - 1 && ` ${reasons.length}/${max}`}
-      </FieldDescription>
-      <FieldGroup className="gap-2">
-        {reasons.map((reason, index) => (
-          <Field key={index} data-invalid={badIndexes.has(index) ? true : undefined}>
-            <FieldLabel htmlFor={`ma-reason-${index}`} className="sr-only">
-              {t(`${E}.rejectionReasonLabel`, { index: index + 1 })}
-            </FieldLabel>
-            <InputGroup>
-              <InputGroupInput
-                id={`ma-reason-${index}`}
-                value={reason}
-                maxLength={maxLength}
-                aria-invalid={badIndexes.has(index) || undefined}
-                placeholder={t(`${E}.rejectionReasonPlaceholder`)}
-                onChange={(e) => onChange(reasons.map((r, i) => (i === index ? e.target.value : r)))}
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupText className="tabular-nums">
-                  {reason.trim().length}/{maxLength}
-                </InputGroupText>
-                <InputGroupButton
-                  size="icon-xs"
-                  aria-label={t(`${E}.removeReason`)}
-                  onClick={() => onChange(reasons.filter((_, i) => i !== index))}
-                >
-                  <CloseIcon />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </Field>
-        ))}
-      </FieldGroup>
-      <FieldError>{error}</FieldError>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        disabled={isFull}
-        onClick={() => onChange([...reasons, ""])}
-      >
-        <AddIcon data-icon="inline-start" />
-        {t(`${E}.addReason`)}
-      </Button>
-    </FieldSet>
   )
 }

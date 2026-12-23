@@ -30,3 +30,7 @@
 ## 6. Suites possibles
 - Pas de fiche utilisateur / serveur dans le panel (`getUserProfile`, `updateUserAttributes`, `getGuildStaff` existent côté service mais ne sont pas branchés).
 - Sanctions et Budget IA n'ont pas été modifiés (aucun défaut trouvé).
+
+## 2026-12-23 — fusion avec `main`
+
+`main` a remplacé le fil d'Ariane et ajouté la recherche « nouvel onglet » : les deux suivent maintenant `lib/staff-access.ts`, comme la page et la barre latérale (onglets permis par les rôles seulement, et le titre correct pour le budget Automod).

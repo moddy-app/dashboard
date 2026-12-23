@@ -1,0 +1,669 @@
+import { useId, useState, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router-dom"
+
+import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, MemberPicker, RoleMultiPicker, RolePicker, UserIdPicker } from "@/components/pickers"
+import { GuildPicker, type GuildPickerProps } from "@/components/pickers/guild-picker"
+import type { ChannelKind } from "@/components/pickers/channel-picker"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
+import { QuietActions } from "@/components/kit/quiet"
+import { FieldRow, type ValueRowProps } from "@/components/kit/row"
+import { space } from "@/components/kit/space"
+import { PersonAvatar } from "@/components/kit/elements"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
+import type { KitIcon } from "@/components/kit/types"
+import { MessageEditor } from "@/components/message-editor"
+import type { Channel, Role } from "@/types/api"
+import { cn } from "@/lib/utils"
+
+/* ---------------------------------------------------------------- section */
+
+interface SectionProps {
+  title?: string
+  description?: string
+  /** `<Action>` liée à la section, par exemple « Ajouter ». */
+  action?: ReactNode
+  /** Des lignes, et rien d'autre. */
+  children: ReactNode
+}
+
+/** Un titre, puis une carte sans bordure qui contient des lignes. */
+export function Section({ title, description, action, children }: SectionProps) {
+  const id = useId()
+  return (
+    <section aria-labelledby={title ? id : undefined} className={cn("flex flex-col", space.heading)}>
+      {(title || action) && (
+        <div className={cn("flex items-end justify-between gap-4", space.inset)}>
+          <div className={cn("flex min-w-0 flex-col", space.hint)}>
+            <h2 id={id} className="text-lg leading-7 font-medium">
+              {title}
+            </h2>
+            {description && <p className="text-pretty text-muted-foreground">{description}</p>}
+          </div>
+          {/* Discret, et son texte finit à l'aplomb de celui des lignes. */}
+          {action && (
+            <div className="-mr-2.5 shrink-0">
+              <QuietActions value={true}>{action}</QuietActions>
+            </div>
+          )}
+        </div>
+      )}
+      <Card className={cn("@container/card gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
+        {children}
+      </Card>
+    </section>
+  )
+}
+
+/* ------------------------------------------------------ lignes de réglage */
+
+export function SwitchRow({ value, onChange, ...row }: ValueRowProps<boolean>) {
+  const id = useId()
+  return (
+    <FieldRow id={id} {...row}>
+      <Switch id={id} checked={value} onCheckedChange={onChange} disabled={row.disabled} />
+    </FieldRow>
+  )
+}
+
+interface SelectRowProps extends ValueRowProps<string> {
+  /** `preview` : le choix montré dans son propre style (une police, un effet), à la place du texte. */
+  options: { value: string; label: string; icon?: KitIcon; preview?: ReactNode; disabled?: boolean }[]
+  placeholder?: string
+}
+
+/** Quelques choix fixes. Une liste Discord passe par `ChannelRow` ou `RoleRow`. */
+export function SelectRow({ value, onChange, options, placeholder, ...row }: SelectRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} {...row}>
+      <Select value={value} onValueChange={onChange} disabled={row.disabled}>
+        <SelectTrigger id={id} aria-invalid={row.error ? true : undefined}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent position="popper" align="end">
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
+              {o.icon && <o.icon />}
+              {o.preview ?? o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FieldRow>
+  )
+}
+
+interface TextRowProps extends ValueRowProps<string> {
+  placeholder?: string
+  maxLength?: number
+  type?: "text" | "url" | "date"
+}
+
+export function TextRow({ value, onChange, placeholder, maxLength, type, ...row }: TextRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <Input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        disabled={row.disabled}
+        aria-invalid={row.error ? true : undefined}
+      />
+    </FieldRow>
+  )
+}
+
+interface UserRowProps extends ValueRowProps<string | null> {
+  /** Recherche par nom parmi les membres de ce serveur. Sinon, identifiant ou mention. */
+  guildId?: string
+}
+
+export function UserRow({ value, onChange, guildId, ...row }: UserRowProps) {
+  const id = useId()
+  const props = { id, value, onChange, disabled: row.disabled, "aria-invalid": row.error ? true : undefined }
+  return (
+    <FieldRow id={id} wide {...row}>
+      {guildId ? <MemberPicker guildId={guildId} {...props} /> : <UserIdPicker {...props} />}
+    </FieldRow>
+  )
+}
+
+interface ChannelRowProps extends ValueRowProps<string | null> {
+  types?: ChannelKind[]
+  /** Restreint le choix ; par défaut, tous les salons du serveur. */
+  channels?: Channel[]
+  placeholder?: string
+  /** Autorise « aucun ». */
+  optional?: boolean
+}
+
+export function ChannelRow({ value, onChange, types, channels, placeholder, optional, ...row }: ChannelRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <ChannelPicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        types={types}
+        channels={channels}
+        placeholder={placeholder}
+        allowNone={optional}
+        noneLabel={optional ? placeholder : undefined}
+        disabled={row.disabled}
+      />
+    </FieldRow>
+  )
+}
+
+interface ChannelsRowProps extends ValueRowProps<string[]> {
+  types?: ChannelKind[]
+  channels?: Channel[]
+  placeholder?: string
+  max?: number
+}
+
+export function ChannelsRow({ value, onChange, types, channels, placeholder, max, ...row }: ChannelsRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <ChannelMultiPicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        types={types}
+        channels={channels}
+        placeholder={placeholder}
+        max={max}
+        disabled={row.disabled}
+      />
+    </FieldRow>
+  )
+}
+
+interface RoleRowProps extends ValueRowProps<string | null> {
+  /** Propose aussi les rôles gérés par une intégration. */
+  includeManaged?: boolean
+  /** Restreint le choix ; par défaut, tous les rôles attribuables. */
+  roles?: Role[]
+  placeholder?: string
+  optional?: boolean
+  /** Rôle visible mais non choisissable, avec la raison. */
+  disabledReason?: (role: Role) => string | null
+}
+
+export function RoleRow({ value, onChange, roles, includeManaged, placeholder, optional, disabledReason, ...row }: RoleRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <RolePicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        roles={roles}
+        includeManaged={includeManaged}
+        placeholder={placeholder}
+        allowNone={optional}
+        disabledReason={disabledReason}
+        disabled={row.disabled}
+      />
+    </FieldRow>
+  )
+}
+
+interface RolesRowProps extends ValueRowProps<string[]> {
+  includeManaged?: boolean
+  roles?: Role[]
+  placeholder?: string
+  max?: number
+  disabledReason?: (role: Role) => string | null
+}
+
+export function RolesRow({ value, onChange, roles, includeManaged, placeholder, max, disabledReason, ...row }: RolesRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <RoleMultiPicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        roles={roles}
+        includeManaged={includeManaged}
+        placeholder={placeholder}
+        max={max}
+        disabledReason={disabledReason}
+        disabled={row.disabled}
+      />
+    </FieldRow>
+  )
+}
+
+interface ColorRowProps extends ValueRowProps<string | null> {
+  /** Couleur montrée quand rien n'est choisi ; rend le champ réinitialisable. */
+  defaultColor?: string
+}
+
+export function ColorRow({ value, onChange, defaultColor, ...row }: ColorRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} {...row}>
+      <ColorPicker
+        id={id}
+        value={value}
+        onChange={onChange}
+        defaultColor={defaultColor}
+        allowReset={!!defaultColor}
+        disabled={row.disabled}
+      />
+    </FieldRow>
+  )
+}
+
+interface MessageRowProps extends ValueRowProps<string> {
+  placeholder?: string
+  maxLength?: number
+}
+
+/** Texte long : trop grand pour la droite, il occupe toute la carte. */
+export function MessageRow({ label, description, error, disabled, value, onChange, placeholder, maxLength }: MessageRowProps) {
+  const id = useId()
+  return (
+    <Field data-disabled={disabled || undefined} data-invalid={error ? true : undefined} className="gap-2 py-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <FieldLabel htmlFor={id} className="text-base leading-6 font-medium text-foreground">
+          {label}
+        </FieldLabel>
+        {maxLength && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {value.length} / {maxLength}
+          </span>
+        )}
+      </div>
+      {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        className="min-h-24 leading-relaxed"
+      />
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
+  )
+}
+
+interface DiscordMessageRowProps extends MessageRowProps {
+  /** Variables proposées sous l'éditeur. */
+  variables?: string[]
+  /** Serveur dont les émojis sont proposés. */
+  guildId?: string
+}
+
+/** Message envoyé par Moddy : mise en forme Discord, émojis et variables. */
+export function DiscordMessageRow({
+  label,
+  description,
+  error,
+  disabled,
+  value,
+  onChange,
+  placeholder,
+  maxLength,
+  variables,
+  guildId,
+}: DiscordMessageRowProps) {
+  return (
+    <Field data-disabled={disabled || undefined} data-invalid={error ? true : undefined} className="gap-2 py-4">
+      <FieldTitle className="text-base leading-6 font-medium text-foreground">{label}</FieldTitle>
+      <MessageEditor
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        variables={variables}
+        guildId={guildId}
+      />
+      {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
+  )
+}
+
+interface PreviewRowProps {
+  /** Couleur d'accent du message : une donnée, pas un choix de design. */
+  accent?: string
+  children: ReactNode
+}
+
+/** Contenu rendu tel que Discord le montre. Le seul endroit qui accepte du JSX libre. */
+export function PreviewRow({ accent, children }: PreviewRowProps) {
+  return (
+    <div className="flex min-w-0 gap-3 py-4">
+      {accent && <AccentBar color={accent} />}
+      <div className="min-w-0 flex-1 whitespace-pre-line">{children}</div>
+    </div>
+  )
+}
+
+function AccentBar({ color }: { color: string }) {
+  return <span aria-hidden className="w-1 shrink-0 self-stretch rounded-full" style={{ backgroundColor: color }} />
+}
+
+/* ------------------------------------------------------- lignes à ouvrir */
+
+const OPENABLE =
+  "relative isolate outline-none before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:transition-colors hover:before:bg-accent/60 focus-visible:before:bg-accent"
+
+interface LinkRowProps {
+  label: string
+  description?: string
+  /** Résumé de ce qu'on trouvera derrière : « 2 rôles », « Par défaut ». */
+  value?: string
+  /** Un problème à corriger derrière cette ligne. */
+  error?: string
+  to?: string
+  /** Adresse hors du dashboard : s'ouvre dans un nouvel onglet du navigateur. */
+  href?: string
+  onClick?: () => void
+}
+
+/** Réglage trop grand pour une ligne : son résumé, et on l'ouvre. */
+export function LinkRow({ label, description, value, error, to, href, onClick }: LinkRowProps) {
+  const OpenIcon = href ? ExternalIcon : OpenRowIcon
+  const body = (
+    <>
+      <FieldContent className={cn("min-w-0", space.hint)}>
+        <FieldTitle className="text-base leading-6 font-medium">{label}</FieldTitle>
+        {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+      </FieldContent>
+      <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-2 text-muted-foreground">
+        <span className={cn("truncate", error && "text-destructive")}>{error ?? value}</span>
+        <OpenIcon aria-hidden className="size-4 shrink-0" />
+      </span>
+    </>
+  )
+  const className = cn("flex w-full items-center justify-between gap-6 text-left disabled:pointer-events-none disabled:opacity-60", space.row, OPENABLE)
+  if (href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+        {body}
+      </a>
+    )
+  }
+  return to ? (
+    <Link to={to} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {body}
+    </button>
+  )
+}
+
+/** Information qui ne se règle pas ici : un nom, une valeur. */
+export function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-6", space.row)}>
+      <span className="shrink-0 text-base leading-6 font-medium">{label}</span>
+      <span className="min-w-0 text-right text-pretty text-muted-foreground">{value}</span>
+    </div>
+  )
+}
+
+interface ActionRowProps {
+  label: string
+  description?: string
+  /** Photo de ce dont parle la ligne ; `null` : ses initiales. */
+  image?: string | null
+  /** `<Action>` à droite. */
+  children?: ReactNode
+}
+
+/** Une ligne qui agit au lieu de se régler : un bouton à droite de son nom. */
+export function ActionRow({ label, description, image, children }: ActionRowProps) {
+  return (
+    <div className={cn("flex items-center justify-between gap-6", space.row)}>
+      <div className="flex min-w-0 items-center gap-3">
+        {image !== undefined && <PersonAvatar name={label} image={image} size="large" />}
+        <FieldContent className={cn("min-w-0", space.hint)}>
+          <FieldTitle className="text-base leading-6 font-medium">{label}</FieldTitle>
+          {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+        </FieldContent>
+      </div>
+      {children && <div className="shrink-0">{children}</div>}
+    </div>
+  )
+}
+
+/** Un raccourci clavier, touche par touche. */
+export function ShortcutRow({ label, keys }: { label: string; keys: string[] }) {
+  return (
+    <ActionRow label={label}>
+      <KbdGroup>
+        {keys.map((key) => (
+          <Kbd key={key}>{key}</Kbd>
+        ))}
+      </KbdGroup>
+    </ActionRow>
+  )
+}
+
+/** Ajoute un serveur de la personne connectée à une liste. */
+export function GuildAddRow({ label, ...picker }: { label: string } & Omit<GuildPickerProps, "id">) {
+  const id = useId()
+  return (
+    <FieldRow id={id} label={label} wide>
+      <GuildPicker id={id} {...picker} />
+    </FieldRow>
+  )
+}
+
+interface ItemRowProps {
+  icon?: KitIcon
+  /** Émoji de l'élément, à la place de l'icône. */
+  emoji?: string | null
+  /** Couleur d'accent de l'élément, à la place de l'icône. */
+  accent?: string
+  /** Photo ou logo de l'élément ; l'icône prend sa place si elle manque. */
+  image?: string | null
+  title: string
+  /** Texte, ou aperçu rendu du contenu. */
+  description?: ReactNode
+  /** Précision courte à droite : « Hors quota », « 3 salons ». `<Status>` ou `<Tag>` si elle porte un sens. */
+  tag?: ReactNode
+  /** Interrupteur de l'élément ; absent si l'élément ne se désactive pas. */
+  enabled?: boolean
+  onEnabledChange?: (enabled: boolean) => void
+  /** Écriture en cours : l'interrupteur attend. */
+  pending?: boolean
+  onOpen: () => void
+}
+
+/** Élément d'une collection : toute la ligne l'ouvre, l'interrupteur reste à part. */
+export function ItemRow({
+  icon: Icon,
+  emoji,
+  accent,
+  image,
+  title,
+  description,
+  tag,
+  enabled,
+  onEnabledChange,
+  pending,
+  onOpen,
+}: ItemRowProps) {
+  const off = enabled === false
+  return (
+    <Item className={cn("flex-nowrap gap-4 rounded-none border-x-0 border-t-0 border-border px-0 last:border-b-0", space.row, OPENABLE)}>
+      {Icon && (
+        <ItemMedia className={cn("translate-y-0! self-center!", off && "opacity-50")}>
+          <Avatar className="size-8">
+            {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
+            <AvatarFallback>
+              {emoji ? <EmojiGlyph value={emoji} className="size-4" /> : <Icon className="size-4" />}
+            </AvatarFallback>
+          </Avatar>
+        </ItemMedia>
+      )}
+      {accent && <AccentBar color={accent} />}
+      <ItemContent className={cn("min-w-0", space.hint, off && "opacity-60")}>
+        <ItemTitle className="text-base leading-6 font-medium">
+          {/* Le bouton couvre la ligne : une seule cible, un seul arrêt au clavier. */}
+          <button type="button" onClick={onOpen} className="text-left outline-none after:absolute after:-inset-x-4 after:inset-y-0">
+            <span className="line-clamp-2">{title}</span>
+          </button>
+        </ItemTitle>
+        {typeof description === "string" ? (
+          <ItemDescription className="line-clamp-1 leading-5">{description}</ItemDescription>
+        ) : (
+          description
+        )}
+      </ItemContent>
+      <ItemActions className="gap-3 text-muted-foreground">
+        {tag}
+        {onEnabledChange && (
+          <Switch checked={!!enabled} onCheckedChange={onEnabledChange} aria-label={title} disabled={pending} className="relative z-10" />
+        )}
+        <OpenRowIcon aria-hidden className="size-4 text-muted-foreground" />
+      </ItemActions>
+    </Item>
+  )
+}
+
+/* ------------------------------------------------------ action définitive */
+
+interface ConfirmDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  /** Ce qui sera perdu. */
+  description: string
+  action: string
+  /** Mot facultatif joint à l'action, par exemple la raison d'une levée. */
+  note?: { placeholder: string; maxLength?: number }
+  /** Une erreur levée ici laisse la fenêtre ouverte. */
+  onConfirm: (note: string) => Promise<void> | void
+}
+
+export function ConfirmDialog({ open, onOpenChange, title, description, action, note, onConfirm }: ConfirmDialogProps) {
+  const { t } = useTranslation()
+  const [pending, setPending] = useState(false)
+  const [text, setText] = useState("")
+
+  const run = async () => {
+    setPending(true)
+    try {
+      await onConfirm(text.trim())
+      setText("")
+      onOpenChange(false)
+    } catch {
+      // L'appelant a déjà dit ce qui n'allait pas.
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {note && (
+          <Textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={note.placeholder}
+            aria-label={note.placeholder}
+            maxLength={note.maxLength}
+            disabled={pending}
+          />
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault()
+              void run()
+            }}
+          >
+            {pending && <Spinner data-icon="inline-start" />}
+            {action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+interface DangerRowProps {
+  label: string
+  description?: string
+  /** Verbe du bouton : « Supprimer », « Désactiver ». */
+  action: string
+  confirm: { title: string; description: string }
+  onConfirm: () => Promise<void> | void
+}
+
+export function DangerRow({ label, description, action, confirm, onConfirm }: DangerRowProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={cn("flex items-center justify-between gap-6", space.row)}>
+      <FieldContent className={cn("min-w-0", space.hint)}>
+        <FieldTitle className="text-base leading-6 font-medium">{label}</FieldTitle>
+        {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}
+      </FieldContent>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => setOpen(true)}
+        // Le bouton a sa propre marge : c'est son texte qui s'aligne à droite.
+        className="-mr-3 text-destructive hover:text-destructive"
+      >
+        {action}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={confirm.title}
+        description={confirm.description}
+        action={action}
+        onConfirm={onConfirm}
+      />
+    </div>
+  )
+}

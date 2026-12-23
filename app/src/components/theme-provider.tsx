@@ -31,11 +31,14 @@ export function ThemeProvider({ children, defaultTheme = 'system' }: ThemeProvid
     root.classList.remove('light', 'dark')
 
     if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light'
-      root.classList.add(systemTheme)
-      return
+      const dark = window.matchMedia('(prefers-color-scheme: dark)')
+      const follow = () => {
+        root.classList.toggle('dark', dark.matches)
+        root.classList.toggle('light', !dark.matches)
+      }
+      follow()
+      dark.addEventListener('change', follow)
+      return () => dark.removeEventListener('change', follow)
     }
 
     root.classList.add(theme)

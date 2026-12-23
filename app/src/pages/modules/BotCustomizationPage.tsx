@@ -1,59 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
+
 import {
-  AlertCircleIcon,
-  CrownIcon,
-  EraserIcon,
-  ImageIcon,
-  PaletteIcon,
-  RotateCcwIcon,
-  UploadIcon,
-  XIcon,
-} from "@/components/icons"
-import { DiscordMarkup } from "@/components/discord-markup"
-import {
-  DiscordProfilePreview,
-  DiscordProfilePreviewSkeleton,
-} from "@/components/discord-profile-preview"
-import { NameStylePreview } from "@/components/name-style-preview"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ColorPicker } from "@/components/pickers"
-import { Spinner } from "@/components/ui/spinner"
+  ColorRow,
+  ImageRow,
+  InfoRow,
+  LinkRow,
+  MessageRow,
+  ModulePage,
+  Section,
+  SelectRow,
+  TextRow,
+} from "@/components/kit"
+import { CustomizationPreview, FontSample } from "@/components/customization-preview"
 import { DebugErrorOverlay } from "@/components/debug-error-overlay"
-import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { NameStylePreview } from "@/components/name-style-preview"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useBotProfile } from "@/hooks/useBotProfile"
 import { useUserProfile } from "@/hooks/useProfile"
-import { ApiError, type Guild } from "@/lib/auth"
+import { ApiError } from "@/lib/auth"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
-import { cn } from "@/lib/utils"
 import { effectSlug, fontSlug } from "@/lib/discord-name-styles"
 import {
-  DEFAULT_STYLE_COLOR,
   botCustomizationErrorCode,
   colorSlots,
   diffDraft,
@@ -73,231 +43,15 @@ import {
   saveBotCustomization,
   uploadBotCustomizationImage,
 } from "@/services/bot-customization"
-import type { BotCustomizationLimits, BotCustomizationState, BotProfile } from "@/types/api"
+import type { BotCustomizationLimits, BotCustomizationState } from "@/types/api"
 
 /** Valeur sentinelle des Select : Radix interdit un SelectItem de valeur vide. */
 const NONE = "__none__"
 
+/** Couleur d'un pseudo Discord sans style. */
+const DEFAULT_NAME_COLOR = "#FFFFFF"
+
 type FieldErrors = Partial<Record<"nickname" | "bio" | "colors" | "avatar" | "banner", string>>
-
-// ─── Aperçu ───────────────────────────────────────────────────────────────────
-
-interface PreviewProps {
-  nickname: string
-  bio: string
-  style: StyleDraft
-  limits: BotCustomizationLimits
-  avatarUrl: string | null
-  bannerUrl: string | null
-  /** Profil global du bot — valeurs de repli de chaque champ laissé vide. */
-  botProfile: BotProfile | null
-  /** Le profil global est encore en vol : afficher le squelette. */
-  botProfileLoading: boolean
-  /** Serveurs que l'utilisateur a en commun avec le bot. */
-  mutualGuilds: Guild[]
-}
-
-/**
- * Rend le vrai popout de profil Discord. Chaque champ vide du module retombe
- * sur le profil **global** du bot (`GET /bot/profile`), exactement comme
- * Discord le fait quand aucune personnalisation de guilde ne s'applique.
- */
-function CustomizationPreview({
-  nickname,
-  bio,
-  style,
-  limits,
-  avatarUrl,
-  bannerUrl,
-  botProfile,
-  botProfileLoading,
-  mutualGuilds,
-}: PreviewProps) {
-  // Tant que le profil global n'est pas arrivé, la carte afficherait des replis
-  // faux (initiales au lieu de l'avatar, pas de bio) puis sauterait : squelette.
-  if (botProfileLoading) return <DiscordProfilePreviewSkeleton />
-
-  const fallbackName = botProfile?.username ?? "Moddy"
-
-  // L'attribution est ajoutée par le bot **au moment où il écrit la bio de
-  // serveur**. Sans bio de serveur, il n'écrit rien : Discord affiche la bio
-  // globale du profil, telle quelle, sans attribution. L'aperçu doit donc la
-  // taire dès qu'il retombe sur le profil global — sinon il promet une ligne
-  // qui n'existera jamais sur Discord.
-  const guildBio = bio.trim()
-
-  return (
-    <DiscordProfilePreview
-      displayName={nickname.trim() || fallbackName}
-      username={fallbackName}
-      bio={guildBio || botProfile?.bio || ""}
-      bioAttribution={guildBio ? limits.bio_attribution : null}
-      avatarUrl={avatarUrl ?? botProfile?.avatar_url ?? null}
-      bannerUrl={bannerUrl ?? botProfile?.banner_url ?? null}
-      accentColor={botProfile?.accent_color ?? null}
-      mutualGuilds={mutualGuilds}
-      fontId={style.font_id}
-      effectId={style.effect_id}
-      gradientEffectId={limits.gradient_effect_id}
-      colors={style.colors.filter(isValidHex)}
-    />
-  )
-}
-
-// ─── Champ image ──────────────────────────────────────────────────────────────
-
-interface ImageFieldProps {
-  label: string
-  hint: string
-  /** URL CDN Discord de l'image actuellement appliquée. */
-  currentUrl: string | null
-  draft: ImageDraft
-  locked: boolean
-  disabled: boolean
-  round: boolean
-  limits: BotCustomizationLimits
-  error?: string
-  onPick: (file: File) => void
-  onClear: () => void
-  onRevert: () => void
-}
-
-function ImageField({
-  label,
-  hint,
-  currentUrl,
-  draft,
-  locked,
-  disabled,
-  round,
-  limits,
-  error,
-  onPick,
-  onClear,
-  onRevert,
-}: ImageFieldProps) {
-  const { t } = useTranslation()
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const previewUrl =
-    draft.kind === "file" ? draft.previewUrl : draft.kind === "clear" ? null : currentUrl
-  const hasSomething = draft.kind === "file" || (draft.kind === "keep" && currentUrl !== null)
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Label>{label}</Label>
-      <div className="flex items-start gap-4">
-        <div
-          className={cn(
-            "flex shrink-0 items-center justify-center overflow-hidden border bg-muted",
-            round ? "size-16 rounded-full" : "h-16 w-28 rounded-lg"
-          )}
-        >
-          {previewUrl ? (
-            <img src={previewUrl} alt="" className="size-full object-cover" referrerPolicy="no-referrer" />
-          ) : (
-            <ImageIcon className="size-5 text-muted-foreground" />
-          )}
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={inputRef}
-              type="file"
-              accept={limits.image_content_types.join(",")}
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                // Réinitialise la valeur : re-sélectionner le même fichier
-                // après une erreur doit redéclencher `change`.
-                e.target.value = ""
-                if (file) onPick(file)
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled || locked}
-              onClick={() => inputRef.current?.click()}
-            >
-              <UploadIcon className="size-4" />
-              {hasSomething
-                ? t("modules.bot_customization.replaceImage")
-                : t("modules.bot_customization.chooseImage")}
-            </Button>
-
-            {/* La réinitialisation reste permise sans premium : une guilde qui
-                perd le premium doit pouvoir nettoyer ce qu'elle a appliqué. */}
-            {(draft.kind === "keep" && currentUrl) || draft.kind === "file" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={disabled}
-                onClick={draft.kind === "file" ? onRevert : onClear}
-                className="text-muted-foreground"
-              >
-                <XIcon className="size-4" />
-                {draft.kind === "file"
-                  ? t("modules.bot_customization.cancelImage")
-                  : t("modules.bot_customization.removeImage")}
-              </Button>
-            ) : null}
-
-            {draft.kind === "clear" && (
-              <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onRevert}>
-                <RotateCcwIcon className="size-4" />
-                {t("modules.bot_customization.undoRemove")}
-              </Button>
-            )}
-          </div>
-
-          <p className="text-xs text-muted-foreground">{hint}</p>
-          <p className="text-xs text-muted-foreground">
-            {t("modules.bot_customization.imageRules", {
-              types: limits.image_content_types
-                .map((c) => c.replace("image/", "").toUpperCase())
-                .join(", "),
-              size: formatBytes(limits.image_max_bytes),
-            })}
-          </p>
-          {draft.kind === "file" && (
-            <p className="text-xs text-muted-foreground">
-              {t("modules.bot_customization.pendingUpload", { name: draft.file.name })}
-            </p>
-          )}
-          {draft.kind === "clear" && (
-            <p className="text-xs text-muted-foreground">
-              {t("modules.bot_customization.pendingRemoval")}
-            </p>
-          )}
-          {error && <p className="text-xs text-destructive">{error}</p>}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── Bandeau premium ──────────────────────────────────────────────────────────
-
-function PremiumNotice() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-
-  return (
-    <Alert>
-      <CrownIcon />
-      <AlertDescription>{t("modules.bot_customization.premiumLockDescription")}</AlertDescription>
-      <AlertAction inline>
-        <Button type="button" size="sm" onClick={() => navigate("/premium")}>
-          {t("modules.bot_customization.premiumCta")}
-        </Button>
-      </AlertAction>
-    </Alert>
-  )
-}
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -329,7 +83,6 @@ function BotCustomizationForm() {
   /** Erreur brute, réservée à l'overlay `?debug=true`. */
   const [loadErrorRaw, setLoadErrorRaw] = useState<unknown>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [isResetting, setIsResetting] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
 
   // Les URLs d'aperçu local (`URL.createObjectURL`) doivent être révoquées :
@@ -566,14 +319,9 @@ function BotCustomizationForm() {
   const handleReset = useCallback(async () => {
     if (!selectedGuildId) return
     logger.event("module:bot_customization", "Reset")
-    setIsResetting(true)
-    try {
-      await resetBotCustomization(selectedGuildId)
-      applyState(await getBotCustomization(selectedGuildId))
-      logger.success("module:bot_customization", "Reset done")
-    } finally {
-      setIsResetting(false)
-    }
+    await resetBotCustomization(selectedGuildId)
+    applyState(await getBotCustomization(selectedGuildId))
+    logger.success("module:bot_customization", "Reset done")
   }, [selectedGuildId, applyState])
 
   const handleDiscard = useCallback(() => {
@@ -606,11 +354,8 @@ function BotCustomizationForm() {
 
   const { limits, is_premium: isPremium, premium_fields: premiumFields } = state
   const isLocked = (field: string) => !isPremium && premiumFields.includes(field)
-  const formDisabled = isSaving || isResetting
-
-  const slots = colorSlots(draft.style.effect_id, limits)
-  const canAddColor = draft.style.colors.length < slots.max
-  const canRemoveColor = draft.style.colors.length > slots.min
+  const { style } = draft
+  const slots = colorSlots(style.effect_id, limits)
 
   const fontLabel = (id: number) =>
     t(`modules.bot_customization.fonts.${id}`, {
@@ -622,403 +367,162 @@ function BotCustomizationForm() {
       : t(`modules.bot_customization.effects.${id}`, {
           defaultValue: t("modules.bot_customization.effectGeneric", { id }),
         })
+  // Un choix enregistré que Discord ne propose plus reste affiché, sans pouvoir être repris.
+  const withSaved = (ids: number[], saved: number | null) =>
+    saved === null || ids.includes(saved) ? ids : [...ids, saved]
 
-  // Couleurs utilisées pour prévisualiser les effets dans le sélecteur : celles
-  // du brouillon, ou la couleur par défaut de Discord tant qu'aucune n'est posée.
-  const previewColors = draft.style.colors.filter(isValidHex)
+  const imageUrl = (image: ImageDraft, current: string | null) =>
+    image.kind === "file" ? image.previewUrl : image.kind === "clear" ? null : current
+  const avatarUrl = imageUrl(draft.avatar, state.avatar_url)
+  const bannerUrl = imageUrl(draft.banner, state.banner_url)
 
-  const previewAvatar =
-    draft.avatar.kind === "file"
-      ? draft.avatar.previewUrl
-      : draft.avatar.kind === "clear"
-        ? null
-        : state.avatar_url
-  const previewBanner =
-    draft.banner.kind === "file"
-      ? draft.banner.previewUrl
-      : draft.banner.kind === "clear"
-        ? null
-        : state.banner_url
+  // Sans premium, une valeur déjà appliquée peut toujours être effacée.
+  const erase = (field: "nickname" | "bio") =>
+    isLocked(field) && draft[field] !== "" ? (
+      <LinkRow
+        label={t(`modules.bot_customization.erase.${field}`)}
+        onClick={() => patch({ [field]: "" })}
+      />
+    ) : null
 
-  const updatedAtLabel = state.config.updated_at
-    ? new Date(state.config.updated_at).toLocaleString(i18n.language)
-    : null
+  const images = (["avatar", "banner"] as const).map((field) => ({
+    field,
+    url: field === "avatar" ? avatarUrl : bannerUrl,
+    current: field === "avatar" ? state.avatar_url : state.banner_url,
+  }))
 
   return (
     <ModulePage
       moduleId="bot_customization"
-      actions={<ModuleStateControl moduleId="bot_customization" onReset={handleReset} />}
+      onReset={handleReset}
+      form={{ dirty: isDirty, saving: isSaving, onSave: handleSave, onDiscard: handleDiscard }}
+      preview={
+        <CustomizationPreview
+          nickname={draft.nickname}
+          bio={draft.bio}
+          nameStyle={style}
+          limits={limits}
+          avatarUrl={avatarUrl}
+          bannerUrl={bannerUrl}
+          botProfile={botProfile}
+          botProfileLoading={botProfileLoading}
+          mutualGuilds={guilds}
+        />
+      }
     >
-      {!isPremium && <PremiumNotice />}
-
-      {/* Aperçu */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.bot_customization.previewTitle")}</CardTitle>
-          <CardDescription>{t("modules.bot_customization.previewDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-3">
-          <CustomizationPreview
-            nickname={draft.nickname}
-            bio={draft.bio}
-            style={draft.style}
-            limits={limits}
-            avatarUrl={previewAvatar}
-            bannerUrl={previewBanner}
-            botProfile={botProfile}
-            botProfileLoading={botProfileLoading}
-            mutualGuilds={guilds}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Identité (premium) */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-base">
-              {t("modules.bot_customization.identityTitle")}
-            </CardTitle>
-            <Badge variant="secondary">
-              <CrownIcon data-icon="inline-start" />
-              {t("modules.bot_customization.premiumBadge")}
-            </Badge>
-          </div>
-          <CardDescription>
-            {t("modules.bot_customization.identityDescription")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {/* Pseudo */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="bc-nickname">{t("modules.bot_customization.nickname")}</Label>
-              <span
-                className={cn(
-                  "text-xs tabular-nums text-muted-foreground",
-                  draft.nickname.trim().length > limits.nickname_max_length && "text-destructive"
-                )}
-              >
-                {draft.nickname.trim().length}/{limits.nickname_max_length}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                id="bc-nickname"
-                value={draft.nickname}
-                onChange={(e) => patch({ nickname: e.target.value })}
-                placeholder={t("modules.bot_customization.nicknamePlaceholder")}
-                disabled={formDisabled || isLocked("nickname")}
-              />
-              {/* Réinitialiser reste possible sans premium (envoi de `null`). */}
-              {isLocked("nickname") && draft.nickname !== "" && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={formDisabled}
-                  onClick={() => patch({ nickname: "" })}
-                >
-                  <EraserIcon className="size-4" />
-                  {t("modules.bot_customization.resetField")}
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t("modules.bot_customization.nicknameHint")}
-            </p>
-            {fieldErrors.nickname && (
-              <p className="text-xs text-destructive">{fieldErrors.nickname}</p>
+      {/* Ce qui est réglable passe devant ce qui demande Moddy Max. */}
+      <Section title={t("modules.bot_customization.styleTitle")}>
+        <SelectRow
+          label={t("modules.bot_customization.font")}
+          value={style.font_id === null ? NONE : String(style.font_id)}
+          onChange={(v) => patchStyle({ font_id: v === NONE ? null : Number(v) })}
+          options={[
+            { value: NONE, label: t("modules.bot_customization.fontDefault") },
+            ...withSaved(limits.font_ids, style.font_id).map((id) => ({
+              value: String(id),
+              label: fontLabel(id),
+              preview: <FontSample id={id} name={fontLabel(id)} />,
+              disabled: !limits.font_ids.includes(id),
+            })),
+          ]}
+        />
+        <SelectRow
+          label={t("modules.bot_customization.effect")}
+          value={style.effect_id === null ? NONE : String(style.effect_id)}
+          onChange={(v) => handleEffectChange(v === NONE ? null : Number(v), limits)}
+          options={[
+            { value: NONE, label: t("modules.bot_customization.effectNone") },
+            ...withSaved(limits.effect_ids, style.effect_id).map((id) => ({
+              value: String(id),
+              label: effectLabel(id),
+              // Sans animation : elle tournerait aussi dans le champ fermé.
+              preview: (
+                <NameStylePreview
+                  name={effectLabel(id)}
+                  font={fontSlug(style.font_id)}
+                  effect={effectSlug(id, limits.gradient_effect_id)}
+                  colors={style.colors.filter(isValidHex)}
+                  animated={false}
+                />
+              ),
+              disabled: !limits.effect_ids.includes(id),
+            })),
+          ]}
+        />
+        {Array.from({ length: slots.max }, (_, index) => (
+          <ColorRow
+            key={index}
+            label={t(
+              `modules.bot_customization.${slots.max === 1 ? "color" : index === 0 ? "colorFrom" : "colorTo"}`
             )}
-          </div>
-
-          {/* Bio */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="bc-bio">{t("modules.bot_customization.bio")}</Label>
-              <span
-                className={cn(
-                  "text-xs tabular-nums text-muted-foreground",
-                  draft.bio.trim().length > limits.bio_max_length && "text-destructive"
-                )}
-              >
-                {draft.bio.trim().length}/{limits.bio_max_length}
-              </span>
-            </div>
-            <Textarea
-              id="bc-bio"
-              value={draft.bio}
-              onChange={(e) => patch({ bio: e.target.value })}
-              placeholder={t("modules.bot_customization.bioPlaceholder")}
-              rows={3}
-              disabled={formDisabled || isLocked("bio")}
-            />
-            {/* Attribution ajoutée par le bot à chaque écriture — hors compteur,
-                jamais incluse dans la valeur envoyée. */}
-            <div className="rounded-lg border border-dashed bg-muted/40 px-3 py-2">
-              <p className="text-xs text-muted-foreground">
-                {t("modules.bot_customization.attributionHint")}
-              </p>
-              <p className="mt-1 text-sm">
-                <DiscordMarkup text={limits.bio_attribution} />
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {isLocked("bio") && draft.bio !== "" && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={formDisabled}
-                  onClick={() => patch({ bio: "" })}
-                >
-                  <EraserIcon className="size-4" />
-                  {t("modules.bot_customization.resetField")}
-                </Button>
-              )}
-            </div>
-            {fieldErrors.bio && <p className="text-xs text-destructive">{fieldErrors.bio}</p>}
-          </div>
-
-          {/* Avatar */}
-          <ImageField
-            label={t("modules.bot_customization.avatar")}
-            hint={t("modules.bot_customization.avatarHint")}
-            currentUrl={state.avatar_url}
-            draft={draft.avatar}
-            locked={isLocked("avatar_url")}
-            disabled={formDisabled}
-            round
-            limits={limits}
-            error={fieldErrors.avatar}
-            onPick={(file) => pickImage("avatar", file, limits)}
-            onClear={() => patch({ avatar: { kind: "clear" } })}
-            onRevert={() => patch({ avatar: { kind: "keep" } })}
+            value={style.colors[index] ?? null}
+            // Sans effet, la couleur est facultative.
+            defaultColor={slots.min === 0 ? DEFAULT_NAME_COLOR : undefined}
+            onChange={(v) => (v === null ? patchStyle({ colors: [] }) : setColor(index, v))}
+            error={index === 0 ? fieldErrors.colors : undefined}
           />
+        ))}
+      </Section>
 
-          {/* Bannière */}
-          <ImageField
-            label={t("modules.bot_customization.banner")}
-            hint={t("modules.bot_customization.bannerHint")}
-            currentUrl={state.banner_url}
-            draft={draft.banner}
-            locked={isLocked("banner_url")}
-            disabled={formDisabled}
-            round={false}
-            limits={limits}
-            error={fieldErrors.banner}
-            onPick={(file) => pickImage("banner", file, limits)}
-            onClear={() => patch({ banner: { kind: "clear" } })}
-            onRevert={() => patch({ banner: { kind: "keep" } })}
+      <Section title={t("modules.bot_customization.identityTitle")}>
+        {!isPremium && (
+          <LinkRow
+            label={t("modules.bot_customization.premiumBadge")}
+            description={t("modules.bot_customization.premiumLockDescription")}
+            to="/premium"
           />
-        </CardContent>
-      </Card>
+        )}
+        <TextRow
+          label={t("modules.bot_customization.nickname")}
+          value={draft.nickname}
+          onChange={(nickname) => patch({ nickname })}
+          placeholder={botProfile?.username ?? t("modules.bot_customization.nicknamePlaceholder")}
+          maxLength={limits.nickname_max_length}
+          disabled={isLocked("nickname")}
+          error={fieldErrors.nickname}
+        />
+        {erase("nickname")}
+        {images.map(({ field, url, current }) => (
+          <ImageRow
+            key={field}
+            label={t(`modules.bot_customization.${field}`)}
+            description={t("modules.bot_customization.imageMax", { size: formatBytes(limits.image_max_bytes, i18n.language) })}
+            wide={field === "banner"}
+            value={url}
+            accept={limits.image_content_types}
+            disabled={isLocked(`${field}_url`)}
+            onPick={(file) => pickImage(field, file, limits)}
+            onRemove={() =>
+              patch({ [field]: { kind: draft[field].kind === "file" || !current ? "keep" : "clear" } })
+            }
+            error={fieldErrors[field]}
+          />
+        ))}
+        <MessageRow
+          label={t("modules.bot_customization.bio")}
+          value={draft.bio}
+          onChange={(bio) => patch({ bio })}
+          placeholder={botProfile?.bio ?? t("modules.bot_customization.bioPlaceholder")}
+          maxLength={limits.bio_max_length}
+          disabled={isLocked("bio")}
+          error={fieldErrors.bio}
+        />
+        {erase("bio")}
+      </Section>
 
-      {/* Style du pseudo (toujours disponible) */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.bot_customization.styleTitle")}</CardTitle>
-          <CardDescription>{t("modules.bot_customization.styleDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* Police */}
-            <div className="flex flex-col gap-2">
-              <Label>{t("modules.bot_customization.font")}</Label>
-              <Select
-                value={draft.style.font_id === null ? NONE : String(draft.style.font_id)}
-                onValueChange={(v) => patchStyle({ font_id: v === NONE ? null : Number(v) })}
-                disabled={formDisabled}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>{t("modules.bot_customization.fontDefault")}</SelectItem>
-                  {/* Chaque option est écrite dans sa propre police, comme dans le
-                      sélecteur Discord : le nom seul ne dit rien du rendu. */}
-                  {limits.font_ids.map((id) => (
-                    <SelectItem key={id} value={String(id)}>
-                      <span className={`dns-font-${fontSlug(id)}`}>{fontLabel(id)}</span>
-                    </SelectItem>
-                  ))}
-                  {/* Police enregistrée qui n'est plus proposée par l'API :
-                      gardée en option désactivée pour ne pas l'effacer en silence. */}
-                  {draft.style.font_id !== null && !limits.font_ids.includes(draft.style.font_id) && (
-                    <SelectItem value={String(draft.style.font_id)} disabled>
-                      <span className={`dns-font-${fontSlug(draft.style.font_id)}`}>
-                        {fontLabel(draft.style.font_id)}
-                      </span>
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Effet */}
-            <div className="flex flex-col gap-2">
-              <Label>{t("modules.bot_customization.effect")}</Label>
-              <Select
-                value={draft.style.effect_id === null ? NONE : String(draft.style.effect_id)}
-                onValueChange={(v) => handleEffectChange(v === NONE ? null : Number(v), limits)}
-                disabled={formDisabled}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>{t("modules.bot_customization.effectNone")}</SelectItem>
-                  {/* Chaque option porte son propre effet, avec les couleurs
-                      courantes. Animation coupée ici : elle tournerait aussi
-                      dans le bouton du Select (Radix y recopie l'option
-                      sélectionnée) — l'aperçu au-dessus l'anime déjà. */}
-                  {limits.effect_ids.map((id) => (
-                    <SelectItem key={id} value={String(id)}>
-                      <NameStylePreview
-                        name={effectLabel(id)}
-                        font={fontSlug(draft.style.font_id)}
-                        effect={effectSlug(id, limits.gradient_effect_id)}
-                        colors={previewColors}
-                        animated={false}
-                      />
-                    </SelectItem>
-                  ))}
-                  {draft.style.effect_id !== null &&
-                    !limits.effect_ids.includes(draft.style.effect_id) && (
-                      <SelectItem value={String(draft.style.effect_id)} disabled>
-                        {effectLabel(draft.style.effect_id)}
-                      </SelectItem>
-                    )}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Couleurs — 1 ou 2 slots selon l'effet */}
-          <div className="flex flex-col gap-2">
-            <Label>{t("modules.bot_customization.colors")}</Label>
-            <p className="text-xs text-muted-foreground">
-              {slots.min === 2
-                ? t("modules.bot_customization.colorsGradientHint")
-                : slots.min === 1
-                  ? t("modules.bot_customization.colorsSingleHint")
-                  : t("modules.bot_customization.colorsOptionalHint")}
-            </p>
-
-            {draft.style.colors.length === 0 ? (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={formDisabled}
-                  onClick={() => patchStyle({ colors: [DEFAULT_STYLE_COLOR] })}
-                >
-                  <PaletteIcon className="size-4" />
-                  {t("modules.bot_customization.addColor")}
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {draft.style.colors.map((color, index) => (
-                  <div key={index} className="flex items-center gap-2">
-                    <ColorPicker
-                      value={isValidHex(color) ? color : DEFAULT_STYLE_COLOR}
-                      onChange={(v) => setColor(index, v ?? DEFAULT_STYLE_COLOR)}
-                      disabled={formDisabled}
-                    />
-                    <span className="text-xs text-muted-foreground">
-                      {slots.max === 2
-                        ? index === 0
-                          ? t("modules.bot_customization.colorFrom")
-                          : t("modules.bot_customization.colorTo")
-                        : null}
-                    </span>
-                    {canRemoveColor && index === draft.style.colors.length - 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={formDisabled}
-                        onClick={() =>
-                          patchStyle({ colors: draft.style.colors.slice(0, index) })
-                        }
-                        aria-label={t("modules.bot_customization.removeColor")}
-                      >
-                        <XIcon className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                ))}
-                {canAddColor && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-fit"
-                    disabled={formDisabled}
-                    onClick={() =>
-                      patchStyle({
-                        colors: [
-                          ...draft.style.colors,
-                          draft.style.colors[draft.style.colors.length - 1] ?? DEFAULT_STYLE_COLOR,
-                        ],
-                      })
-                    }
-                  >
-                    <PaletteIcon className="size-4" />
-                    {t("modules.bot_customization.addColor")}
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {fieldErrors.colors && (
-              <p className="flex items-center gap-1.5 text-xs text-destructive">
-                <AlertCircleIcon className="size-3.5 shrink-0" />
-                {fieldErrors.colors}
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pied : dernier changement + reset */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">
-          {updatedAtLabel && (
-            <p>
-              {t("modules.bot_customization.lastUpdate", { date: updatedAtLabel })}
-              {updatedBy && (
-                <>
-                  {" · "}
-                  {t("modules.bot_customization.lastUpdateBy", {
-                    name:
-                      updatedByProfile.data?.display_name ??
-                      (updatedByProfile.loading
-                        ? "…"
-                        : t("modules.bot_customization.unknownUser")),
-                  })}
-                </>
-              )}
-            </p>
-          )}
-          {isSaving && (
-            <p className="mt-1 flex items-center gap-1.5">
-              <Spinner />
-              {t("modules.bot_customization.savingHint")}
-            </p>
-          )}
-        </div>
-
-      </div>
-
-      <UnsavedBar
-        isDirty={isDirty}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-      />
+      {state.config.updated_at && (
+        <Section>
+          <InfoRow
+            label={t("modules.bot_customization.lastChange")}
+            value={[
+              new Date(state.config.updated_at).toLocaleDateString(i18n.language, { dateStyle: "long" }),
+              updatedByProfile.data?.display_name,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          />
+        </Section>
+      )}
     </ModulePage>
   )
 }

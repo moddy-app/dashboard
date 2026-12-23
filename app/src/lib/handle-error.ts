@@ -34,7 +34,7 @@ export function showSanctionToast(sanction: SanctionErrorPayload): void {
   ].filter(Boolean)
 
   toast.error(title, {
-    description: parts.join(' — ') || undefined,
+    description: parts.join(' ') || undefined,
     action: {
       label: t('violations.banner.seeDetails'),
       onClick: () => {

@@ -1,31 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { AlertCircleIcon, CheckCircleIcon, ClockIcon, InfoIcon, TriangleAlertIcon, XIcon } from "@/components/icons"
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { ServerLanguageNote } from "@/components/server-language-note"
+import { ChannelRow, LinkRow, ModulePage, Notice, RoleRow, Section } from "@/components/kit"
 import i18n from "@/i18n"
 import { handleSaveError } from "@/lib/handle-error"
 import { ApiError } from "@/lib/auth"
 import { logger } from "@/lib/logger"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { ModulePage } from "@/components/module/module-page"
-import { ModuleStateControl } from "@/components/module/module-state-control"
-import { ChannelPicker, RolePicker } from "@/components/pickers"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
 import { sanctionBlockedError } from "@/lib/sanctions"
 import {
   altGuardChannels,
-  altGuardMissingFields,
   altGuardRoles,
   applyFeedback,
   botTopRolePosition,
@@ -33,7 +18,7 @@ import {
   isRoleAboveBot,
   isSameAltGuardConfig,
 } from "@/lib/altguard"
-import type { ApplyFeedback, ApplyLevel } from "@/lib/altguard"
+import type { ApplyFeedback } from "@/lib/altguard"
 import {
   deleteAltGuardConfig,
   getAltGuardConfig,
@@ -43,8 +28,6 @@ import type {
   AltGuardConfig,
   Role,
 } from "@/types/api"
-
-/** Sentinelle du sélecteur : Radix Select refuse une valeur vide. */
 
 /** Champs sur lesquels une erreur 422 peut être rattachée. */
 type FieldKey =
@@ -168,7 +151,6 @@ function AltGuardForm() {
   }, [])
 
   const isDirty = Boolean(savedConfig && draft && !isSameAltGuardConfig(savedConfig, draft))
-  const missing = draft ? altGuardMissingFields(draft) : []
 
   // ── Sauvegarde ────────────────────────────────────────────────────────────
 
@@ -185,7 +167,7 @@ function AltGuardForm() {
       return
     }
 
-    logger.event("module:altguard", "Save", { missing: missing.length })
+    logger.event("module:altguard", "Save")
     setIsSaving(true)
     setFieldErrors({})
     try {
@@ -219,7 +201,7 @@ function AltGuardForm() {
     } finally {
       setIsSaving(false)
     }
-  }, [selectedGuildId, draft, isConfigured, gates, missing.length, syncModule, t])
+  }, [selectedGuildId, draft, isConfigured, gates, syncModule, t])
 
   const handleDiscard = useCallback(() => {
     if (!savedConfig) return
@@ -246,113 +228,84 @@ function AltGuardForm() {
 
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
+  /** Rôle visible mais non choisissable : déjà pris par l'autre champ, ou trop haut. */
+  const roleDisabledReason = (otherId: string | null) => (role: Role) => {
+    if (role.id === otherId) return t("modules.altguard.roleAlreadyUsed")
+    return isRoleAboveBot(role, botTop) ? t("modules.altguard.roleAboveBot") : null
+  }
+
   return (
     <ModulePage
       moduleId="altguard"
       loading={isLoading || !draft}
       error={loadError}
       onRetry={() => window.location.reload()}
-      actions={<ModuleStateControl moduleId="altguard" onReset={handleDisable} />}
+      onReset={handleDisable}
+      form={{ dirty: isDirty, saving: isSaving, onSave: handleSave, onDiscard: handleDiscard }}
+      notice={
+        // Le dernier accusé du bot reste à l'écran : c'est le seul endroit où
+        // l'admin apprend que son serveur n'est pas protégé malgré un
+        // enregistrement réussi.
+        feedback && (
+          <Notice
+            tone={feedback.level === "error" ? "danger" : feedback.level}
+            title={t(feedback.key)}
+            items={feedback.problems.map((p) => t(p.key, p.params))}
+            onDismiss={() => setFeedback(null)}
+          />
+        )
+      }
     >
       {draft && (
         <>
-      {/* Dernier accusé du bot */}
-      {feedback && <ApplyNotice feedback={feedback} onDismiss={() => setFeedback(null)} />}
-
-      {/* Configuration */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("modules.altguard.configTitle")}</CardTitle>
-          <CardDescription>{t("modules.altguard.configDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          {/* Salon de vérification */}
-          <Field
-            label={t("modules.altguard.channel")}
-            description={t("modules.altguard.channelDescription")}
-            error={fieldErrors.channel_id}
-          >
-            <ChannelSelect
+          <Section title={t("modules.altguard.configTitle")}>
+            <ChannelRow
+              label={t("modules.altguard.channel")}
+              description={t("modules.altguard.channelDescription")}
+              error={fieldErrors.channel_id}
               value={draft.channel_id}
-              channels={textChannels}
               onChange={(v) => patch({ channel_id: v })}
-              placeholder={t("modules.selectChannel")}
-              emptyLabel={t("modules.noChannels")}
-            />
-          </Field>
-
-          {/* Rôle non vérifié */}
-          <Field
-            label={t("modules.altguard.unverifiedRole")}
-            description={t("modules.altguard.unverifiedRoleDescription")}
-            error={fieldErrors.unverified_role_id}
-          >
-            <RoleSelect
-              value={draft.unverified_role_id}
-              roles={assignableRoles}
-              botTop={botTop}
-              excludeId={draft.verified_role_id}
-              onChange={(v) => patch({ unverified_role_id: v })}
-              placeholder={t("modules.altguard.selectRole")}
-              emptyLabel={t("modules.altguard.noRoles")}
-              aboveBotLabel={t("modules.altguard.roleAboveBot")}
-            />
-          </Field>
-
-          {/* Rôle vérifié */}
-          <Field
-            label={t("modules.altguard.verifiedRole")}
-            description={t("modules.altguard.verifiedRoleDescription")}
-            error={fieldErrors.verified_role_id}
-          >
-            <RoleSelect
-              value={draft.verified_role_id}
-              roles={assignableRoles}
-              botTop={botTop}
-              excludeId={draft.unverified_role_id}
-              onChange={(v) => patch({ verified_role_id: v })}
-              placeholder={t("modules.altguard.selectRole")}
-              emptyLabel={t("modules.altguard.noRoles")}
-              aboveBotLabel={t("modules.altguard.roleAboveBot")}
-            />
-          </Field>
-
-          {/* Salon de logs (optionnel) */}
-          <Field
-            label={t("modules.altguard.logChannel")}
-            description={t("modules.altguard.logChannelDescription")}
-            error={fieldErrors.log_channel_id}
-            optional
-            optionalLabel={t("modules.altguard.optional")}
-          >
-            <ChannelSelect
-              value={draft.log_channel_id}
               channels={textChannels}
-              onChange={(v) => patch({ log_channel_id: v })}
-              placeholder={t("modules.altguard.noLogChannel")}
-              emptyLabel={t("modules.noChannels")}
-              clearable
-              clearLabel={t("modules.altguard.noLogChannel")}
+              placeholder={t("modules.selectChannel")}
             />
-          </Field>
-
-          {/* Le texte du panneau n'est pas configurable, et sa langue ne l'est
-              plus ici : il n'y a plus qu'un réglage, au niveau du serveur. */}
-          <ServerLanguageNote guildId={selectedGuildId} />
-
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ClockIcon className="size-3.5 mt-0.5 shrink-0" />
-            {t("modules.altguard.saveDurationHint")}
-          </p>
-        </CardContent>
-      </Card>
-
-      <UnsavedBar
-        isDirty={isDirty}
-        isSaving={isSaving}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-      />
+            <RoleRow
+              label={t("modules.altguard.unverifiedRole")}
+              description={t("modules.altguard.unverifiedRoleDescription")}
+              error={fieldErrors.unverified_role_id}
+              value={draft.unverified_role_id}
+              onChange={(v) => patch({ unverified_role_id: v })}
+              roles={assignableRoles}
+              disabledReason={roleDisabledReason(draft.verified_role_id)}
+              placeholder={t("modules.altguard.selectRole")}
+            />
+            <RoleRow
+              label={t("modules.altguard.verifiedRole")}
+              description={t("modules.altguard.verifiedRoleDescription")}
+              error={fieldErrors.verified_role_id}
+              value={draft.verified_role_id}
+              onChange={(v) => patch({ verified_role_id: v })}
+              roles={assignableRoles}
+              disabledReason={roleDisabledReason(draft.unverified_role_id)}
+              placeholder={t("modules.altguard.selectRole")}
+            />
+          </Section>
+          <Section title={t("modules.altguard.moreTitle")}>
+            <ChannelRow
+              label={t("modules.altguard.logChannel")}
+              description={t("modules.altguard.logChannelDescription")}
+              error={fieldErrors.log_channel_id}
+              value={draft.log_channel_id}
+              onChange={(v) => patch({ log_channel_id: v })}
+              channels={textChannels}
+              placeholder={t("modules.altguard.noLogChannel")}
+              optional
+            />
+            <LinkRow
+              label={t("modules.altguard.language")}
+              description={t("modules.altguard.languageDescription")}
+              to={`/servers/${selectedGuildId}/settings`}
+            />
+          </Section>
         </>
       )}
     </ModulePage>
@@ -383,162 +336,4 @@ function notify(feedback: ApplyFeedback) {
     default:
       toast.success(message, { description })
   }
-}
-
-const NOTICE_ICONS = {
-  success: CheckCircleIcon,
-  info: InfoIcon,
-  warning: TriangleAlertIcon,
-  error: AlertCircleIcon,
-} as const
-
-function Notice({
-  level,
-  title,
-  children,
-  onDismiss,
-}: {
-  level: ApplyLevel
-  title: string
-  children?: React.ReactNode
-  onDismiss?: () => void
-}) {
-  const Icon = NOTICE_ICONS[level]
-  return (
-    <Alert variant={level === "error" ? "destructive" : "default"}>
-      <Icon />
-      <AlertTitle>{title}</AlertTitle>
-      {children && <AlertDescription>{children}</AlertDescription>}
-      {onDismiss && (
-        <AlertAction>
-          <Button type="button" variant="ghost" size="icon-xs" onClick={onDismiss}>
-            <XIcon />
-          </Button>
-        </AlertAction>
-      )}
-    </Alert>
-  )
-}
-
-/**
- * Résultat de la dernière écriture. Les problèmes de permission restent à
- * l'écran : c'est le seul endroit où l'admin apprend que son serveur n'est pas
- * protégé malgré un enregistrement réussi.
- */
-function ApplyNotice({
-  feedback,
-  onDismiss,
-}: {
-  feedback: ApplyFeedback
-  onDismiss: () => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <Notice level={feedback.level} title={t(feedback.key)} onDismiss={onDismiss}>
-      {feedback.problems.length > 0 && (
-        <ul className="list-disc pl-4">
-          {feedback.problems.map((p) => (
-            <li key={p.key}>{t(p.key, p.params)}</li>
-          ))}
-        </ul>
-      )}
-    </Notice>
-  )
-}
-
-// ─── Champs ───────────────────────────────────────────────────────────────────
-
-function Field({
-  label,
-  description,
-  error,
-  optional,
-  optionalLabel,
-  children,
-}: {
-  label: string
-  description: string
-  error?: string
-  optional?: boolean
-  optionalLabel?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <label className="text-sm font-medium">{label}</label>
-        {optional && (
-          <span className="text-xs text-muted-foreground">{optionalLabel}</span>
-        )}
-      </div>
-      {children}
-      {error ? (
-        <p className="text-xs text-destructive">{error}</p>
-      ) : (
-        <p className="text-xs text-muted-foreground">{description}</p>
-      )}
-    </div>
-  )
-}
-
-function ChannelSelect({
-  value,
-  channels,
-  onChange,
-  placeholder,
-  clearable = false,
-  clearLabel,
-}: {
-  value: string | null
-  channels: import("@/types/api").Channel[]
-  onChange: (value: string | null) => void
-  placeholder: string
-  emptyLabel?: string
-  clearable?: boolean
-  clearLabel?: string
-}) {
-  return (
-    <ChannelPicker
-      value={value}
-      onChange={onChange}
-      channels={channels}
-      placeholder={placeholder}
-      allowNone={clearable}
-      noneLabel={clearLabel}
-    />
-  )
-}
-
-function RoleSelect({
-  value,
-  roles,
-  botTop,
-  excludeId,
-  onChange,
-  placeholder,
-  aboveBotLabel,
-}: {
-  value: string | null
-  roles: Role[]
-  botTop: number | null
-  /** Rôle déjà choisi de l'autre côté — l'API refuse les deux rôles identiques. */
-  excludeId: string | null
-  onChange: (value: string | null) => void
-  placeholder: string
-  emptyLabel?: string
-  aboveBotLabel: string
-}) {
-  const { t } = useTranslation()
-  const usedLabel = t("modules.altguard.roleAlreadyUsed")
-  return (
-    <RolePicker
-      value={value}
-      onChange={onChange}
-      roles={roles}
-      placeholder={placeholder}
-      disabledReason={(role) =>
-        role.id === excludeId ? usedLabel : isRoleAboveBot(role, botTop) ? aboveBotLabel : null
-      }
-    />
-  )
 }

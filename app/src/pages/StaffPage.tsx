@@ -383,6 +383,7 @@ function GuildsTab() {
 // ─── Cases ────────────────────────────────────────────────────────────────────
 
 function CasesTab() {
+  const { t } = useTranslation()
   const { user } = useGuildContext()
   const canModerate = canModerateCases(user)
 
@@ -390,11 +391,13 @@ function CasesTab() {
   // Le type est affiché car les deux coexistent ici (contrairement à une vue serveur).
   return (
     <CasesBrowser
+      title={t("cases.staff.title")}
       baseFilters={{ type: ["global", "network"] }}
       canModerate={canModerate}
       canCreate={canModerate}
-      showSubject
       showType
+      emptyTitle={t("cases.staff.emptyTitle")}
+      emptyDescription={t("cases.staff.emptyDescription")}
       lockCaseType="global"
       createDefaults={{ case_type: "global", scope_type: "platform" }}
     />
@@ -998,6 +1001,9 @@ export function StaffPage() {
     )
   }
 
+  // Une page du kit occupe tout l'espace : elle ne se pose pas dans la mise en page des autres.
+  if (activeTab === 'cases') return <CasesTab />
+
   return (
     <div className="flex flex-col gap-6">
       {/* Contenu de l'onglet actif — navigation gérée par la sidebar */}
@@ -1007,7 +1013,6 @@ export function StaffPage() {
       {activeTab === 'analytics' && <StatsPanel />}
       {activeTab === 'users' && <UsersTab />}
       {activeTab === 'guilds' && <GuildsTab />}
-      {activeTab === 'cases' && <CasesTab />}
       {activeTab === 'forms' && <FormsTab />}
       {activeTab === 'automod_budget' && <AutomodBudgetPanel />}
     </div>

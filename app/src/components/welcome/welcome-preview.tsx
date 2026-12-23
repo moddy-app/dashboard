@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 
 interface WelcomeMessagePreviewProps {
   message: string
+  /** `row` : résumé sur deux lignes d'une liste. `full` : message entier. */
+  variant?: "default" | "row" | "full"
   className?: string
 }
 
@@ -16,7 +18,7 @@ interface WelcomeMessagePreviewProps {
  * placeholders substitués littéralement, balises `<t:…>` lisibles, puis
  * markdown Discord. `Date.now()` est figé au montage (rendu pur).
  */
-export function WelcomeMessagePreview({ message, className }: WelcomeMessagePreviewProps) {
+export function WelcomeMessagePreview({ message, variant = "default", className }: WelcomeMessagePreviewProps) {
   const { t, i18n } = useTranslation()
   const { guildDetail, user } = useGuildContext()
   const [joinedAt] = useState(() => Date.now())
@@ -37,8 +39,14 @@ export function WelcomeMessagePreview({ message, className }: WelcomeMessagePrev
   return (
     <div
       className={cn(
-        "line-clamp-3 min-w-0 break-words text-xs text-muted-foreground",
-        "[&_h1]:text-sm [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:text-xs [&_h3]:font-semibold",
+        "min-w-0 break-words",
+        variant === "default" && "line-clamp-3 text-xs text-muted-foreground",
+        variant === "row" && "line-clamp-2 text-sm leading-5 text-muted-foreground",
+        variant === "full" && "text-sm leading-relaxed whitespace-pre-line",
+        variant !== "default" && "[&_small]:block",
+        variant === "full"
+          ? "[&_h1]:text-xl [&_h1]:font-semibold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold"
+          : "[&_h1]:text-sm [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:text-xs [&_h3]:font-semibold",
         "[&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-2",
         "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono",
         className
