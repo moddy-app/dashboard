@@ -187,7 +187,374 @@
     "noServerSelected": "Aucun serveur sélectionné",
     "refreshCurrent": "Actualiser ce serveur"
   },
+  "appeals": {
+    "title": "Appels",
+    "all": "Tous les appels",
+    "withCount": "{{label}} ({{count}})",
+    "status": {
+      "pending": "En attente",
+      "accepted": "Accepté",
+      "refused": "Refusé"
+    },
+    "configure": "Configurer les appels",
+    "emptyTitle": "Aucun appel pour l'instant",
+    "emptyDescription": "Les appels envoyés depuis le message d'une sanction apparaîtront ici.",
+    "noMatchTitle": "Aucun appel dans cet état",
+    "noMatchDescription": "Choisissez un autre état pour voir les autres appels.",
+    "pick": "Choisissez un appel",
+    "pickDescription": "Ses réponses et sa décision s'affichent ici.",
+    "openPost": "Ouvrir dans Discord",
+    "sanction": "Sanction contestée",
+    "sanctionedBy": "Par {{name}}",
+    "openCase": "Dossier {{reference}}",
+    "decision": "Décision",
+    "caseSection": "Appel de la sanction",
+    "view": "Voir",
+    "detail": {
+      "status": "État",
+      "member": "Membre",
+      "submitted": "Envoyé le",
+      "decidedBy": "Décidé par",
+      "nextAppeal": "Nouvel appel possible"
+    }
+  },
   "modules": {
+    "discord_automod": {
+      "name": "AutoMod Discord",
+      "description": "Moddy crée les règles dans l'AutoMod de Discord : le message est bloqué avant que quelqu'un le voie.",
+      "rulesTitle": "Protections",
+      "rulesDescription": "Vos propres règles AutoMod ne sont jamais modifiées.",
+      "rules": {
+        "words": {
+          "name": "Mots interdits",
+          "description": "Bloque les mots et expressions de votre liste"
+        },
+        "invites": {
+          "name": "Invitations",
+          "description": "Bloque les invitations vers d'autres serveurs"
+        },
+        "links": {
+          "name": "Liens",
+          "description": "Bloque les liens, sauf les sites autorisés"
+        },
+        "scams": {
+          "name": "Arnaques connues",
+          "description": "Bloque les faux sites Nitro et Steam et les traqueurs d'IP"
+        },
+        "mentions": {
+          "name": "Mentions de masse",
+          "description": "Bloque les messages qui mentionnent trop de monde"
+        },
+        "spam": {
+          "name": "Spam",
+          "description": "La détection de spam de Discord"
+        },
+        "presets": {
+          "name": "Listes de Discord",
+          "description": "Grossièretés, contenu sexuel et insultes"
+        },
+        "profiles": {
+          "name": "Profils des membres",
+          "description": "Bloque les pseudos et les bios contenant des mots interdits"
+        }
+      },
+      "status": {
+        "active": "Active",
+        "empty": "Liste vide",
+        "paused": "En pause",
+        "limit": "Plus de place",
+        "missing": "Pas créée",
+        "forbidden": "Permission manquante",
+        "rejected": "Refusée par Discord"
+      },
+      "statusHelp": {
+        "empty": "Ajoutez au moins un mot, ou une liste, pour créer la règle.",
+        "limit": "Discord limite le nombre de règles de ce type, et d'autres règles occupent toutes les places. Supprimez-en une dans Paramètres du serveur → AutoMod.",
+        "missing": "Cette règle n'est pas dans Discord. Désactivez-la, enregistrez, puis réactivez-la pour la recréer.",
+        "forbidden": "Il faut à Moddy la permission « Gérer le serveur » pour créer les règles.",
+        "rejected": "Discord a refusé cette règle. Raccourcissez la liste ou retirez une option."
+      },
+      "unreadableTitle": "État des règles inconnu",
+      "unreadableDescription": "Discord n'a pas laissé lire les règles. Vérifiez que Moddy a la permission « Gérer le serveur ».",
+      "enable": "Protection activée",
+      "words": "Mots interdits",
+      "wordsDescription": "Un mot ou une expression par ligne.",
+      "wordsPlaceholder": "mot\nautre mot",
+      "allowed": "Toujours autorisés",
+      "allowedDescription": "Des mots qui ne doivent jamais être bloqués.",
+      "allowedPlaceholder": "concours",
+      "allowedInvites": "Invitations autorisées",
+      "addInvite": "Ajouter une invitation",
+      "invite": "Invitation {{index}}",
+      "allowedSites": "Sites autorisés",
+      "addSite": "Ajouter un site",
+      "site": "Site {{index}}",
+      "remove": "Retirer",
+      "mentionLimit": "Mentions autorisées par message",
+      "raid": "Protection anti-raid",
+      "raidDescription": "Discord réagit aux vagues de mentions.",
+      "optionsTitle": "Options",
+      "partial": "Aussi à l'intérieur des mots",
+      "partialDescription": "Bloque aussi le mot collé à d'autres lettres.",
+      "antiBypass": "Anti-contournement",
+      "antiBypassDescription": "Bloque aussi m3rde ou m-e-r-d-e.",
+      "categoriesTitle": "Listes bloquées",
+      "categories": {
+        "profanity": "Grossièretés",
+        "sexual_content": "Contenu sexuel",
+        "slurs": "Insultes discriminatoires"
+      },
+      "message": "Message affiché au membre",
+      "messageDescription": "Laissez vide pour le message par défaut.",
+      "messagePlaceholder": "Message par défaut",
+      "followUpTitle": "Alertes et sanctions",
+      "alerts": "Salon des alertes",
+      "alertsDescription": "Chaque message bloqué ou retiré y est signalé.",
+      "noAlerts": "Aucune alerte",
+      "escalation": "Sanctions progressives",
+      "escalationDescription": "Quand un même membre est bloqué plusieurs fois, Moddy le sanctionne : dossier, sanction et message privé.",
+      "window": "Période prise en compte",
+      "steps": "Paliers",
+      "addStep": "Ajouter un palier",
+      "editStep": "Modifier le palier",
+      "noStep": "Aucun palier",
+      "stepName_one": "{{count}} blocage → {{action}}",
+      "stepName_other": "{{count}} blocages → {{action}}",
+      "stepCount_one": "{{count}} palier",
+      "stepCount_other": "{{count}} paliers",
+      "stepBlocks": "Nombre de blocages",
+      "sanction": "Sanction",
+      "actions": {
+        "warn": "Avertissement",
+        "mute": "Mute",
+        "kick": "Expulsion",
+        "ban": "Ban",
+        "block": "Bloquer seulement",
+        "delete": "Supprimer seulement"
+      },
+      "durationLabel": "Durée",
+      "banFor": "Banni pendant",
+      "permanent": "Définitif",
+      "temporary": "Temporaire",
+      "add": "Ajouter",
+      "apply": "Valider",
+      "delete": "Supprimer",
+      "removeStep": "Supprimer ce palier",
+      "removeStepTitle": "Supprimer ce palier ?",
+      "removeStepDescription": "Il disparaîtra une fois les changements enregistrés.",
+      "duration": {
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "hour_one": "{{count}} heure",
+        "hour_other": "{{count}} heures",
+        "day_one": "{{count}} jour",
+        "day_other": "{{count}} jours"
+      },
+      "exemptions": "Exceptions",
+      "exemptionsDescription": "Les règles de Moddy ne s'appliquent ni à ces rôles ni dans ces salons.",
+      "exemptRoles": "Rôles exemptés",
+      "exemptChannels": "Salons exemptés",
+      "addRole": "Ajouter un rôle",
+      "addChannel": "Ajouter un salon",
+      "noExemption": "Aucune",
+      "roleCount_one": "{{count}} rôle",
+      "roleCount_other": "{{count}} rôles",
+      "channelCount_one": "{{count}} salon",
+      "channelCount_other": "{{count}} salons",
+      "resetNote": "Les règles créées par Moddy sont retirées de Discord.",
+      "saved": "AutoMod Discord enregistré",
+      "savedPartly": "Enregistré, mais Discord n'a pas pris toutes les règles",
+      "savedPending": "Enregistré. Les règles seront créées dès que le bot répondra.",
+      "errors": {
+        "refusedTitle": "Enregistrement refusé",
+        "tooMany": "{{max}} entrées au plus",
+        "tooLong": "« {{value}}… » dépasse {{max}} caractères",
+        "notInvite": "« {{value}} » n'est pas une invitation",
+        "notSite": "« {{value}} » n'est pas un site",
+        "limit": "De 1 à {{max}}",
+        "stepTaken": "Un palier existe déjà à ce nombre",
+        "stepCount": "De 1 à {{max}}",
+        "mute": "De 1 minute à 28 jours",
+        "ban": "Un an au plus",
+        "range": "Entre {{min}} et {{max}}."
+      },
+      "antiraid": {
+        "title": "Anti-raid",
+        "entry": "Arrivées et verrouillage",
+        "off": "Désactivé",
+        "detectionCount_one": "{{count}} détection",
+        "detectionCount_other": "{{count}} détections",
+        "description": "Moddy surveille les arrivées et réagit aux vagues de comptes.",
+        "detectionsTitle": "Détections",
+        "detections": {
+          "mass_join": {
+            "name": "Vague d'arrivées",
+            "description": "Beaucoup d'arrivées en peu de temps"
+          },
+          "young_accounts": {
+            "name": "Comptes récents",
+            "description": "Des comptes créés il y a peu"
+          },
+          "suspicious": {
+            "name": "Profils suspects",
+            "description": "Plusieurs arrivées avec le même avatar ou le même nom"
+          }
+        },
+        "summary_one": "{{count}} arrivée en {{seconds}} s → {{action}}",
+        "summary_other": "{{count}} arrivées en {{seconds}} s → {{action}}",
+        "enable": "Détection activée",
+        "joins": "Nombre d'arrivées",
+        "seconds": "Sur une période de",
+        "maxAge": "Compte créé depuis moins de",
+        "days": "jours",
+        "reaction": "Réaction",
+        "actions": {
+          "alert": "Alerte",
+          "kick": "Expulsion",
+          "lockdown": "Verrouillage"
+        },
+        "actionHelp": {
+          "alert": "Prévient dans le salon des alertes.",
+          "kick": "Expulse les comptes détectés.",
+          "lockdown": "Verrouille le serveur."
+        },
+        "lockdownTitle": "Verrouillage",
+        "lockdownDescription": "À la levée, chaque permission est remise comme avant.",
+        "length": "Durée",
+        "byHand": "Jusqu'à la levée à la main",
+        "pauseInvites": "Suspendre les invitations",
+        "pauseInvitesDescription": "24 heures au maximum, limite de Discord.",
+        "lockChannels": "Fermer les salons",
+        "lockChannelsDescription": "Les membres ne peuvent plus écrire, le staff oui.",
+        "kickNew": "Expulser les nouveaux arrivants",
+        "kickNewDescription": "Tant que le serveur est verrouillé.",
+        "ping": "Rôle à mentionner",
+        "pingDescription": "Prévenu dans le salon des alertes.",
+        "noChannel": "Choisissez d'abord un salon des alertes pour être prévenu.",
+        "noRole": "Aucun rôle",
+        "locked": "Serveur verrouillé",
+        "lockedUntil": "Levée prévue le {{time}}.",
+        "lockedOpen": "Jusqu'à ce que vous le leviez.",
+        "closed_one": "{{count}} salon fermé.",
+        "closed_other": "{{count}} salons fermés.",
+        "lift": "Lever le verrouillage",
+        "lifted": "Verrouillage levé",
+        "liftedPartly_one": "Verrouillage levé, mais {{count}} salon reste à rouvrir avec /unlock",
+        "liftedPartly_other": "Verrouillage levé, mais {{count}} salons restent à rouvrir avec /unlock",
+        "liftError": "Le verrouillage n'a pas été levé"
+      },
+      "triggeredTitle": "Quand la règle se déclenche",
+      "moreTitle": "Filtres et anti-raid",
+      "filtersTitle": "Filtres de messages",
+      "filtersDescription": "Ce que Discord ne sait pas faire : Moddy lit le message et le retire. Les modérateurs ne sont pas filtrés.",
+      "filterCount_one": "{{count}} actif",
+      "filterCount_other": "{{count}} actifs",
+      "filtersOff": "Désactivés",
+      "enableFilter": "Filtre activé",
+      "extensions": "Extensions bloquées : {{list}}",
+      "exemptRule": "Exceptions de cette règle",
+      "exemptRuleDescription": "Cette règle ignore ces rôles et ces salons, en plus des exceptions du module.",
+      "filters": {
+        "flood": {
+          "name": "Messages en rafale",
+          "description": "Trop de messages envoyés trop vite"
+        },
+        "duplicate": {
+          "name": "Messages répétés",
+          "description": "Le même message envoyé encore et encore"
+        },
+        "caps": {
+          "name": "Majuscules",
+          "description": "Les messages écrits en majuscules"
+        },
+        "emojis": {
+          "name": "Emojis",
+          "description": "Trop d'emojis dans un message"
+        },
+        "repeated": {
+          "name": "Caractères répétés",
+          "description": "La même lettre répétée en boucle"
+        },
+        "tokens": {
+          "name": "Tokens Discord",
+          "description": "Les tokens de compte ou de bot écrits en clair"
+        },
+        "files": {
+          "name": "Fichiers dangereux",
+          "description": "Les pièces jointes exécutables"
+        }
+      },
+      "thresholds": {
+        "flood": {
+          "messages": "Messages",
+          "seconds": "En secondes"
+        },
+        "duplicate": {
+          "messages": "Fois le même message",
+          "seconds": "En secondes"
+        },
+        "caps": {
+          "percent": "Majuscules (%)",
+          "min_length": "Lettres minimum"
+        },
+        "emojis": {
+          "max": "Emojis autorisés"
+        },
+        "repeated": {
+          "max": "Répétitions autorisées"
+        }
+      }
+    },
+    "sanction_appeals": {
+      "name": "Appels de sanctions",
+      "description": "Un lien « Faire appel » dans le message d'une sanction, un formulaire sur le site et la décision de l'équipe dans un forum.",
+      "viewAppeals": "Voir les appels",
+      "saved": "Appels de sanctions enregistrés",
+      "receptionTitle": "Réception des appels",
+      "forum": "Forum",
+      "forumDescription": "Chaque appel y ouvre un post.",
+      "forumPlaceholder": "Choisir un forum",
+      "noForumTitle": "Aucun salon forum",
+      "noForumDescription": "Créez un salon de type forum dans Discord pour recevoir les appels.",
+      "reviewerRoles": "Rôles qui décident",
+      "reviewerRolesDescription": "En plus des membres qui peuvent bannir.",
+      "pingRoles": "Rôles prévenus",
+      "addRole": "Ajouter un rôle",
+      "formTitle": "Formulaire",
+      "formDescription": "Chaque étape est une page que le membre remplit sur le site.",
+      "addStep": "Ajouter une étape",
+      "noStep": "Aucune étape",
+      "step": "Étape {{index}}",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "stepTitle": "Titre",
+      "stepTitleDescription": "Affiché en haut de la page.",
+      "stepTitlePlaceholder": "Votre appel",
+      "questions": "Questions",
+      "addQuestion": "Ajouter une question",
+      "removeQuestion": "Retirer la question",
+      "question": "Question {{index}}",
+      "questionPlaceholder": "Pourquoi revenir sur cette sanction ?",
+      "removeStep": "Supprimer cette étape",
+      "remove": "Supprimer",
+      "removeStepTitle": "Supprimer cette étape ?",
+      "removeStepDescription": "Ses questions seront perdues une fois les changements enregistrés.",
+      "typesTitle": "Sanctions concernées",
+      "typesDescription": "Celles dont le message propose de faire appel.",
+      "types": {
+        "ban": "Bannissement",
+        "mute": "Exclusion temporaire",
+        "warn": "Avertissement"
+      },
+      "errors": {
+        "noForum": "Choisissez un forum.",
+        "noStep": "Ajoutez au moins une étape.",
+        "stepTitle": "Donnez un titre à cette étape.",
+        "stepQuestions": "Ajoutez au moins une question.",
+        "noType": "Cochez au moins une sanction.",
+        "discordCheckTitle": "Discord ne le permet pas"
+      }
+    },
     "noChannels": "Aucun salon disponible",
     "saved": "Paramètres enregistrés avec succès.",
     "saveError": "Impossible d'enregistrer les paramètres.",

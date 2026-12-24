@@ -1,5 +1,6 @@
 import type { IconComponent } from '@/components/icons'
 import {
+  AppealIcon,
   AutomodIcon,
   BumpIcon,
   EconomyIcon,
@@ -8,6 +9,7 @@ import {
   LevelsIcon,
   LogsIcon,
   PaletteIcon,
+  ShieldIcon,
   SocialIcon,
   StarIcon,
   TicketIcon,
@@ -23,6 +25,8 @@ import { isLogsActive } from '@/lib/logs'
 import { isTicketsActive } from '@/lib/tickets'
 import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
+import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
+import { isDiscordAutomodActive } from '@/lib/discord-automod'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -97,12 +101,14 @@ export const MODULES: readonly ModuleDefinition[] = [
       Boolean(r.notify_channel_id)
     )
   }, { supportsSimulation: true }),
+  def('discord_automod', 'moderation', ShieldIcon, isDiscordAutomodActive),
   def('altguard', 'moderation', FingerprintIcon, (c) => isAltGuardActive(asRec(c))),
   def('adaptive_slowmode', 'moderation', GaugeIcon, (c) => {
     const channels = asRec(c).channels
     return channels !== null && typeof channels === 'object' && Object.keys(channels).length > 0
   }),
   def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
+  def('sanction_appeals', 'moderation', AppealIcon, isSanctionAppealsActive),
 
   // Une seule page « Bienvenue » : les salons et le message privé.
   def('welcome_channel', 'welcome', WelcomeIcon, (c, id) => isWelcomeActive(id === 'welcome_dm' ? 'dm' : 'channel', c), {

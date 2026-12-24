@@ -2824,6 +2824,31 @@ des annuaires retirés). `DELETE` écrit `{}`. `enabled` de module calculé.
 
 ---
 
+## Module — AutoMod Discord (`discord_automod`)
+
+Config par le routeur générique `/guilds/{id}/modules/discord_automod`
+(`alert_channel_id`, `exempt_role_ids`, `exempt_channel_ids`, `protections`,
+`escalation`, `antiraid`, `filters`). Les snowflakes sont des chaînes. Les limites
+dépassées renvoient 422. Le `PUT` remplace tout : renvoyer `antiraid` et `filters`,
+sinon ils reviennent à leurs valeurs par défaut.
+
+Chaque règle (`protections.*`, `filters.*`) porte `action` (`delete` | `warn` |
+`mute` | `kick` | `ban`), `duration_seconds`, `exempt_role_ids` et
+`exempt_channel_ids`. `filters` : `flood`, `duplicate` (`messages`, `seconds`),
+`caps` (`percent`, `min_length`), `emojis`, `repeated` (`max`), `tokens`, `files`.
+Bornes : voir `docs/DISCORD_AUTOMOD.md` côté backend.
+
+- `GET …/discord_automod/status` → `{readable, rules, lockdown}` ; une règle vaut
+  `off`, `empty`, `paused`, `active`, `limit` ou `missing`. `lockdown` vaut `null`
+  ou `{reason, started_at, until, channels, invites_paused}` (`until: null` :
+  jusqu'à la levée à la main).
+- `POST …/discord_automod/lockdown/lift` → `{reopened, failed}` ; 409 s'il n'y a
+  pas de verrouillage, 503 / 504 si le bot ne répond pas.
+- Le `PUT` attend le bot et répond avec `_apply` (`{ok, rules, error}`), où
+  `rules` peut aussi dire `forbidden` ou `rejected`. `_apply` n'est pas de la config.
+
+---
+
 ## Cases (moderation)
 
 Schéma unifié `cases`/`case_sanctions`/`case_events`/`case_appeals`, partagé avec

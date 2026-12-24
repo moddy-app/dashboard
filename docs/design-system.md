@@ -118,6 +118,7 @@ la liste. Sur mobile, un tiroir (`notification-drawer.tsx`).
 | Faits courts (statut, membre, date) | `Property` : une valeur, jamais d'action ni de texte long |
 | Décisions que l'on peut annuler (mesures) | `RecordCard` / `RecordRow` : nom, note, durée à droite, bouton |
 | Message cité, image, fichier | `QuoteCard`, `MediaCard` |
+| Réponses à un formulaire | `AnswerCard` |
 | Échanges et historique | `Timeline`, `TimelineEvent`, `Comment`, puis `Composer` |
 | Créer ou modifier depuis le dossier | `Modal` |
 | Confirmer en laissant une raison | `ConfirmDialog note` |

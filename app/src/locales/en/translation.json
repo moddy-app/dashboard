@@ -187,7 +187,374 @@
     "noServerSelected": "No server selected",
     "refreshCurrent": "Refresh this server"
   },
+  "appeals": {
+    "title": "Appeals",
+    "all": "All appeals",
+    "withCount": "{{label}} ({{count}})",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "refused": "Refused"
+    },
+    "configure": "Set up appeals",
+    "emptyTitle": "No appeal yet",
+    "emptyDescription": "Appeals sent from a sanction message will show up here.",
+    "noMatchTitle": "No appeal in this state",
+    "noMatchDescription": "Pick another state to see the other appeals.",
+    "pick": "Pick an appeal",
+    "pickDescription": "Its answers and decision show up here.",
+    "openPost": "Open in Discord",
+    "sanction": "Appealed sanction",
+    "sanctionedBy": "By {{name}}",
+    "openCase": "Case {{reference}}",
+    "decision": "Decision",
+    "caseSection": "Sanction appeal",
+    "view": "View",
+    "detail": {
+      "status": "State",
+      "member": "Member",
+      "submitted": "Sent on",
+      "decidedBy": "Decided by",
+      "nextAppeal": "Can appeal again"
+    }
+  },
   "modules": {
+    "discord_automod": {
+      "name": "Discord AutoMod",
+      "description": "Moddy creates the rules in Discord's AutoMod: a message is blocked before anyone sees it.",
+      "rulesTitle": "Protections",
+      "rulesDescription": "Your own AutoMod rules are never changed.",
+      "rules": {
+        "words": {
+          "name": "Banned words",
+          "description": "Blocks the words and phrases on your list"
+        },
+        "invites": {
+          "name": "Invites",
+          "description": "Blocks invites to other servers"
+        },
+        "links": {
+          "name": "Links",
+          "description": "Blocks links, except the allowed websites"
+        },
+        "scams": {
+          "name": "Known scams",
+          "description": "Blocks fake Nitro and Steam sites and IP grabbers"
+        },
+        "mentions": {
+          "name": "Mass mentions",
+          "description": "Blocks messages that mention too many people"
+        },
+        "spam": {
+          "name": "Spam",
+          "description": "Discord's spam detection"
+        },
+        "presets": {
+          "name": "Discord word lists",
+          "description": "Profanity, sexual content and slurs"
+        },
+        "profiles": {
+          "name": "Member profiles",
+          "description": "Blocks names and bios containing banned words"
+        }
+      },
+      "status": {
+        "active": "Active",
+        "empty": "Empty list",
+        "paused": "Paused",
+        "limit": "No slot left",
+        "missing": "Not created",
+        "forbidden": "Missing permission",
+        "rejected": "Refused by Discord"
+      },
+      "statusHelp": {
+        "empty": "Add at least one word, or a list, to create the rule.",
+        "limit": "Discord limits the number of rules of this kind, and other rules take every slot. Delete one in Server Settings → AutoMod.",
+        "missing": "This rule is not in Discord. Turn it off, save, then turn it back on to create it again.",
+        "forbidden": "Moddy needs the Manage Server permission to create the rules.",
+        "rejected": "Discord refused this rule. Shorten the list or remove an option."
+      },
+      "unreadableTitle": "Rule status unknown",
+      "unreadableDescription": "Discord did not let us read the rules. Check that Moddy has the Manage Server permission.",
+      "enable": "Protection on",
+      "words": "Banned words",
+      "wordsDescription": "One word or phrase per line.",
+      "wordsPlaceholder": "word\nanother word",
+      "allowed": "Always allowed",
+      "allowedDescription": "Words that must never be blocked.",
+      "allowedPlaceholder": "assistant",
+      "allowedInvites": "Allowed invites",
+      "addInvite": "Add an invite",
+      "invite": "Invite {{index}}",
+      "allowedSites": "Allowed websites",
+      "addSite": "Add a website",
+      "site": "Website {{index}}",
+      "remove": "Remove",
+      "mentionLimit": "Mentions allowed per message",
+      "raid": "Raid protection",
+      "raidDescription": "Discord reacts to waves of mentions.",
+      "optionsTitle": "Options",
+      "partial": "Also inside other words",
+      "partialDescription": "Also blocks the word glued to other letters.",
+      "antiBypass": "Anti-bypass",
+      "antiBypassDescription": "Also blocks look-alikes and separators.",
+      "categoriesTitle": "Blocked lists",
+      "categories": {
+        "profanity": "Profanity",
+        "sexual_content": "Sexual content",
+        "slurs": "Slurs"
+      },
+      "message": "Message shown to the member",
+      "messageDescription": "Leave empty for the default message.",
+      "messagePlaceholder": "Default message",
+      "followUpTitle": "Alerts and sanctions",
+      "alerts": "Alert channel",
+      "alertsDescription": "Every blocked or removed message is reported there.",
+      "noAlerts": "No alerts",
+      "escalation": "Escalating sanctions",
+      "escalationDescription": "When the same member keeps being blocked, Moddy sanctions them: case, sanction and private message.",
+      "window": "Period counted",
+      "steps": "Steps",
+      "addStep": "Add a step",
+      "editStep": "Edit the step",
+      "noStep": "No step",
+      "stepName_one": "{{count}} block → {{action}}",
+      "stepName_other": "{{count}} blocks → {{action}}",
+      "stepCount_one": "{{count}} step",
+      "stepCount_other": "{{count}} steps",
+      "stepBlocks": "Number of blocked messages",
+      "sanction": "Sanction",
+      "actions": {
+        "warn": "Warning",
+        "mute": "Mute",
+        "kick": "Kick",
+        "ban": "Ban",
+        "block": "Block only",
+        "delete": "Delete only"
+      },
+      "durationLabel": "Duration",
+      "banFor": "Banned for",
+      "permanent": "Permanent",
+      "temporary": "Temporary",
+      "add": "Add",
+      "apply": "Apply",
+      "delete": "Delete",
+      "removeStep": "Delete this step",
+      "removeStepTitle": "Delete this step?",
+      "removeStepDescription": "It goes away once the changes are saved.",
+      "duration": {
+        "minute_one": "{{count}} minute",
+        "minute_other": "{{count}} minutes",
+        "hour_one": "{{count}} hour",
+        "hour_other": "{{count}} hours",
+        "day_one": "{{count}} day",
+        "day_other": "{{count}} days"
+      },
+      "exemptions": "Exemptions",
+      "exemptionsDescription": "Moddy's rules ignore these roles and channels.",
+      "exemptRoles": "Exempt roles",
+      "exemptChannels": "Exempt channels",
+      "addRole": "Add a role",
+      "addChannel": "Add a channel",
+      "noExemption": "None",
+      "roleCount_one": "{{count}} role",
+      "roleCount_other": "{{count}} roles",
+      "channelCount_one": "{{count}} channel",
+      "channelCount_other": "{{count}} channels",
+      "resetNote": "The rules Moddy created are removed from Discord.",
+      "saved": "Discord AutoMod saved",
+      "savedPartly": "Saved, but Discord did not take every rule",
+      "savedPending": "Saved. The rules will be created as soon as the bot answers.",
+      "errors": {
+        "refusedTitle": "Not saved",
+        "tooMany": "{{max}} entries at most",
+        "tooLong": "“{{value}}…” is longer than {{max}} characters",
+        "notInvite": "“{{value}}” is not an invite",
+        "notSite": "“{{value}}” is not a website",
+        "limit": "From 1 to {{max}}",
+        "stepTaken": "A step already uses this number",
+        "stepCount": "From 1 to {{max}}",
+        "mute": "From 1 minute to 28 days",
+        "ban": "One year at most",
+        "range": "Between {{min}} and {{max}}."
+      },
+      "antiraid": {
+        "title": "Anti-raid",
+        "entry": "Arrivals and lockdown",
+        "off": "Off",
+        "detectionCount_one": "{{count}} detection",
+        "detectionCount_other": "{{count}} detections",
+        "description": "Moddy watches new arrivals and reacts to waves of accounts.",
+        "detectionsTitle": "Detections",
+        "detections": {
+          "mass_join": {
+            "name": "Join wave",
+            "description": "Many arrivals in a short time"
+          },
+          "young_accounts": {
+            "name": "New accounts",
+            "description": "Accounts created very recently"
+          },
+          "suspicious": {
+            "name": "Look-alike profiles",
+            "description": "Several arrivals sharing an avatar or a name"
+          }
+        },
+        "summary_one": "{{count}} arrival in {{seconds}} s → {{action}}",
+        "summary_other": "{{count}} arrivals in {{seconds}} s → {{action}}",
+        "enable": "Detection on",
+        "joins": "Number of arrivals",
+        "seconds": "Within",
+        "maxAge": "Account created less than",
+        "days": "days",
+        "reaction": "Reaction",
+        "actions": {
+          "alert": "Alert",
+          "kick": "Kick",
+          "lockdown": "Lockdown"
+        },
+        "actionHelp": {
+          "alert": "Posts in the alert channel.",
+          "kick": "Kicks the detected accounts.",
+          "lockdown": "Locks the server down."
+        },
+        "lockdownTitle": "Lockdown",
+        "lockdownDescription": "When lifted, every permission goes back as it was.",
+        "length": "Length",
+        "byHand": "Until lifted by hand",
+        "pauseInvites": "Pause invites",
+        "pauseInvitesDescription": "24 hours at most, a Discord limit.",
+        "lockChannels": "Close the channels",
+        "lockChannelsDescription": "Members cannot write, staff still can.",
+        "kickNew": "Kick new arrivals",
+        "kickNewDescription": "While the server is locked.",
+        "ping": "Role to mention",
+        "pingDescription": "Pinged in the alert channel.",
+        "noChannel": "Pick an alert channel first to be told.",
+        "noRole": "No role",
+        "locked": "Server locked down",
+        "lockedUntil": "Lifts on {{time}}.",
+        "lockedOpen": "Until you lift it.",
+        "closed_one": "{{count}} channel closed.",
+        "closed_other": "{{count}} channels closed.",
+        "lift": "Lift lockdown",
+        "lifted": "Lockdown lifted",
+        "liftedPartly_one": "Lockdown lifted, but {{count}} channel must be reopened with /unlock",
+        "liftedPartly_other": "Lockdown lifted, but {{count}} channels must be reopened with /unlock",
+        "liftError": "The lockdown was not lifted"
+      },
+      "triggeredTitle": "When the rule triggers",
+      "moreTitle": "Filters and anti-raid",
+      "filtersTitle": "Message filters",
+      "filtersDescription": "What Discord cannot do: Moddy reads the message and removes it. Moderators are not filtered.",
+      "filterCount_one": "{{count}} on",
+      "filterCount_other": "{{count}} on",
+      "filtersOff": "Off",
+      "enableFilter": "Filter enabled",
+      "extensions": "Blocked extensions: {{list}}",
+      "exemptRule": "Exemptions for this rule",
+      "exemptRuleDescription": "This rule ignores these roles and channels, on top of the module's exemptions.",
+      "filters": {
+        "flood": {
+          "name": "Message flood",
+          "description": "Too many messages sent too fast"
+        },
+        "duplicate": {
+          "name": "Repeated messages",
+          "description": "The same message sent again and again"
+        },
+        "caps": {
+          "name": "Capital letters",
+          "description": "Messages written in capitals"
+        },
+        "emojis": {
+          "name": "Emojis",
+          "description": "Too many emojis in one message"
+        },
+        "repeated": {
+          "name": "Repeated characters",
+          "description": "One letter repeated over and over"
+        },
+        "tokens": {
+          "name": "Discord tokens",
+          "description": "Account or bot tokens posted in clear"
+        },
+        "files": {
+          "name": "Dangerous files",
+          "description": "Executable attachments"
+        }
+      },
+      "thresholds": {
+        "flood": {
+          "messages": "Messages",
+          "seconds": "Within seconds"
+        },
+        "duplicate": {
+          "messages": "Times the same message",
+          "seconds": "Within seconds"
+        },
+        "caps": {
+          "percent": "Capitals (%)",
+          "min_length": "Minimum letters"
+        },
+        "emojis": {
+          "max": "Emojis allowed"
+        },
+        "repeated": {
+          "max": "Repeats allowed"
+        }
+      }
+    },
+    "sanction_appeals": {
+      "name": "Sanction appeals",
+      "description": "An Appeal link in the sanction message, a form on the website and the team's decision in a forum.",
+      "viewAppeals": "See appeals",
+      "saved": "Sanction appeals saved",
+      "receptionTitle": "Receiving appeals",
+      "forum": "Forum",
+      "forumDescription": "Each appeal opens a post there.",
+      "forumPlaceholder": "Pick a forum",
+      "noForumTitle": "No forum channel",
+      "noForumDescription": "Create a forum channel in Discord to receive appeals.",
+      "reviewerRoles": "Roles that decide",
+      "reviewerRolesDescription": "On top of members who can ban.",
+      "pingRoles": "Roles to notify",
+      "addRole": "Add a role",
+      "formTitle": "Form",
+      "formDescription": "Each step is a page the member fills in on the website.",
+      "addStep": "Add a step",
+      "noStep": "No step",
+      "step": "Step {{index}}",
+      "questionCount_one": "{{count}} question",
+      "questionCount_other": "{{count}} questions",
+      "stepTitle": "Title",
+      "stepTitleDescription": "Shown at the top of the page.",
+      "stepTitlePlaceholder": "Your appeal",
+      "questions": "Questions",
+      "addQuestion": "Add a question",
+      "removeQuestion": "Remove the question",
+      "question": "Question {{index}}",
+      "questionPlaceholder": "Why should this sanction be lifted?",
+      "removeStep": "Delete this step",
+      "remove": "Delete",
+      "removeStepTitle": "Delete this step?",
+      "removeStepDescription": "Its questions are lost once you save.",
+      "typesTitle": "Sanctions covered",
+      "typesDescription": "Their message offers to appeal.",
+      "types": {
+        "ban": "Ban",
+        "mute": "Timeout",
+        "warn": "Warning"
+      },
+      "errors": {
+        "noForum": "Pick a forum.",
+        "noStep": "Add at least one step.",
+        "stepTitle": "Give this step a title.",
+        "stepQuestions": "Add at least one question.",
+        "noType": "Tick at least one sanction.",
+        "discordCheckTitle": "Discord does not allow it"
+      }
+    },
     "noChannels": "No channels available",
     "saved": "Settings saved successfully.",
     "saveError": "Failed to save settings.",

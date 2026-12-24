@@ -12,6 +12,7 @@ import {
   SearchIcon,
   ServersIcon,
   SettingsIcon,
+  AppealIcon,
   TicketIcon,
   UsersIcon,
 } from "@/components/kit/icons"
@@ -123,6 +124,17 @@ export function AppSidebar({
           icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
         },
+        // Les appels reçus, à part de la configuration du module.
+        ...(getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured"
+          ? [
+              {
+                title: t("appeals.title"),
+                url: `/servers/${selectedGuildId}/appeals`,
+                icon: AppealIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/appeals`,
+              },
+            ]
+          : []),
         // Les vrais tickets, à part de la configuration du module.
         ...(getModuleStatus("tickets", modules.tickets) !== "not_configured"
           ? [
