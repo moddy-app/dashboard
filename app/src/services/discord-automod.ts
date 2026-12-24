@@ -3,6 +3,7 @@ import { normalizeDiscordAutomodConfig, serializeDiscordAutomodConfig } from '@/
 import type {
   DiscordAutomodApply,
   DiscordAutomodConfig,
+  DiscordAutomodLockdown,
   DiscordAutomodRuleStatuses,
 } from '@/types/discord-automod'
 
@@ -41,11 +42,22 @@ export async function deleteDiscordAutomodConfig(guildId: string): Promise<void>
   await api(BASE(guildId), { method: 'DELETE' })
 }
 
-/** État des règles dans Discord ; `null` quand il n'est pas lisible. */
-export async function getDiscordAutomodStatus(guildId: string): Promise<DiscordAutomodRuleStatuses | null> {
+/**
+ * État des règles dans Discord (`rules` à `null` quand il n'est pas lisible) et
+ * verrouillage anti-raid en cours.
+ */
+export async function getDiscordAutomodStatus(
+  guildId: string
+): Promise<{ rules: DiscordAutomodRuleStatuses | null; lockdown: DiscordAutomodLockdown | null }> {
   const body = (await api(`${BASE(guildId)}/status`)) as {
     readable?: boolean
     rules?: DiscordAutomodRuleStatuses
+    lockdown?: DiscordAutomodLockdown | null
   }
-  return body.readable ? (body.rules ?? {}) : null
+  return { rules: body.readable ? (body.rules ?? {}) : null, lockdown: body.lockdown ?? null }
+}
+
+/** Le bot rouvre ce que le verrouillage a fermé ; `failed` : salons restés fermés. */
+export async function liftDiscordAutomodLockdown(guildId: string): Promise<{ reopened: number; failed: number }> {
+  return (await api(`${BASE(guildId)}/lockdown/lift`, { method: 'POST' })) as { reopened: number; failed: number }
 }

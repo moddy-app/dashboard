@@ -19,6 +19,7 @@ import {
   ModulePage,
   Notice,
   NumberRow,
+  RoleRow,
   RolesRow,
   Section,
   SelectRow,
@@ -33,9 +34,13 @@ import { useSanctionGates } from "@/contexts/SanctionContext"
 import { ApiError } from "@/lib/auth"
 import {
   DISCORD_AUTOMOD_ACTIONS,
+  ANTIRAID_BOUNDS,
   DISCORD_AUTOMOD_CATEGORIES,
+  DISCORD_AUTOMOD_DETECTIONS,
   DISCORD_AUTOMOD_LIMITS,
+  DISCORD_AUTOMOD_REACTIONS,
   DISCORD_AUTOMOD_RULES,
+  LOCKDOWN_CHOICES,
   TIMEOUT_CHOICES,
   WINDOW_CHOICES,
   discordAutomodExemptChannels,
@@ -52,13 +57,18 @@ import {
   deleteDiscordAutomodConfig,
   getDiscordAutomodConfig,
   getDiscordAutomodStatus,
+  liftDiscordAutomodLockdown,
   saveDiscordAutomodConfig,
 } from "@/services/discord-automod"
 import type {
   DiscordAutomodAction,
   DiscordAutomodCategory,
   DiscordAutomodConfig,
+  DiscordAutomodDetection,
+  DiscordAutomodDetectionId,
+  DiscordAutomodLockdown,
   DiscordAutomodProtections,
+  DiscordAutomodReaction,
   DiscordAutomodRuleId,
   DiscordAutomodRuleStatus,
   DiscordAutomodRuleStatuses,
@@ -67,6 +77,14 @@ import type {
 
 const MODULE_ID = "discord_automod"
 const E = "modules.discord_automod"
+const A = `${E}.antiraid`
+
+const isDetection = (id: string): id is DiscordAutomodDetectionId =>
+  (DISCORD_AUTOMOD_DETECTIONS as readonly string[]).includes(id)
+
+/** La clé du nom d'une protection ou d'une détection. */
+const nameKey = (id: DiscordAutomodIssue["rule"]) =>
+  isDetection(id) ? `${A}.detections.${id}.name` : `${E}.rules.${id}.name`
 
 type Translate = ReturnType<typeof useTranslation>["t"]
 
@@ -95,7 +113,7 @@ export function DiscordAutomodPage() {
 }
 
 function DiscordAutomodView() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { selectedGuildId, channels, roles, modules, syncModule } = useGuildContext()
   const guildId = selectedGuildId as string
   const gates = useSanctionGates(guildId)
@@ -114,6 +132,8 @@ function DiscordAutomodView() {
   /** `null` : Discord n'a pas laissé lire les règles. */
   const [statuses, setStatuses] = useState<DiscordAutomodRuleStatuses | null>({})
   const [editedStep, setEditedStep] = useState<number | "new" | null>(null)
+  const [lockdown, setLockdown] = useState<DiscordAutomodLockdown | null>(null)
+  const [isLifting, setIsLifting] = useState(false)
 
   const roleOptions = useMemo(() => discordAutomodRoles(roles, guildId), [roles, guildId])
   const exemptChannels = useMemo(() => discordAutomodExemptChannels(channels), [channels])
@@ -143,21 +163,42 @@ function DiscordAutomodView() {
     }
   }, [guildId, attempt])
 
+  const refreshStatus = useCallback(
+    () =>
+      getDiscordAutomodStatus(guildId).then(
+        (next) => {
+          setStatuses(next.rules)
+          setLockdown(next.lockdown)
+        },
+        (e) => {
+          logger.warn("module:discord_automod", "Status failed", e)
+          setStatuses(null)
+        }
+      ),
+    [guildId]
+  )
+
   // Relu aussi après une mise en pause ou une reprise, faite depuis le menu.
   useEffect(() => {
-    let cancelled = false
-    getDiscordAutomodStatus(guildId).then(
-      (next) => !cancelled && setStatuses(next),
-      (e) => {
-        if (cancelled) return
-        logger.warn("module:discord_automod", "Status failed", e)
-        setStatuses(null)
-      }
-    )
-    return () => {
-      cancelled = true
+    void refreshStatus()
+  }, [refreshStatus, attempt, moduleState])
+
+  const handleLift = useCallback(async () => {
+    logger.event("module:discord_automod", "Lift lockdown")
+    setIsLifting(true)
+    try {
+      const { failed } = await liftDiscordAutomodLockdown(guildId)
+      setLockdown(null)
+      if (failed > 0) toast.warning(t(`${A}.liftedPartly`, { count: failed }))
+      else toast.success(t(`${A}.lifted`))
+    } catch (e) {
+      logger.error("module:discord_automod", "Lift failed", e)
+      handleSaveError(e, { title: t(`${A}.liftError`) })
+      await refreshStatus()
+    } finally {
+      setIsLifting(false)
     }
-  }, [guildId, attempt, moduleState])
+  }, [guildId, refreshStatus, t])
 
   const clearErrors = useCallback(() => {
     setIssues([])
@@ -199,7 +240,7 @@ function DiscordAutomodView() {
       setIssues(found)
       const [first] = found
       toast.error(t("modules.saveError"), {
-        description: `${t(`${E}.rules.${first.rule}.name`)} : ${t(`${E}.errors.${first.key}`, first.params)}`,
+        description: `${t(nameKey(first.rule))} : ${t(`${E}.errors.${first.key}`, first.params)}`,
       })
       return
     }
@@ -217,7 +258,7 @@ function DiscordAutomodView() {
 
       const rules = apply?.rules
       if (rules) setStatuses(rules)
-      else getDiscordAutomodStatus(guildId).then(setStatuses, () => setStatuses(null))
+      else void refreshStatus()
 
       const refused = Object.values(rules ?? {}).some((s) => s === "forbidden" || s === "rejected" || s === "limit")
       if (apply?.ok === false) {
@@ -240,7 +281,7 @@ function DiscordAutomodView() {
     } finally {
       setIsSaving(false)
     }
-  }, [draft, isConfigured, gates, guildId, moduleState, clearErrors, syncModule, t])
+  }, [draft, isConfigured, gates, guildId, moduleState, clearErrors, refreshStatus, syncModule, t])
 
   const handleDiscard = useCallback(() => {
     if (!saved) return
@@ -256,6 +297,7 @@ function DiscordAutomodView() {
     setDraft(fresh)
     setIsConfigured(false)
     setStatuses({})
+    setLockdown(null)
     clearErrors()
     syncModule(MODULE_ID, null)
   }, [guildId, syncModule, clearErrors])
@@ -267,7 +309,23 @@ function DiscordAutomodView() {
     </Notice>
   )
   const back = { label: t(`${E}.name`), onClick: () => setSearchParams({}) }
-  const issueFor = (rule: DiscordAutomodRuleId, field: DiscordAutomodIssue["field"]) => {
+  const lockdownNotice = lockdown && (
+    <Notice
+      tone="warning"
+      title={t(`${A}.locked`)}
+      action={{ label: t(`${A}.lift`), onClick: handleLift, pending: isLifting }}
+    >
+      {lockdown.until
+        ? t(`${A}.lockedUntil`, {
+            time: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(
+              new Date(lockdown.until)
+            ),
+          })
+        : t(`${A}.lockedOpen`)}{" "}
+      {t(`${A}.closed`, { count: lockdown.channels })}
+    </Notice>
+  )
+  const issueFor = (rule: DiscordAutomodIssue["rule"], field: DiscordAutomodIssue["field"]) => {
     const issue = issues.find((i) => i.rule === rule && i.field === field)
     return issue ? t(`${E}.errors.${issue.key}`, issue.params) : undefined
   }
@@ -529,6 +587,170 @@ function DiscordAutomodView() {
     )
   }
 
+  /* ------------------------------------------------------------ anti-raid */
+
+  const detectionSummary = (detection: DiscordAutomodDetection) =>
+    t(`${A}.summary`, {
+      count: detection.joins,
+      seconds: detection.seconds,
+      action: t(`${A}.actions.${detection.action}`),
+    })
+
+  const patchAntiraid = (changes: Partial<DiscordAutomodConfig["antiraid"]>) => {
+    if (draft) patch({ antiraid: { ...draft.antiraid, ...changes } })
+  }
+  const antiraidBack = { label: t(`${A}.title`), onClick: () => setSearchParams({ view: "antiraid" }), parent: back }
+
+  const detectionId = DISCORD_AUTOMOD_DETECTIONS.find((id) => id === searchParams.get("detection"))
+
+  if (!loading && detectionId) {
+    const detection = draft.antiraid[detectionId]
+    const change = (changes: Partial<DiscordAutomodDetection>) =>
+      patchAntiraid({ [detectionId]: { ...detection, ...changes } })
+    const [minJoins, maxJoins] = ANTIRAID_BOUNDS.joins[detectionId]
+
+    return (
+      <SettingsPage
+        title={t(`${A}.detections.${detectionId}.name`)}
+        description={t(`${A}.detections.${detectionId}.description`)}
+        back={antiraidBack}
+        form={form}
+        notice={serverNotice}
+      >
+        <Section>
+          <SwitchRow
+            label={t(`${A}.enable`)}
+            value={detection.enabled}
+            onChange={(enabled) => change({ enabled })}
+          />
+          <NumberRow
+            label={t(`${A}.joins`)}
+            error={issueFor(detectionId, "joins")}
+            value={detection.joins}
+            onChange={(joins) => change({ joins })}
+            min={minJoins}
+            max={maxJoins}
+          />
+          <NumberRow
+            label={t(`${A}.seconds`)}
+            error={issueFor(detectionId, "seconds")}
+            value={detection.seconds}
+            onChange={(seconds) => change({ seconds })}
+            min={ANTIRAID_BOUNDS.seconds[0]}
+            max={ANTIRAID_BOUNDS.seconds[1]}
+            unit="s"
+          />
+          {detection.max_age_days !== undefined && (
+            <NumberRow
+              label={t(`${A}.maxAge`)}
+              error={issueFor(detectionId, "max_age_days")}
+              value={detection.max_age_days}
+              onChange={(max_age_days) => change({ max_age_days })}
+              min={ANTIRAID_BOUNDS.max_age_days[0]}
+              max={ANTIRAID_BOUNDS.max_age_days[1]}
+              unit={t(`${A}.days`)}
+            />
+          )}
+          <SelectRow
+            label={t(`${A}.reaction`)}
+            description={t(`${A}.actionHelp.${detection.action}`)}
+            value={detection.action}
+            onChange={(action) => change({ action: action as DiscordAutomodReaction })}
+            options={DISCORD_AUTOMOD_REACTIONS.map((a) => ({ value: a, label: t(`${A}.actions.${a}`) }))}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
+  if (!loading && view === "antiraid") {
+    const settings = draft.antiraid.lockdown
+    const changeLockdown = (changes: Partial<typeof settings>) => patchAntiraid({ lockdown: { ...settings, ...changes } })
+
+    return (
+      <SettingsPage
+        title={t(`${A}.title`)}
+        description={t(`${A}.description`)}
+        back={back}
+        form={form}
+        notice={
+          <>
+            {lockdownNotice}
+            {serverNotice}
+          </>
+        }
+      >
+        <Section title={t(`${A}.detectionsTitle`)}>
+          {DISCORD_AUTOMOD_DETECTIONS.map((id) => {
+            const detection = draft.antiraid[id]
+            const issue = issues.find((i) => i.rule === id)
+            return (
+              <ItemRow
+                key={id}
+                title={t(`${A}.detections.${id}.name`)}
+                description={
+                  issue
+                    ? t(`${E}.errors.${issue.key}`, issue.params)
+                    : detection.enabled
+                      ? detectionSummary(detection)
+                      : t(`${A}.detections.${id}.description`)
+                }
+                enabled={detection.enabled}
+                onEnabledChange={(enabled) => patchAntiraid({ [id]: { ...detection, enabled } })}
+                onOpen={() => setSearchParams({ detection: id })}
+              />
+            )
+          })}
+        </Section>
+
+        <Section title={t(`${A}.lockdownTitle`)} description={t(`${A}.lockdownDescription`)}>
+          <SelectRow
+            label={t(`${A}.length`)}
+            value={String(settings.minutes)}
+            onChange={(value) => changeLockdown({ minutes: Number(value) })}
+            options={(LOCKDOWN_CHOICES as readonly number[])
+              .concat((LOCKDOWN_CHOICES as readonly number[]).includes(settings.minutes) ? [] : [settings.minutes])
+              .map((minutes) => ({
+                value: String(minutes),
+                label: minutes === 0 ? t(`${A}.byHand`) : duration(t, minutes * 60),
+              }))}
+          />
+          <SwitchRow
+            label={t(`${A}.pauseInvites`)}
+            description={t(`${A}.pauseInvitesDescription`)}
+            value={settings.pause_invites}
+            onChange={(pause_invites) => changeLockdown({ pause_invites })}
+          />
+          <SwitchRow
+            label={t(`${A}.lockChannels`)}
+            description={t(`${A}.lockChannelsDescription`)}
+            value={settings.lock_channels}
+            onChange={(lock_channels) => changeLockdown({ lock_channels })}
+          />
+          <SwitchRow
+            label={t(`${A}.kickNew`)}
+            description={t(`${A}.kickNewDescription`)}
+            value={settings.kick_new_joins}
+            onChange={(kick_new_joins) => changeLockdown({ kick_new_joins })}
+          />
+        </Section>
+
+        <Section>
+          <RoleRow
+            label={t(`${A}.ping`)}
+            description={t(draft.alert_channel_id ? `${A}.pingDescription` : `${A}.noChannel`)}
+            value={draft.antiraid.ping_role_id}
+            roles={roleOptions}
+            includeManaged
+            optional
+            onChange={(ping_role_id) => patchAntiraid({ ping_role_id })}
+            placeholder={t(`${A}.noRole`)}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
   /* ----------------------------------------------------------- exceptions */
 
   if (!loading && view === "exemptions") {
@@ -572,6 +794,7 @@ function DiscordAutomodView() {
   ]
     .filter(Boolean)
     .join(", ")
+  const detections = draft ? DISCORD_AUTOMOD_DETECTIONS.filter((id) => draft.antiraid[id].enabled).length : 0
 
   return (
     <ModulePage
@@ -592,6 +815,7 @@ function DiscordAutomodView() {
               {t(`${E}.unreadableDescription`)}
             </Notice>
           )}
+          {lockdownNotice}
           {serverNotice}
         </>
       }
@@ -642,6 +866,14 @@ function DiscordAutomodView() {
               label={t(`${E}.exemptions`)}
               value={exemptionSummary || t(`${E}.noExemption`)}
               onClick={() => setSearchParams({ view: "exemptions" })}
+            />
+          </Section>
+
+          <Section title={t(`${A}.title`)}>
+            <LinkRow
+              label={t(`${A}.entry`)}
+              value={detections ? t(`${A}.detectionCount`, { count: detections }) : t(`${A}.off`)}
+              onClick={() => setSearchParams({ view: "antiraid" })}
             />
           </Section>
         </>

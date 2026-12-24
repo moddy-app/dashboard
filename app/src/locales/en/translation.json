@@ -377,7 +377,73 @@
         "stepTaken": "A step already uses this number",
         "stepCount": "From 1 to {{max}}",
         "mute": "From 1 minute to 28 days",
-        "ban": "One year at most"
+        "ban": "One year at most",
+        "range": "Between {{min}} and {{max}}."
+      },
+      "antiraid": {
+        "title": "Anti-raid",
+        "entry": "Arrivals and lockdown",
+        "off": "Off",
+        "detectionCount_one": "{{count}} detection",
+        "detectionCount_other": "{{count}} detections",
+        "description": "Moddy watches new arrivals and reacts to waves of accounts.",
+        "detectionsTitle": "Detections",
+        "detections": {
+          "mass_join": {
+            "name": "Join wave",
+            "description": "Many arrivals in a short time"
+          },
+          "young_accounts": {
+            "name": "New accounts",
+            "description": "Accounts created very recently"
+          },
+          "suspicious": {
+            "name": "Look-alike profiles",
+            "description": "Several arrivals sharing an avatar or a name"
+          }
+        },
+        "summary_one": "{{count}} arrival in {{seconds}} s → {{action}}",
+        "summary_other": "{{count}} arrivals in {{seconds}} s → {{action}}",
+        "enable": "Detection on",
+        "joins": "Number of arrivals",
+        "seconds": "Within",
+        "maxAge": "Account created less than",
+        "days": "days",
+        "reaction": "Reaction",
+        "actions": {
+          "alert": "Alert",
+          "kick": "Kick",
+          "lockdown": "Lockdown"
+        },
+        "actionHelp": {
+          "alert": "Posts in the alert channel.",
+          "kick": "Kicks the detected accounts.",
+          "lockdown": "Locks the server down."
+        },
+        "lockdownTitle": "Lockdown",
+        "lockdownDescription": "When lifted, every permission goes back as it was.",
+        "length": "Length",
+        "byHand": "Until lifted by hand",
+        "pauseInvites": "Pause invites",
+        "pauseInvitesDescription": "24 hours at most, a Discord limit.",
+        "lockChannels": "Close the channels",
+        "lockChannelsDescription": "Members cannot write, staff still can.",
+        "kickNew": "Kick new arrivals",
+        "kickNewDescription": "While the server is locked.",
+        "ping": "Role to mention",
+        "pingDescription": "Pinged in the alert channel.",
+        "noChannel": "Pick an alert channel first to be told.",
+        "noRole": "No role",
+        "locked": "Server locked down",
+        "lockedUntil": "Lifts on {{time}}.",
+        "lockedOpen": "Until you lift it.",
+        "closed_one": "{{count}} channel closed.",
+        "closed_other": "{{count}} channels closed.",
+        "lift": "Lift lockdown",
+        "lifted": "Lockdown lifted",
+        "liftedPartly_one": "Lockdown lifted, but {{count}} channel must be reopened with /unlock",
+        "liftedPartly_other": "Lockdown lifted, but {{count}} channels must be reopened with /unlock",
+        "liftError": "The lockdown was not lifted"
       }
     },
     "sanction_appeals": {

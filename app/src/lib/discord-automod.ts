@@ -2,9 +2,13 @@ import { CHANNEL_TYPES } from '@/types/api'
 import type { Channel, Role } from '@/types/api'
 import type {
   DiscordAutomodAction,
+  DiscordAutomodAntiraid,
   DiscordAutomodCategory,
   DiscordAutomodConfig,
+  DiscordAutomodDetection,
+  DiscordAutomodDetectionId,
   DiscordAutomodProtections,
+  DiscordAutomodReaction,
   DiscordAutomodRuleId,
   DiscordAutomodStep,
 } from '@/types/discord-automod'
@@ -48,6 +52,29 @@ export const TIMEOUT_CHOICES = [0, 60, 300, 600, 3600, 86400, 604800] as const
 
 export const WINDOW_CHOICES = [10, 60, 360, 1440, 10080] as const
 
+export const DISCORD_AUTOMOD_DETECTIONS: readonly DiscordAutomodDetectionId[] = [
+  'mass_join',
+  'young_accounts',
+  'suspicious',
+]
+
+export const DISCORD_AUTOMOD_REACTIONS: readonly DiscordAutomodReaction[] = ['alert', 'kick', 'lockdown']
+
+/** Durées de verrouillage proposées, en minutes ; 0 : à la main. */
+export const LOCKDOWN_CHOICES = [10, 30, 60, 360, 1440, 0] as const
+
+export const ANTIRAID_BOUNDS = {
+  joins: { mass_join: [3, 100], young_accounts: [1, 100], suspicious: [2, 100] },
+  seconds: [5, 600],
+  max_age_days: [1, 365],
+} as const
+
+const DETECTION_DEFAULTS: Record<DiscordAutomodDetectionId, Omit<DiscordAutomodDetection, 'enabled'>> = {
+  mass_join: { joins: 10, seconds: 10, action: 'lockdown' },
+  young_accounts: { joins: 5, seconds: 60, action: 'kick', max_age_days: 7 },
+  suspicious: { joins: 5, seconds: 60, action: 'alert' },
+}
+
 type Raw = Record<string, unknown>
 
 function asRecord(value: unknown): Raw {
@@ -68,6 +95,34 @@ function asText(value: unknown): string {
 
 function asNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+function normalizeAntiraid(raw: unknown): DiscordAutomodAntiraid {
+  const r = asRecord(raw)
+  const detection = (id: DiscordAutomodDetectionId): DiscordAutomodDetection => {
+    const d = asRecord(r[id])
+    const fallback = DETECTION_DEFAULTS[id]
+    return {
+      enabled: d.enabled === true,
+      joins: asNumber(d.joins, fallback.joins),
+      seconds: asNumber(d.seconds, fallback.seconds),
+      action: DISCORD_AUTOMOD_REACTIONS.find((a) => a === d.action) ?? fallback.action,
+      ...(fallback.max_age_days ? { max_age_days: asNumber(d.max_age_days, fallback.max_age_days) } : {}),
+    }
+  }
+  const lockdown = asRecord(r.lockdown)
+  return {
+    mass_join: detection('mass_join'),
+    young_accounts: detection('young_accounts'),
+    suspicious: detection('suspicious'),
+    lockdown: {
+      minutes: asNumber(lockdown.minutes, 30),
+      pause_invites: lockdown.pause_invites !== false,
+      lock_channels: lockdown.lock_channels !== false,
+      kick_new_joins: lockdown.kick_new_joins === true,
+    },
+    ping_role_id: r.ping_role_id ? String(r.ping_role_id) : null,
+  }
 }
 
 export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfig {
@@ -139,6 +194,7 @@ export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfi
             .sort((a, b) => a.count - b.count)
         : [],
     },
+    antiraid: normalizeAntiraid(r.antiraid),
   }
 }
 
@@ -182,13 +238,16 @@ export function isRuleEmpty(protections: DiscordAutomodProtections, id: DiscordA
 }
 
 export function isDiscordAutomodActive(config: unknown): boolean {
-  const { protections } = normalizeDiscordAutomodConfig(config)
-  return DISCORD_AUTOMOD_RULES.some((id) => protections[id].enabled && !isRuleEmpty(protections, id))
+  const { protections, antiraid } = normalizeDiscordAutomodConfig(config)
+  return (
+    DISCORD_AUTOMOD_RULES.some((id) => protections[id].enabled && !isRuleEmpty(protections, id)) ||
+    DISCORD_AUTOMOD_DETECTIONS.some((id) => antiraid[id].enabled)
+  )
 }
 
 export interface DiscordAutomodIssue {
-  rule: DiscordAutomodRuleId
-  field: 'words' | 'allowed' | 'message' | 'limit'
+  rule: DiscordAutomodRuleId | DiscordAutomodDetectionId
+  field: 'words' | 'allowed' | 'message' | 'limit' | 'joins' | 'seconds' | 'max_age_days'
   /** Clé i18n sous `modules.discord_automod.errors`. */
   key: string
   params?: Record<string, unknown>
@@ -238,6 +297,19 @@ export function validateDiscordAutomod(config: DiscordAutomodConfig): DiscordAut
   const { limit } = p.mentions
   if (!Number.isInteger(limit) || limit < 1 || limit > L.mentions) {
     issues.push({ rule: 'mentions', field: 'limit', key: 'limit', params: { max: L.mentions } })
+  }
+  for (const id of DISCORD_AUTOMOD_DETECTIONS) {
+    const detection = config.antiraid[id]
+    const check = (field: 'joins' | 'seconds' | 'max_age_days', value: number, [min, max]: readonly [number, number]) => {
+      if (!Number.isInteger(value) || value < min || value > max) {
+        issues.push({ rule: id, field, key: 'range', params: { min, max } })
+      }
+    }
+    check('joins', detection.joins, ANTIRAID_BOUNDS.joins[id])
+    check('seconds', detection.seconds, ANTIRAID_BOUNDS.seconds)
+    if (detection.max_age_days !== undefined) {
+      check('max_age_days', detection.max_age_days, ANTIRAID_BOUNDS.max_age_days)
+    }
   }
   return issues
 }

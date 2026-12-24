@@ -377,7 +377,73 @@
         "stepTaken": "Un palier existe déjà à ce nombre",
         "stepCount": "De 1 à {{max}}",
         "mute": "De 1 minute à 28 jours",
-        "ban": "Un an au plus"
+        "ban": "Un an au plus",
+        "range": "Entre {{min}} et {{max}}."
+      },
+      "antiraid": {
+        "title": "Anti-raid",
+        "entry": "Arrivées et verrouillage",
+        "off": "Désactivé",
+        "detectionCount_one": "{{count}} détection",
+        "detectionCount_other": "{{count}} détections",
+        "description": "Moddy surveille les arrivées et réagit aux vagues de comptes.",
+        "detectionsTitle": "Détections",
+        "detections": {
+          "mass_join": {
+            "name": "Vague d'arrivées",
+            "description": "Beaucoup d'arrivées en peu de temps"
+          },
+          "young_accounts": {
+            "name": "Comptes récents",
+            "description": "Des comptes créés il y a peu"
+          },
+          "suspicious": {
+            "name": "Profils suspects",
+            "description": "Plusieurs arrivées avec le même avatar ou le même nom"
+          }
+        },
+        "summary_one": "{{count}} arrivée en {{seconds}} s → {{action}}",
+        "summary_other": "{{count}} arrivées en {{seconds}} s → {{action}}",
+        "enable": "Détection activée",
+        "joins": "Nombre d'arrivées",
+        "seconds": "Sur une période de",
+        "maxAge": "Compte créé depuis moins de",
+        "days": "jours",
+        "reaction": "Réaction",
+        "actions": {
+          "alert": "Alerte",
+          "kick": "Expulsion",
+          "lockdown": "Verrouillage"
+        },
+        "actionHelp": {
+          "alert": "Prévient dans le salon des alertes.",
+          "kick": "Expulse les comptes détectés.",
+          "lockdown": "Verrouille le serveur."
+        },
+        "lockdownTitle": "Verrouillage",
+        "lockdownDescription": "À la levée, chaque permission est remise comme avant.",
+        "length": "Durée",
+        "byHand": "Jusqu'à la levée à la main",
+        "pauseInvites": "Suspendre les invitations",
+        "pauseInvitesDescription": "24 heures au maximum, limite de Discord.",
+        "lockChannels": "Fermer les salons",
+        "lockChannelsDescription": "Les membres ne peuvent plus écrire, le staff oui.",
+        "kickNew": "Expulser les nouveaux arrivants",
+        "kickNewDescription": "Tant que le serveur est verrouillé.",
+        "ping": "Rôle à mentionner",
+        "pingDescription": "Prévenu dans le salon des alertes.",
+        "noChannel": "Choisissez d'abord un salon des alertes pour être prévenu.",
+        "noRole": "Aucun rôle",
+        "locked": "Serveur verrouillé",
+        "lockedUntil": "Levée prévue le {{time}}.",
+        "lockedOpen": "Jusqu'à ce que vous le leviez.",
+        "closed_one": "{{count}} salon fermé.",
+        "closed_other": "{{count}} salons fermés.",
+        "lift": "Lever le verrouillage",
+        "lifted": "Verrouillage levé",
+        "liftedPartly_one": "Verrouillage levé, mais {{count}} salon reste à rouvrir avec /unlock",
+        "liftedPartly_other": "Verrouillage levé, mais {{count}} salons restent à rouvrir avec /unlock",
+        "liftError": "Le verrouillage n'a pas été levé"
       }
     },
     "sanction_appeals": {

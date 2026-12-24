@@ -2828,10 +2828,16 @@ des annuaires retirés). `DELETE` écrit `{}`. `enabled` de module calculé.
 
 Config par le routeur générique `/guilds/{id}/modules/discord_automod`
 (`alert_channel_id`, `exempt_role_ids`, `exempt_channel_ids`, `protections`,
-`escalation`). Les snowflakes sont des chaînes. Les limites dépassées renvoient 422.
+`escalation`, `antiraid`). Les snowflakes sont des chaînes. Les limites dépassées
+renvoient 422. Le `PUT` remplace tout : renvoyer `antiraid`, sinon il revient à ses
+valeurs par défaut.
 
-- `GET …/discord_automod/status` → `{readable, rules}` ; une règle vaut `off`,
-  `empty`, `paused`, `active`, `limit` ou `missing`.
+- `GET …/discord_automod/status` → `{readable, rules, lockdown}` ; une règle vaut
+  `off`, `empty`, `paused`, `active`, `limit` ou `missing`. `lockdown` vaut `null`
+  ou `{reason, started_at, until, channels, invites_paused}` (`until: null` :
+  jusqu'à la levée à la main).
+- `POST …/discord_automod/lockdown/lift` → `{reopened, failed}` ; 409 s'il n'y a
+  pas de verrouillage, 503 / 504 si le bot ne répond pas.
 - Le `PUT` attend le bot et répond avec `_apply` (`{ok, rules, error}`), où
   `rules` peut aussi dire `forbidden` ou `rejected`. `_apply` n'est pas de la config.
 

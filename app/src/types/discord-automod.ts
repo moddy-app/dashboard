@@ -42,12 +42,50 @@ export interface DiscordAutomodStep {
   duration_seconds: number
 }
 
+export type DiscordAutomodDetectionId = 'mass_join' | 'young_accounts' | 'suspicious'
+
+export type DiscordAutomodReaction = 'alert' | 'kick' | 'lockdown'
+
+export interface DiscordAutomodDetection {
+  enabled: boolean
+  joins: number
+  seconds: number
+  action: DiscordAutomodReaction
+  /** `young_accounts` seulement. */
+  max_age_days?: number
+}
+
+export interface DiscordAutomodAntiraid {
+  mass_join: DiscordAutomodDetection
+  young_accounts: DiscordAutomodDetection
+  suspicious: DiscordAutomodDetection
+  lockdown: {
+    /** 0 : jusqu'à la levée à la main. */
+    minutes: number
+    pause_invites: boolean
+    lock_channels: boolean
+    kick_new_joins: boolean
+  }
+  ping_role_id: string | null
+}
+
+/** Le verrouillage en cours, écrit par le bot. */
+export interface DiscordAutomodLockdown {
+  reason: string | null
+  started_at: string | null
+  /** `null` : jusqu'à la levée à la main. */
+  until: string | null
+  channels: number
+  invites_paused: boolean
+}
+
 export interface DiscordAutomodConfig {
   alert_channel_id: string | null
   exempt_role_ids: string[]
   exempt_channel_ids: string[]
   protections: DiscordAutomodProtections
   escalation: { window_minutes: number; steps: DiscordAutomodStep[] }
+  antiraid: DiscordAutomodAntiraid
 }
 
 /**
