@@ -13,6 +13,7 @@ import { DebugPage } from "@/pages/DebugPage"
 import { DesignPage } from "@/pages/design/DesignPage"
 import { DashboardRoot } from "@/pages/DashboardRoot"
 import { TranscriptPage } from "@/pages/TranscriptPage"
+import { RecruitmentStandalonePage } from "@/pages/RecruitmentPage"
 import { applyDisplay, getPreferences } from "@/lib/preferences"
 import { RouteError } from "@/components/route-error"
 
@@ -38,6 +39,12 @@ const router = createBrowserRouter([
   // Hors du châssis : le lien d'archive est donné au salon de journal **et** au
   // DM de fermeture, donc à quelqu'un qui n'administre peut-être aucun serveur.
   { path: "/transcripts/:key", element: <TranscriptPage />, errorElement: <RouteError /> },
+  // Hors du châssis aussi : un recruteur ne gère pas forcément le serveur.
+  {
+    path: "/recruitment/:guildId/:applicationId?",
+    element: <RecruitmentStandalonePage />,
+    errorElement: <RouteError />,
+  },
   // Galerie du kit de page (docs/design-system.md) : données fictives.
   { path: "/design", element: <DesignPage />, errorElement: <RouteError /> },
   { path: "/debug", element: <DebugPage />, errorElement: <RouteError /> },

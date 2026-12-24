@@ -11,6 +11,7 @@ import {
   MailIcon,
   MessageIcon,
   PaletteIcon,
+  RecruitmentIcon,
   ShieldIcon,
   SocialIcon,
   StarIcon,
@@ -29,6 +30,7 @@ import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
 import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
 import { isDiscordAutomodActive } from '@/lib/discord-automod'
+import { isRecruitmentActive } from '@/lib/recruitment'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -131,6 +133,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   def('starboard', 'engagement', StarIcon, (c) => Boolean(asRec(c).channel_id)),
   def('bump_reminder', 'engagement', BumpIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
+  def('recruitment', 'engagement', RecruitmentIcon, isRecruitmentActive),
 
   def('bot_customization', 'customization', PaletteIcon, (c) => isBotCustomizationActive(c as never), {
     supportsPause: false,

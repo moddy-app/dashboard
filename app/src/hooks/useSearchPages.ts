@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router-dom"
 
-import { AiIcon, AppealIcon, CasesIcon, OverviewIcon, SettingsIcon, ShieldIcon, TicketIcon } from "@/components/kit/icons"
+import { AiIcon, AppealIcon, RecruitmentIcon, CasesIcon, OverviewIcon, SettingsIcon, ShieldIcon, TicketIcon } from "@/components/kit/icons"
 import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
@@ -38,6 +38,7 @@ export function useSearchPages(): { heading: string; items: SearchPage[] }[] {
     { path: base, label: t("sidebar.guild.overview"), icon: OverviewIcon },
     { path: `${base}/cases`, label: t("cases.guild.navTitle"), icon: CasesIcon },
     getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured" && { path: `${base}/appeals`, label: t("appeals.title"), icon: AppealIcon },
+    getModuleStatus("recruitment", modules.recruitment) !== "not_configured" && { path: `${base}/recruitment`, label: t("recruitment.title"), icon: RecruitmentIcon },
     getModuleStatus("tickets", modules.tickets) !== "not_configured" && { path: `${base}/tickets`, label: t("modules.tickets.name"), icon: TicketIcon },
     hasBrocoli && { path: `${base}/brocoli`, label: t("brocoli.title"), badge: t("brocoli.beta"), icon: AiIcon },
     { path: `${base}/settings`, label: t("guildSettings.title"), icon: SettingsIcon },
