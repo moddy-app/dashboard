@@ -39,10 +39,11 @@ import {
 import type { LogsErrors, LogsIssue } from "@/lib/logs"
 import { sanctionBlockedError } from "@/lib/sanctions"
 import { deleteLogsConfig, getLogsCatalog, getLogsConfig, getLogsDiagnostics, saveLogsConfig } from "@/services/logs"
+import { CHANNEL_TYPES } from "@/types/api"
 import type { LogCategoryConfig, LogsCatalog, LogsConfig, LogsDiagnostics } from "@/types/api"
 
 const MODULE_ID = "logs"
-const DESTINATIONS = ["text", "announcement", "thread"] as const
+const DESTINATIONS = ["text", "announcement", "forum", "thread"] as const
 
 /** Le formulaire attend les salons et les rôles du serveur. */
 export function LogsPage() {
@@ -321,6 +322,9 @@ function LogsForm() {
     const { events, unimplemented } = catalog.categories[open]
     const disabled = new Set(category.disabled_events)
     const allOn = disabled.size === 0
+    const inForum = category.channel_ids.some(
+      (id) => channels.find((c) => c.id === id)?.type === CHANNEL_TYPES.FORUM
+    )
     const error = [
       ...(errors.byPath.get(`categories.${open}.channel_ids`) ?? []),
       ...(errors.byPath.get(`categories.${open}.disabled_events`) ?? []),
@@ -338,6 +342,7 @@ function LogsForm() {
         <Section>
           <ChannelsRow
             label={t("modules.logs.sendTo")}
+            description={inForum ? t("modules.logs.forumHint", { post: categoryLabel(open) }) : undefined}
             value={category.channel_ids}
             onChange={(channel_ids) => patchCategory(open, { channel_ids })}
             channels={destinations}

@@ -739,6 +739,7 @@
       "permissions": {
         "view_channel": "Voir le salon",
         "send_messages": "Envoyer des messages",
+        "create_posts": "Créer des posts",
         "send_messages_in_threads": "Envoyer des messages dans les fils",
         "embed_links": "Intégrer des liens",
         "manage_webhooks": "Gérer les webhooks"
@@ -769,7 +770,7 @@
       },
       "diagnostics": {
         "deleted": "{{channel}} n'existe plus. Choisissez un autre salon : ses logs ne sont envoyés nulle part.",
-        "unsupportedType": "{{channel}} n'est ni un salon texte, ni un salon d'annonces, ni un fil. Rien ne peut y être logué.",
+        "unsupportedType": "{{channel}} n'est ni un salon texte, ni un salon d'annonces, ni un forum, ni un fil. Rien ne peut y être logué.",
         "missingPermissions": "Manque dans {{channel}} : {{permissions}}. Rien n'y sera logué tant que ce n'est pas accordé.",
         "manageWebhooks": "Moddy n'a pas la permission Gérer les webhooks dans {{channel}}. Les logs seront envoyés, mais plus lentement pendant les pics d'activité (raid, purge de messages).",
         "title": "Des logs ne partent pas comme prévu"
@@ -1255,12 +1256,13 @@
       "channelCount_other": "{{count}} salons",
       "noChannel": "Aucun salon",
       "sendTo": "Envoyer dans",
+      "forumHint": "Dans un forum, Moddy crée le post « {{post}} » et y envoie ces logs",
       "settingsTab": "Réglages",
       "toFix": "À corriger",
       "oneByOne": "Ou une catégorie à la fois",
       "quickTitle": "Pour commencer",
-      "quickHint": "Vous pourrez ensuite séparer les catégories ou décocher des événements.",
-      "quickLabel": "Tout envoyer dans un salon",
+      "quickHint": "Vous pourrez ensuite séparer les catégories ou décocher des événements. Dans un forum, Moddy crée un post par catégorie.",
+      "quickLabel": "Tout envoyer au même endroit",
       "addCategory": "Ajouter une catégorie",
       "choose": "Choisissez",
       "noRole": "Aucun rôle",
