@@ -12,7 +12,7 @@ import {
   SearchIcon,
   ServersIcon,
   SettingsIcon,
-  AppealIcon,
+  AppealIcon, RecruitmentIcon,
   TicketIcon,
   UsersIcon,
 } from "@/components/kit/icons"
@@ -133,6 +133,17 @@ export function AppSidebar({
                 url: `/servers/${selectedGuildId}/appeals`,
                 icon: AppealIcon,
                 isActive: location.pathname === `/servers/${selectedGuildId}/appeals`,
+              },
+            ]
+          : []),
+        // Les candidatures reçues, à part de la configuration du module.
+        ...(getModuleStatus("recruitment", modules.recruitment) !== "not_configured"
+          ? [
+              {
+                title: t("recruitment.title"),
+                url: `/servers/${selectedGuildId}/recruitment`,
+                icon: RecruitmentIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/recruitment`,
               },
             ]
           : []),
