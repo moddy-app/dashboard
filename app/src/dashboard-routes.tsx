@@ -7,6 +7,8 @@ import { GuildOverviewPage } from "@/pages/GuildOverviewPage"
 import { GuildCasesPage } from "@/pages/GuildCasesPage"
 import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildAppealsPage } from "@/pages/GuildAppealsPage"
+import { GuildRecruitmentPage } from "@/pages/GuildRecruitmentPage"
+import { RecruitmentPage } from "@/pages/modules/RecruitmentPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
@@ -39,6 +41,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
   { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
   { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
+  { path: "servers/:guildId/recruitment", element: <GuildRecruitmentPage /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
@@ -60,6 +63,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
   { path: "servers/:guildId/modules/discord_automod", element: <DiscordAutomodPage /> },
+  { path: "servers/:guildId/modules/recruitment", element: <RecruitmentPage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },
