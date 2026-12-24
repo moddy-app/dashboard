@@ -10,6 +10,7 @@ import {
   EmojiRow,
   MoreMenu,
   NumberRow,
+  GuildRow,
   RoleRow,
   RolesRow,
   Section,
@@ -25,6 +26,7 @@ const INITIAL = {
   channel: "11" as string | null,
   before: "21" as string | null,
   after: "22" as string | null,
+  guild: null as string | null,
   logs: null as string | null,
   ignored: ["12"],
   staff: ["23", "24"],
@@ -39,6 +41,11 @@ const INITIAL = {
   onJoin: true,
   onLeave: false,
 }
+
+const GUILDS = [
+  { id: "31", name: "Serveur de l'équipe", icon: null },
+  { id: "32", name: "Serveur de test", icon: null },
+]
 
 /** Page de réglages : des sections, une ligne par réglage, le contrôle à droite. */
 export function SettingsSample() {
@@ -73,6 +80,13 @@ export function SettingsSample() {
           error={draft.before && draft.before === draft.after ? "Choisissez deux rôles différents." : undefined}
         />
         <RoleRow label="Rôle après vérification" value={draft.after} onChange={(after) => set({ after })} />
+        <GuildRow
+          label="Serveur de l'équipe"
+          value={GUILDS.find((g) => g.id === draft.guild) ?? null}
+          onChange={(guild) => set({ guild })}
+          guilds={GUILDS}
+          noneLabel="Ce serveur"
+        />
         <TextRow label="Texte du bouton" value={draft.label} onChange={(label) => set({ label })} maxLength={40} />
         <SelectRow
           label="Délai avant expulsion"

@@ -164,6 +164,7 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Nombre, durée (en secondes) | `NumberRow`, `DurationRow` |
 | Émoji, couleur | `EmojiRow`, `ColorRow` |
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
+| Un serveur de la personne connectée | `GuildRow` |
 | Liste de textes courts | `TextListRow` |
 | Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
 | Image envoyée | `ImageRow` |

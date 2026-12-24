@@ -1305,7 +1305,10 @@
         "maxOpenRange": "Entre {{min}} et {{max}}.",
         "retentionRange": "Entre {{min}} et {{max}} jours.",
         "modmailNoCategory": "Ajoutez une catégorie active avant de les activer.",
-        "modmailNoDestination": "Choisissez où créer les salons pour activer les tickets par MP."
+        "modmailNoDestination": "Choisissez où créer les salons pour activer les tickets par MP.",
+        "staffServerForbidden": "Il faut aussi la permission Gérer le serveur sur ce serveur.",
+        "staffServerUnavailable": "Moddy n'est pas sur ce serveur, ou Discord ne répond pas.",
+        "staffServerBusy": "Fermez les conversations ouvertes avant de changer de serveur."
       },
       "apply": {
         "savedOnly": "Configuration enregistrée.",
@@ -1527,7 +1530,8 @@
         "deletedRole": "Rôle supprimé",
         "remove": "Retirer",
         "confirmRemoveTitle": "Retirer ce rôle ?",
-        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement."
+        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement.",
+        "descriptionRemote": "Rôles de « {{server}} ». Ils voient les tickets de cette catégorie et y répondent."
       },
       "states": {
         "open": "Ouvert",
@@ -1793,7 +1797,7 @@
       "configCrumb": "Tickets (réglages)",
       "modmail": {
         "name": "Tickets par MP",
-        "description": "Un membre écrit à Moddy en message privé, votre équipe lui répond depuis un salon du serveur.",
+        "description": "Un membre écrit à Moddy en message privé, votre équipe lui répond depuis un salon.",
         "linkDescription": "Vos membres écrivent à Moddy en message privé",
         "off": "Désactivés",
         "enable": "Activer les tickets par MP",
@@ -1811,7 +1815,26 @@
         "default_description": "Écrivez à l'équipe en message privé, par l'intermédiaire de Moddy. Vous pouvez aussi écrire directement à Moddy.",
         "default_button": "Écrire à l'équipe",
         "badge": "MP",
-        "source": "Message privé"
+        "source": "Message privé",
+        "staffServer": "Serveur de l'équipe",
+        "staffServerDescription": "D'où l'équipe répond aux membres",
+        "thisServer": "Ce serveur",
+        "staffServerLocked_one": "Fermez la conversation ouverte pour changer de serveur",
+        "staffServerLocked_other": "Fermez les {{count}} conversations ouvertes pour changer de serveur",
+        "staffServerGone": "Moddy n'est plus sur ce serveur : l'équipe ne peut plus répondre. Réinvitez Moddy ou changez de serveur.",
+        "staffServerFailed": "Les rôles et salons de « {{server}} » n'ont pas pu être chargés.",
+        "membersSide": "Les rôles de vos membres, sur ce serveur.",
+        "staffSideIn": "Sur « {{server}} »",
+        "lockedTitle": "Se règle sur « {{server}} »",
+        "lockedDescription": "Il faut aussi la permission Gérer le serveur sur ce serveur.",
+        "confirmServerTitle": "Changer le serveur de l'équipe ?",
+        "confirmServer": "Les rôles de l'équipe et la catégorie Discord de chaque catégorie seront à choisir de nouveau, sur l'autre serveur.",
+        "confirmServerAction": "Changer de serveur",
+        "delete": "Supprimer les tickets par MP",
+        "confirmDeleteTitle": "Supprimer les tickets par MP ?",
+        "confirmDelete": "Les catégories, leurs réglages et le message de contact seront perdus à l'enregistrement.",
+        "confirmDeleteOpen_one": "{{count}} conversation est ouverte et deviendra inutilisable. Fermez-la d'abord dans son salon.",
+        "confirmDeleteOpen_other": "{{count}} conversations sont ouvertes et deviendront inutilisables. Fermez-les d'abord dans leurs salons."
       }
     },
     "member_applications": {

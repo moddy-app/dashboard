@@ -46,6 +46,8 @@ interface TicketListProps {
   guildId: string
   panels: TicketPanel[]
   settings: TicketsSettings
+  /** L'équipe des tickets par MP est sur un autre serveur. */
+  staffGuildId: string | null
   tab: TicketTab
   onTab: (tab: TicketTab) => void
 }
@@ -140,7 +142,7 @@ function StateFilter({ tab, onTab }: TicketListProps) {
   )
 }
 
-function useFilters({ guildId, panels }: TicketListProps, available: TicketFilterKey[]) {
+function useFilters({ guildId, panels, staffGuildId }: TicketListProps, available: TicketFilterKey[]) {
   const [keys, setKeys] = useState<TicketFilterKey[]>([])
   const [values, setValues] = useState<TicketFilterValues>({})
   const [pending, setPending] = useState<TicketFilterKey | null>(null)
@@ -167,6 +169,7 @@ function useFilters({ guildId, panels }: TicketListProps, available: TicketFilte
         availableKeys={available}
         pendingKey={pending}
         guildId={guildId}
+        staffGuildId={staffGuildId}
         onChange={change}
         onRemove={(key) => {
           setKeys((k) => k.filter((x) => x !== key))
@@ -273,7 +276,7 @@ function OpenRow({ ticket }: { ticket: Ticket }) {
         ticket.category?.name ?? <Status tone="warning" label={t("modules.tickets.list.orphan")} />,
       ]}
       meta={relativeTime(ticket.opened_at, i18n.language)}
-      href={`https://discord.com/channels/${ticket.guild_id}/${ticket.channel_id}`}
+      href={`https://discord.com/channels/${ticket.channel_guild_id ?? ticket.guild_id}/${ticket.channel_id}`}
     />
   )
 }

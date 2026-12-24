@@ -28,6 +28,7 @@ import { ModmailContactView, ModmailView } from "@/components/tickets/config/mod
 import { PanelLookView, PanelView } from "@/components/tickets/config/panel-views"
 import { ArchiveSettings, ClosingSettings } from "@/components/tickets/config/settings-views"
 import { useGuildContext } from "@/contexts/GuildContext"
+import type { TicketsServer } from "@/hooks/useStaffServer"
 import { useTicketsConfig } from "@/hooks/useTicketsConfig"
 import {
   CATEGORY_VIEW_FIELDS,
@@ -131,16 +132,42 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
 
   const root = { label: t("modules.tickets.name"), onClick: () => go() }
   const page = { form, notice }
+  /** L'équipe des panneaux est toujours sur ce serveur. */
+  const here: TicketsServer = {
+    remote: false,
+    name: "",
+    channels,
+    roles,
+    editable: true,
+    gone: false,
+    loading: false,
+    failed: false,
+    retry: () => {},
+  }
 
   const content = () => {
     if (panel && category) {
       const at = { panel: panel.id, category: category.id }
+      const staff = isModmail(panel) ? config.staff : here
+      // Réglé là où est l'équipe : la page attend les listes de ce serveur.
+      const remotePage = {
+        ...page,
+        loading: staff.loading,
+        error: staff.failed ? t("modules.tickets.modmail.staffServerFailed", { server: staff.name }) : null,
+        onRetry: staff.retry,
+      }
+      const locked = staff.editable
+        ? null
+        : {
+            title: t("modules.tickets.modmail.lockedTitle", { server: staff.name }),
+            description: t(`modules.tickets.modmail.${staff.gone ? "staffServerGone" : "lockedDescription"}`),
+          }
       const props = {
         config,
         panel,
         category,
-        channels,
         roles,
+        staff,
         guildId,
         onOpen: (target: Target) => go({ ...at, ...target }),
       }
@@ -157,9 +184,10 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         return (
           <SettingsPage
             key={roleId}
-            title={roles.find((r) => r.id === roleId)?.name ?? t("modules.tickets.permissions.deletedRole")}
+            title={staff.roles.find((r) => r.id === roleId)?.name ?? t("modules.tickets.permissions.deletedRole")}
             back={{ label: t("modules.tickets.category.views.team"), onClick: toTeam, parent: back }}
-            {...page}
+            {...remotePage}
+            locked={locked}
           >
             <CategoryRole {...props} roleId={roleId} onRemoved={toTeam} />
           </SettingsPage>
@@ -175,13 +203,18 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
       }
       if (view && view in views) {
         const View = views[view as CategoryView]
+        const description: Partial<Record<CategoryView, string>> = {
+          messages: t("modules.tickets.leaveEmptyForDefault"),
+          access: staff.remote ? t("modules.tickets.modmail.membersSide") : undefined,
+        }
         return (
           <SettingsPage
             key={view}
             title={t(`modules.tickets.category.views.${view}`)}
-            description={view === "messages" ? t("modules.tickets.leaveEmptyForDefault") : undefined}
+            description={description[view as CategoryView]}
             back={back}
-            {...page}
+            {...(view === "team" || view === "channel" ? remotePage : page)}
+            locked={view === "team" ? locked : null}
           >
             <View {...props} />
           </SettingsPage>
@@ -326,7 +359,7 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
                 : t("modules.tickets.modmail.off")
             }
             error={
-              Object.keys(errors).some((k) => k.startsWith(panelFieldKey(draft.modmail.id, "")))
+              config.staff.gone || Object.keys(errors).some((k) => k.startsWith(panelFieldKey(draft.modmail.id, "")))
                 ? t("modules.tickets.toFix")
                 : undefined
             }

@@ -357,6 +357,8 @@ export interface TranscriptViewer {
  * route) : son absence ne veut pas dire « catégorie supprimée ».
  */
 export interface TranscriptDetail extends TranscriptMeta {
+  /** Serveur du salon quand ce n'est pas `guild_id`. */
+  channel_guild_id: string | null
   viewer: TranscriptViewer
   authors: TranscriptAuthor[]
   version: number

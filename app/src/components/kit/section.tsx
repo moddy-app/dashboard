@@ -4,6 +4,7 @@ import { Link } from "react-router-dom"
 
 import { ChannelMultiPicker, ChannelPicker, ColorPicker, EmojiGlyph, MemberPicker, RoleMultiPicker, RolePicker, UserIdPicker } from "@/components/pickers"
 import { GuildPicker, type GuildPickerProps } from "@/components/pickers/guild-picker"
+import type { Guild } from "@/lib/auth"
 import type { ChannelKind } from "@/components/pickers/channel-picker"
 import {
   AlertDialog,
@@ -483,6 +484,32 @@ export function GuildAddRow({ label, ...picker }: { label: string } & Omit<Guild
   return (
     <FieldRow id={id} label={label} wide>
       <GuildPicker id={id} {...picker} />
+    </FieldRow>
+  )
+}
+
+interface GuildRowProps extends Omit<ValueRowProps<Guild | null>, "onChange"> {
+  guilds: Guild[]
+  /** `null` : le premier choix de la liste. */
+  onChange: (guildId: string | null) => void
+  /** Nom de ce premier choix : « Ce serveur ». */
+  noneLabel: string
+}
+
+/** Un serveur parmi ceux de la personne connectée. */
+export function GuildRow({ value, onChange, guilds, noneLabel, ...row }: GuildRowProps) {
+  const id = useId()
+  return (
+    <FieldRow id={id} wide {...row}>
+      <GuildPicker
+        id={id}
+        value={value}
+        guilds={guilds}
+        onPick={onChange}
+        none={{ label: noneLabel, onSelect: () => onChange(null) }}
+        disabled={row.disabled}
+        invalid={Boolean(row.error)}
+      />
     </FieldRow>
   )
 }

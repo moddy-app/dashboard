@@ -354,6 +354,7 @@ export function normalizeTranscriptDetail(raw: Record<string, unknown>): Transcr
 
   const detail: TranscriptDetail = {
     ...normalizeMeta(raw),
+    channel_guild_id: str(raw.channel_guild_id),
     viewer: { is_staff: viewer.is_staff === true, is_owner: viewer.is_owner === true },
     authors: list(raw.authors).map((a) => normalizeAuthor((a ?? {}) as Record<string, unknown>)),
     version: Number(raw.version ?? 1),

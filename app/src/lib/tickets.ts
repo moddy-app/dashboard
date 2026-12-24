@@ -19,6 +19,7 @@ import type {
   TicketButton,
   TicketButtonStyle,
   TicketCategory,
+  TicketModmail,
   TicketPanel,
   TicketPanelStyle,
   TicketPermission,
@@ -205,7 +206,7 @@ export function normalizeTicketsSettings(raw: Record<string, unknown> | null | u
 }
 
 /** Tickets par MP, éteints tant que personne ne les a activés. */
-export function normalizeModmail(raw: unknown): TicketPanel {
+export function normalizeModmail(raw: unknown): TicketModmail {
   const entry = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   return {
     ...normalizeTicketPanel(entry),
@@ -214,6 +215,40 @@ export function normalizeModmail(raw: unknown): TicketPanel {
     style: 'select',
     placeholder: null,
     enabled: entry.enabled === true,
+    staff_guild_id: asSnowflake(entry.staff_guild_id),
+  }
+}
+
+/** Les catégories citent-elles des rôles ou des salons du serveur de l'équipe ? */
+export function hasStaffSide(modmail: TicketModmail): boolean {
+  return modmail.categories.some(
+    (c) => c.discord_category_id !== null || c.ping_role_ids.length > 0 || Object.keys(c.permissions).length > 0
+  )
+}
+
+/**
+ * Change le serveur de l'équipe. Les ids de l'ancien n'existent pas sur le nouveau :
+ * destination, droits et rôles mentionnés repartent de zéro, ou de ce qui est
+ * enregistré quand on revient au serveur enregistré.
+ */
+export function withStaffServer(
+  modmail: TicketModmail,
+  staffGuildId: string | null,
+  saved: TicketModmail | null | undefined
+): TicketModmail {
+  const known = saved?.staff_guild_id === staffGuildId ? saved.categories : []
+  return {
+    ...modmail,
+    staff_guild_id: staffGuildId,
+    categories: modmail.categories.map((c) => {
+      const before = known.find((k) => k.id === c.id)
+      return {
+        ...c,
+        discord_category_id: before?.discord_category_id ?? null,
+        ping_role_ids: before?.ping_role_ids ?? [],
+        permissions: before?.permissions ?? {},
+      }
+    }),
   }
 }
 
@@ -336,7 +371,7 @@ export function serializeTicketsConfig({
       keep_channel_on_close: settings.keep_channel_on_close,
     },
     panels: panels.map(serializePanel),
-    modmail: serializePanel(modmail),
+    modmail: { ...serializePanel(modmail), staff_guild_id: modmail.staff_guild_id },
   }
 }
 
@@ -458,6 +493,8 @@ const V = 'modules.tickets.validation.'
 interface ValidationContext {
   limits: TicketsLimits | null
   channels: Channel[]
+  /** Salons du serveur de l'équipe des MP ; vide = pas de contrôle. */
+  staffChannels: Channel[]
   /** Ce qui est enregistré : on ne bloque pas sur un défaut qui s'y trouve déjà. */
   saved: TicketsConfig | null
 }
@@ -484,7 +521,7 @@ export function retentionShrinks(previous: number, next: number): boolean {
  */
 export function validateTicketsConfig(
   config: TicketsConfig,
-  { limits, channels, saved }: ValidationContext
+  { limits, channels, staffChannels, saved }: ValidationContext
 ): TicketsIssue[] {
   const { panels, modmail, settings } = config
   const issues: TicketsIssue[] = []
@@ -572,6 +609,8 @@ export function validateTicketsConfig(
       })
     }
 
+    // Les salons d'un ticket sont là où est l'équipe.
+    const destinations = isModmail(panel) ? staffChannels : channels
     for (const category of panel.categories) {
       const cf = (field: string) => categoryFieldKey(panel.id, category.id, field)
 
@@ -608,8 +647,8 @@ export function validateTicketsConfig(
           params: { min: TICKET_OPEN_PER_USER.min, max: TICKET_OPEN_PER_USER.max },
         })
 
-      if (category.discord_category_id && channels.length > 0) {
-        const parent = channels.find((c) => c.id === category.discord_category_id)
+      if (category.discord_category_id && destinations.length > 0) {
+        const parent = destinations.find((c) => c.id === category.discord_category_id)
         if (!parent) {
           issues.push({ field: cf('discord_category_id'), key: `${V}unknownDiscordCategory` })
         } else if (parent.type !== CHANNEL_TYPES.CATEGORY) {
@@ -632,6 +671,19 @@ export function issuesByField(issues: readonly TicketsIssue[]): Map<string, Tick
 }
 
 // ─── Erreurs de l'API ─────────────────────────────────────────────────────────
+
+/** Refus liés au serveur de l'équipe : ils se corrigent sur sa ligne. */
+const STAFF_SERVER_ERRORS: Record<string, string> = {
+  modmail_staff_guild_forbidden: `${V}staffServerForbidden`,
+  modmail_staff_guild_unavailable: `${V}staffServerUnavailable`,
+  modmail_open_conversations: `${V}staffServerBusy`,
+}
+
+/** Clé i18n d'un refus lié au serveur de l'équipe, `null` pour toute autre erreur. */
+export function staffServerError(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null
+  return STAFF_SERVER_ERRORS[String(error.body?.code)] ?? null
+}
 
 export interface TicketsApiErrors {
   /** Erreurs rattachées à un champ (`field` → message du backend). */

@@ -1305,7 +1305,10 @@
         "maxOpenRange": "Between {{min}} and {{max}}.",
         "retentionRange": "Between {{min}} and {{max}} days.",
         "modmailNoCategory": "Add an active category before turning them on.",
-        "modmailNoDestination": "Choose where to create the channels to turn on tickets by DM."
+        "modmailNoDestination": "Choose where to create the channels to turn on tickets by DM.",
+        "staffServerForbidden": "You also need the Manage Server permission on that server.",
+        "staffServerUnavailable": "Moddy is not on this server, or Discord is not responding.",
+        "staffServerBusy": "Close the open conversations before changing the server."
       },
       "apply": {
         "savedOnly": "Settings saved.",
@@ -1527,7 +1530,8 @@
         "deletedRole": "Deleted role",
         "remove": "Remove",
         "confirmRemoveTitle": "Remove this role?",
-        "confirmRemove": "Its permissions on this category will be lost when you save."
+        "confirmRemove": "Its permissions on this category will be lost when you save.",
+        "descriptionRemote": "Roles of \"{{server}}\". They see and answer tickets in this category."
       },
       "states": {
         "open": "Open",
@@ -1793,7 +1797,7 @@
       "configCrumb": "Tickets (settings)",
       "modmail": {
         "name": "Tickets by DM",
-        "description": "A member writes to Moddy by direct message, your team answers from a channel of the server.",
+        "description": "A member writes to Moddy by direct message, your team answers from a channel.",
         "linkDescription": "Your members write to Moddy by direct message",
         "off": "Off",
         "enable": "Turn on tickets by DM",
@@ -1811,7 +1815,26 @@
         "default_description": "Write to the team by direct message, through Moddy. You can also message Moddy directly.",
         "default_button": "Message the team",
         "badge": "DM",
-        "source": "Direct message"
+        "source": "Direct message",
+        "staffServer": "Team server",
+        "staffServerDescription": "Where the team answers members from",
+        "thisServer": "This server",
+        "staffServerLocked_one": "Close the open conversation to change the server",
+        "staffServerLocked_other": "Close the {{count}} open conversations to change the server",
+        "staffServerGone": "Moddy is no longer on this server: the team cannot answer. Invite Moddy back or change the server.",
+        "staffServerFailed": "The roles and channels of \"{{server}}\" could not be loaded.",
+        "membersSide": "Your members' roles, on this server.",
+        "staffSideIn": "On \"{{server}}\"",
+        "lockedTitle": "Set on \"{{server}}\"",
+        "lockedDescription": "You also need the Manage Server permission on that server.",
+        "confirmServerTitle": "Change the team server?",
+        "confirmServer": "The team roles and the Discord category of each category will have to be picked again, on the other server.",
+        "confirmServerAction": "Change server",
+        "delete": "Delete tickets by DM",
+        "confirmDeleteTitle": "Delete tickets by DM?",
+        "confirmDelete": "The categories, their settings and the contact message will be lost when you save.",
+        "confirmDeleteOpen_one": "{{count}} conversation is open and will become unusable. Close it first in its channel.",
+        "confirmDeleteOpen_other": "{{count}} conversations are open and will become unusable. Close them first in their channels."
       }
     },
     "member_applications": {

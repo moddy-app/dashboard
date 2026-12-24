@@ -4,6 +4,7 @@ import { toast } from "sonner"
 
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
+import { useStaffServer } from "@/hooks/useStaffServer"
 import { ApiError } from "@/lib/auth"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
@@ -16,9 +17,12 @@ import {
   issuesByField,
   mapTicketsApiError,
   normalizeModmail,
+  panelFieldKey,
   serializeTicketsConfig,
+  staffServerError,
   ticketsApplyFeedback,
   validateTicketsConfig,
+  withStaffServer,
   type TicketsApplyFeedback,
 } from "@/lib/tickets"
 import {
@@ -27,10 +31,11 @@ import {
   getTickets,
   getTicketsConfig,
   getTicketsLimits,
+  getTicketsStaffServer,
   saveTicketsConfig,
 } from "@/services/tickets"
 import { TICKET_SETTINGS_DEFAULTS } from "@/types/api"
-import type { TicketCategory, TicketPanel, TicketsConfig, TicketsLimits, TicketsSettings } from "@/types/api"
+import type { TicketCategory, TicketPanel, TicketsConfig, TicketsLimits, TicketsSettings, TicketsStaffServer } from "@/types/api"
 
 const MODULE_ID = "tickets"
 const EMPTY: TicketsConfig = { panels: [], modmail: normalizeModmail(null), settings: TICKET_SETTINGS_DEFAULTS }
@@ -53,6 +58,9 @@ export function useTicketsConfig(guildId: string) {
   const [attempt, setAttempt] = useState(0)
 
   const [limits, setLimits] = useState<TicketsLimits | null>(null)
+  /** Le serveur de l'équipe tel qu'il est enregistré. */
+  const [staffServer, setStaffServer] = useState<TicketsStaffServer | null>()
+  const staff = useStaffServer(draft.modmail.staff_guild_id, staffServer)
   const [orphanCount, setOrphanCount] = useState(0)
   const [openCounts, setOpenCounts] = useState<Record<string, number>>({})
 
@@ -66,13 +74,19 @@ export function useTicketsConfig(guildId: string) {
 
   const loadSideData = useCallback(async () => {
     // Aucune de ces routes n'est critique : la page reste utilisable sans.
-    const [limitsResult, orphansResult, openResult] = await Promise.allSettled([
+    const [limitsResult, orphansResult, openResult, staffResult] = await Promise.allSettled([
       getTicketsLimits(guildId),
       getOrphanTickets(guildId),
       getTickets(guildId, { status: "open", limit: 200 }),
+      getTicketsStaffServer(guildId),
     ])
     if (limitsResult.status === "fulfilled") setLimits(limitsResult.value)
     else logger.warn("module:tickets", "Limits failed", limitsResult.reason)
+    if (staffResult.status === "fulfilled") setStaffServer(staffResult.value)
+    else {
+      setStaffServer(null)
+      logger.warn("module:tickets", "Staff server failed", staffResult.reason)
+    }
     if (orphansResult.status === "fulfilled") setOrphanCount(orphansResult.value.count)
     if (openResult.status === "fulfilled") {
       const counts: Record<string, number> = {}
@@ -119,7 +133,7 @@ export function useTicketsConfig(guildId: string) {
     setDraft((d) => ({
       ...d,
       panels: d.panels.map((p) => (p.id === panelId ? update(p) : p)),
-      modmail: d.modmail.id === panelId ? update(d.modmail) : d.modmail,
+      modmail: d.modmail.id === panelId ? { ...d.modmail, ...update(d.modmail) } : d.modmail,
     }))
 
   const patchPanel = (panelId: string, changes: Partial<TicketPanel>) =>
@@ -152,14 +166,29 @@ export function useTicketsConfig(guildId: string) {
   const removePanel = (panelId: string) =>
     setDraft((d) => ({ ...d, panels: d.panels.filter((p) => p.id !== panelId) }))
 
+  const changeStaffServer = (id: string | null) => {
+    setApiErrors(NO_ERRORS)
+    setDraft((d) => ({ ...d, modmail: withStaffServer(d.modmail, id, saved?.modmail) }))
+  }
+
+  /** Les MP reviennent à leur état d'origine ; `message_id` reste à Moddy, qui retire son message. */
+  const resetModmail = () => {
+    setApiErrors(NO_ERRORS)
+    setDraft((d) => ({ ...d, modmail: { ...normalizeModmail(null), message_id: d.modmail.message_id } }))
+  }
+
   const removeCategory = (panel: TicketPanel, categoryId: string) =>
     patchPanel(panel.id, { categories: panel.categories.filter((c) => c.id !== categoryId) })
 
   /* ----------------------------------------------------------- validation */
 
+  const staffChannels = useMemo(
+    () => (staff.editable && !staff.loading && !staff.failed ? staff.channels : []),
+    [staff.editable, staff.loading, staff.failed, staff.channels]
+  )
   const issues = useMemo(
-    () => validateTicketsConfig(draft, { limits, channels, saved }),
-    [draft, limits, channels, saved]
+    () => validateTicketsConfig(draft, { limits, channels, staffChannels, saved }),
+    [draft, limits, channels, staffChannels, saved]
   )
 
   const errors = useMemo(() => {
@@ -223,6 +252,11 @@ export function useTicketsConfig(guildId: string) {
       if (isSaveConflict(e)) {
         // Jamais de nouvel essai automatique : une écriture est déjà en cours.
         setConflict(true)
+      } else if (staffServerError(e)) {
+        const message = t(staffServerError(e)!)
+        setApiErrors({ fields: { [panelFieldKey(sent.modmail.id, "staff_guild_id")]: message }, global: [] })
+        toast.error(t("modules.saveError"), { description: message })
+        await loadSideData()
       } else if (e instanceof ApiError && e.status === 422) {
         const mapped = mapTicketsApiError(e, sent)
         setApiErrors(mapped)
@@ -248,6 +282,7 @@ export function useTicketsConfig(guildId: string) {
     setSaved(EMPTY)
     setDraft(EMPTY)
     setIsConfigured(false)
+    setStaffServer(null)
     setApiErrors(NO_ERRORS)
     syncModule(MODULE_ID, null)
     const result = ticketsApplyFeedback(apply)
@@ -263,6 +298,10 @@ export function useTicketsConfig(guildId: string) {
     loadError,
     retry,
     limits,
+    staff,
+    staffServer,
+    changeStaffServer,
+    resetModmail,
     orphanCount,
     openCounts,
     patchSettings,

@@ -80,6 +80,7 @@ function GuildTickets({ guildId }: { guildId: string }) {
       guildId={guildId}
       panels={panels}
       settings={config.settings}
+      staffGuildId={modmail.staff_guild_id}
       tab={tab}
       onTab={(v) => setParams(v === "open" ? {} : { tab: v })}
     />

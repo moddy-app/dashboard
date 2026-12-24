@@ -16,6 +16,7 @@ import {
   SwitchRow,
   TextRow,
 } from "@/components/kit"
+import type { TicketsServer } from "@/hooks/useStaffServer"
 import type { TicketsDraft } from "@/hooks/useTicketsConfig"
 import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, isModmail, type CategoryView } from "@/lib/tickets"
 import {
@@ -27,14 +28,19 @@ import {
   TICKET_PLACEHOLDERS,
   TICKET_TEXT_LIMITS,
 } from "@/types/api"
-import type { Channel, Role, TicketButtonStyle, TicketCategory, TicketPanel, TicketPermission } from "@/types/api"
+import type { Role, TicketButtonStyle, TicketCategory, TicketPanel, TicketPermission } from "@/types/api"
+
+/** Ce qui se règle sur le serveur de l'équipe, quand ce n'est pas celui-ci. */
+const STAFF_SIDE: CategoryView[] = ["team", "channel"]
 
 interface CategoryProps {
   config: TicketsDraft
   panel: TicketPanel
   category: TicketCategory
-  channels: Channel[]
+  /** Rôles de ce serveur : ceux qui ouvrent un ticket. */
   roles: Role[]
+  /** Le serveur de l'équipe : salons des tickets, permissions, mentions. */
+  staff: TicketsServer
   guildId: string
   onOpen: (target: { view?: CategoryView; role?: string }) => void
 }
@@ -48,14 +54,16 @@ function useCategory({ config, panel, category }: Pick<CategoryProps, "config" |
 
 /** Le bouton lui-même, puis une ligne par question, avec sa réponse actuelle. */
 export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
-  const { config, panel, category, channels, roles, onOpen, onRemoved } = props
+  const { config, panel, category, staff, onOpen, onRemoved } = props
   const { t } = useTranslation()
   const { err, patch } = useCategory(props)
   const open = config.openCounts[category.id] ?? 0
 
   const team = Object.keys(category.permissions)
-  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? t("modules.tickets.permissions.deletedRole")
-  const parent = channels.find((c) => c.id === category.discord_category_id)
+  const roleName = (id: string) => staff.roles.find((r) => r.id === id)?.name ?? t("modules.tickets.permissions.deletedRole")
+  const parent = staff.channels.find((c) => c.id === category.discord_category_id)
+  // Tant que les listes manquent, un nom inconnu n'est pas un rôle supprimé.
+  const unnamed = staff.loading || staff.failed
   const custom = (on: boolean) => t(`modules.tickets.${on ? "customized" : "byDefault"}`)
 
   const summary: Record<CategoryView, string> = {
@@ -68,10 +76,10 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
     team:
       team.length === 0
         ? t("modules.tickets.permissions.none")
-        : team.length <= 2
+        : team.length <= 2 && !unnamed
           ? team.map(roleName).join(", ")
           : t("modules.tickets.roleCount", { count: team.length }),
-    channel: parent?.name ?? t("modules.tickets.category.noParent"),
+    channel: parent?.name ?? (category.discord_category_id && unnamed ? "" : t("modules.tickets.category.noParent")),
     messages: custom(category.open_message !== null || category.close_message !== null),
     handling: custom(category.buttons !== null || !category.claim_enabled || category.claim_lock),
   }
@@ -122,6 +130,11 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
           <LinkRow
             key={view}
             label={t(`modules.tickets.category.views.${view}`)}
+            description={
+              staff.remote && STAFF_SIDE.includes(view)
+                ? t("modules.tickets.modmail.staffSideIn", { server: staff.name })
+                : undefined
+            }
             value={summary[view]}
             error={CATEGORY_VIEW_FIELDS[view].some((f) => err(f)) ? t("modules.tickets.toFix") : undefined}
             onClick={() => onOpen({ view })}
@@ -196,7 +209,8 @@ export function CategoryAccess(props: CategoryProps) {
 
 export function CategoryTeam(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, roles, onOpen } = props
+  const { category, staff, onOpen } = props
+  const { roles } = staff
   const { err, patch } = useCategory(props)
   const { permissions } = category
   const available = roles.filter((r) => !(r.id in permissions))
@@ -210,7 +224,14 @@ export function CategoryTeam(props: CategoryProps) {
 
   return (
     <>
-      <Section title={t("modules.tickets.permissions.title")} description={t("modules.tickets.permissions.description")}>
+      <Section
+        title={t("modules.tickets.permissions.title")}
+        description={
+          staff.remote
+            ? t("modules.tickets.permissions.descriptionRemote", { server: staff.name })
+            : t("modules.tickets.permissions.description")
+        }
+      >
         {Object.entries(permissions).map(([id, perms]) => (
           <LinkRow
             key={id}
@@ -238,6 +259,7 @@ export function CategoryTeam(props: CategoryProps) {
           label={t("modules.tickets.category.pingStaffRoles")}
           value={category.ping_staff_roles}
           onChange={(ping_staff_roles) => patch({ ping_staff_roles })}
+          disabled={!staff.editable}
         />
         <RolesRow
           label={t("modules.tickets.category.pingRoles")}
@@ -246,6 +268,7 @@ export function CategoryTeam(props: CategoryProps) {
           roles={roles}
           includeManaged
           placeholder={t("modules.tickets.permissions.none")}
+          disabled={!staff.editable}
           error={err("ping_role_ids")}
         />
       </Section>
@@ -307,16 +330,23 @@ export function CategoryRole(props: CategoryProps & { roleId: string; onRemoved:
 
 export function CategoryChannel(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, channels } = props
+  const { category, staff } = props
   const { err, patch } = useCategory(props)
   return (
     <Section>
       <ChannelRow
         label={t("modules.tickets.category.discordCategory")}
-        description={t("modules.tickets.category.discordCategoryDescription")}
+        description={
+          !staff.remote
+            ? t("modules.tickets.category.discordCategoryDescription")
+            : staff.editable
+              ? t("modules.tickets.modmail.staffSideIn", { server: staff.name })
+              : t("modules.tickets.modmail.lockedTitle", { server: staff.name })
+        }
         value={category.discord_category_id}
         onChange={(discord_category_id) => patch({ discord_category_id })}
-        channels={discordCategories(channels)}
+        channels={discordCategories(staff.channels)}
+        disabled={!staff.editable}
         types={["category"]}
         placeholder={t("modules.tickets.category.noParent")}
         optional
