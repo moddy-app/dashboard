@@ -14,25 +14,55 @@ export type DiscordAutomodCategory = 'profanity' | 'sexual_content' | 'slurs'
 
 export type DiscordAutomodAction = 'warn' | 'mute' | 'kick' | 'ban'
 
+/** `delete` : le message est bloqué ou retiré, sans sanction. */
+export type DiscordAutomodRuleAction = 'delete' | DiscordAutomodAction
+
+/** Ce que porte chaque règle : son action et ses propres exceptions. */
+export interface DiscordAutomodSanction {
+  action: DiscordAutomodRuleAction
+  /** `mute` et `ban` ; 0 pour un ban : définitif. */
+  duration_seconds: number
+  exempt_role_ids: string[]
+  exempt_channel_ids: string[]
+}
+
 /** Toutes les protections partagent cette forme ; chacune n'utilise que ses champs. */
 export interface DiscordAutomodProtections {
-  words: {
+  words: DiscordAutomodSanction & {
     enabled: boolean
     message: string
-    timeout_seconds: number
     words: string[]
     allowed: string[]
     partial: boolean
     anti_bypass: boolean
   }
-  invites: { enabled: boolean; message: string; timeout_seconds: number; allowed: string[] }
-  links: { enabled: boolean; message: string; timeout_seconds: number; allowed: string[] }
-  scams: { enabled: boolean; message: string; timeout_seconds: number }
-  mentions: { enabled: boolean; message: string; timeout_seconds: number; limit: number; raid_protection: boolean }
-  spam: { enabled: boolean; message: string }
-  presets: { enabled: boolean; message: string; categories: DiscordAutomodCategory[]; allowed: string[] }
-  profiles: { enabled: boolean; words: string[]; allowed: string[] }
+  invites: DiscordAutomodSanction & { enabled: boolean; message: string; allowed: string[] }
+  links: DiscordAutomodSanction & { enabled: boolean; message: string; allowed: string[] }
+  scams: DiscordAutomodSanction & { enabled: boolean; message: string }
+  mentions: DiscordAutomodSanction & { enabled: boolean; message: string; limit: number; raid_protection: boolean }
+  spam: DiscordAutomodSanction & { enabled: boolean; message: string }
+  presets: DiscordAutomodSanction & { enabled: boolean; message: string; categories: DiscordAutomodCategory[]; allowed: string[] }
+  profiles: DiscordAutomodSanction & { enabled: boolean; words: string[]; allowed: string[] }
 }
+
+/** Les règles que Moddy applique lui-même en lisant les messages. */
+export type DiscordAutomodFilterId =
+  | 'flood'
+  | 'duplicate'
+  | 'caps'
+  | 'emojis'
+  | 'repeated'
+  | 'tokens'
+  | 'files'
+
+export type DiscordAutomodThreshold = 'messages' | 'seconds' | 'percent' | 'min_length' | 'max'
+
+/** Chaque filtre n'utilise que ses seuils. */
+export type DiscordAutomodFilter = DiscordAutomodSanction & { enabled: boolean } & Partial<
+    Record<DiscordAutomodThreshold, number>
+  >
+
+export type DiscordAutomodFilters = Record<DiscordAutomodFilterId, DiscordAutomodFilter>
 
 export interface DiscordAutomodStep {
   id: string
@@ -86,6 +116,7 @@ export interface DiscordAutomodConfig {
   protections: DiscordAutomodProtections
   escalation: { window_minutes: number; steps: DiscordAutomodStep[] }
   antiraid: DiscordAutomodAntiraid
+  filters: DiscordAutomodFilters
 }
 
 /**

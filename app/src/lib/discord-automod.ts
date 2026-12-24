@@ -7,10 +7,16 @@ import type {
   DiscordAutomodConfig,
   DiscordAutomodDetection,
   DiscordAutomodDetectionId,
+  DiscordAutomodFilter,
+  DiscordAutomodFilterId,
+  DiscordAutomodFilters,
   DiscordAutomodProtections,
   DiscordAutomodReaction,
+  DiscordAutomodRuleAction,
   DiscordAutomodRuleId,
+  DiscordAutomodSanction,
   DiscordAutomodStep,
+  DiscordAutomodThreshold,
 } from '@/types/discord-automod'
 
 // Helpers du module AutoMod Discord (`discord_automod`). Les limites sont celles
@@ -48,7 +54,39 @@ export const DISCORD_AUTOMOD_LIMITS = {
   ban_seconds: 365 * 86400,
 } as const
 
-export const TIMEOUT_CHOICES = [0, 60, 300, 600, 3600, 86400, 604800] as const
+export const DISCORD_AUTOMOD_RULE_ACTIONS: readonly DiscordAutomodRuleAction[] = [
+  'delete',
+  'warn',
+  'mute',
+  'kick',
+  'ban',
+]
+
+export const DISCORD_AUTOMOD_FILTERS: readonly DiscordAutomodFilterId[] = [
+  'flood',
+  'duplicate',
+  'caps',
+  'emojis',
+  'repeated',
+  'tokens',
+  'files',
+]
+
+/** Seuil → [défaut, minimum, maximum], comme le bot et le backend. */
+export const FILTER_THRESHOLDS: Record<
+  DiscordAutomodFilterId,
+  Partial<Record<DiscordAutomodThreshold, readonly [number, number, number]>>
+> = {
+  flood: { messages: [6, 3, 30], seconds: [5, 2, 60] },
+  duplicate: { messages: [3, 2, 20], seconds: [30, 5, 600] },
+  caps: { percent: [70, 50, 100], min_length: [10, 5, 500] },
+  emojis: { max: [10, 1, 100] },
+  repeated: { max: [10, 3, 100] },
+  tokens: {},
+  files: {},
+}
+
+export const DANGEROUS_EXTENSIONS = '.exe .scr .bat .cmd .vbs .jar .msi .com .pif .ps1'
 
 export const WINDOW_CHOICES = [10, 60, 360, 1440, 10080] as const
 
@@ -125,6 +163,39 @@ function normalizeAntiraid(raw: unknown): DiscordAutomodAntiraid {
   }
 }
 
+function normalizeSanction(raw: Raw): DiscordAutomodSanction {
+  let action = DISCORD_AUTOMOD_RULE_ACTIONS.find((a) => a === raw.action) ?? 'delete'
+  let seconds = asNumber(raw.duration_seconds, 0)
+  // Enregistré avant les actions : l'exclusion de Discord est un mute.
+  const legacy = asNumber(raw.timeout_seconds, 0)
+  if (raw.action === undefined && legacy > 0) {
+    action = 'mute'
+    seconds = legacy
+  }
+  if (action === 'mute') seconds = seconds || 3600
+  else if (action !== 'ban') seconds = 0
+  return {
+    action,
+    duration_seconds: seconds,
+    exempt_role_ids: asIds(raw.exempt_role_ids),
+    exempt_channel_ids: asIds(raw.exempt_channel_ids),
+  }
+}
+
+function normalizeFilters(raw: unknown): DiscordAutomodFilters {
+  const r = asRecord(raw)
+  return Object.fromEntries(
+    DISCORD_AUTOMOD_FILTERS.map((id) => {
+      const stored = asRecord(r[id])
+      const filter: DiscordAutomodFilter = { enabled: stored.enabled === true, ...normalizeSanction(stored) }
+      for (const [name, bounds] of Object.entries(FILTER_THRESHOLDS[id])) {
+        filter[name as DiscordAutomodThreshold] = asNumber(stored[name], bounds[0])
+      }
+      return [id, filter]
+    })
+  ) as DiscordAutomodFilters
+}
+
 export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfig {
   const r = asRecord(raw)
   const p = asRecord(r.protections)
@@ -132,27 +203,24 @@ export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfi
   const base = (id: DiscordAutomodRuleId) => ({
     enabled: of(id).enabled === true,
     message: asText(of(id).message),
-  })
-  const timed = (id: DiscordAutomodRuleId) => ({
-    ...base(id),
-    timeout_seconds: asNumber(of(id).timeout_seconds, 0),
+    ...normalizeSanction(of(id)),
   })
   const categories = of('presets').categories
   const escalation = asRecord(r.escalation)
 
   const protections: DiscordAutomodProtections = {
     words: {
-      ...timed('words'),
+      ...base('words'),
       words: asStrings(of('words').words),
       allowed: asStrings(of('words').allowed),
       partial: of('words').partial === true,
       anti_bypass: of('words').anti_bypass === true,
     },
-    invites: { ...timed('invites'), allowed: asStrings(of('invites').allowed) },
-    links: { ...timed('links'), allowed: asStrings(of('links').allowed) },
-    scams: timed('scams'),
+    invites: { ...base('invites'), allowed: asStrings(of('invites').allowed) },
+    links: { ...base('links'), allowed: asStrings(of('links').allowed) },
+    scams: base('scams'),
     mentions: {
-      ...timed('mentions'),
+      ...base('mentions'),
       limit: asNumber(of('mentions').limit, 5),
       raid_protection: of('mentions').raid_protection !== false,
     },
@@ -167,6 +235,7 @@ export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfi
     },
     profiles: {
       enabled: of('profiles').enabled === true,
+      ...normalizeSanction(of('profiles')),
       words: asStrings(of('profiles').words),
       allowed: asStrings(of('profiles').allowed),
     },
@@ -195,6 +264,7 @@ export function normalizeDiscordAutomodConfig(raw: unknown): DiscordAutomodConfi
         : [],
     },
     antiraid: normalizeAntiraid(r.antiraid),
+    filters: normalizeFilters(r.filters),
   }
 }
 
@@ -238,16 +308,27 @@ export function isRuleEmpty(protections: DiscordAutomodProtections, id: DiscordA
 }
 
 export function isDiscordAutomodActive(config: unknown): boolean {
-  const { protections, antiraid } = normalizeDiscordAutomodConfig(config)
+  const { protections, antiraid, filters } = normalizeDiscordAutomodConfig(config)
   return (
     DISCORD_AUTOMOD_RULES.some((id) => protections[id].enabled && !isRuleEmpty(protections, id)) ||
+    DISCORD_AUTOMOD_FILTERS.some((id) => filters[id].enabled) ||
     DISCORD_AUTOMOD_DETECTIONS.some((id) => antiraid[id].enabled)
   )
 }
 
 export interface DiscordAutomodIssue {
-  rule: DiscordAutomodRuleId | DiscordAutomodDetectionId
-  field: 'words' | 'allowed' | 'message' | 'limit' | 'joins' | 'seconds' | 'max_age_days'
+  rule: DiscordAutomodRuleId | DiscordAutomodDetectionId | DiscordAutomodFilterId
+  field:
+    | 'words'
+    | 'allowed'
+    | 'message'
+    | 'limit'
+    | 'joins'
+    | 'seconds'
+    | 'max_age_days'
+    | 'duration'
+    | 'exemptions'
+    | DiscordAutomodThreshold
   /** Clé i18n sous `modules.discord_automod.errors`. */
   key: string
   params?: Record<string, unknown>
@@ -297,6 +378,32 @@ export function validateDiscordAutomod(config: DiscordAutomodConfig): DiscordAut
   const { limit } = p.mentions
   if (!Number.isInteger(limit) || limit < 1 || limit > L.mentions) {
     issues.push({ rule: 'mentions', field: 'limit', key: 'limit', params: { max: L.mentions } })
+  }
+  const sanction = (rule: DiscordAutomodIssue['rule'], value: DiscordAutomodSanction) => {
+    const seconds = value.duration_seconds
+    if (value.action === 'mute' && !(seconds >= 60 && seconds <= L.mute_seconds)) {
+      issues.push({ rule, field: 'duration', key: 'mute' })
+    }
+    if (value.action === 'ban' && !(seconds === 0 || (seconds >= 60 && seconds <= L.ban_seconds))) {
+      issues.push({ rule, field: 'duration', key: 'ban' })
+    }
+    if (value.exempt_role_ids.length > L.exempt_roles) {
+      issues.push({ rule, field: 'exemptions', key: 'tooMany', params: { max: L.exempt_roles } })
+    }
+    if (value.exempt_channel_ids.length > L.exempt_channels) {
+      issues.push({ rule, field: 'exemptions', key: 'tooMany', params: { max: L.exempt_channels } })
+    }
+  }
+  for (const id of DISCORD_AUTOMOD_RULES) sanction(id, p[id])
+  for (const id of DISCORD_AUTOMOD_FILTERS) {
+    const filter = config.filters[id]
+    sanction(id, filter)
+    for (const [name, [, min, max]] of Object.entries(FILTER_THRESHOLDS[id])) {
+      const value = filter[name as DiscordAutomodThreshold] ?? 0
+      if (!Number.isInteger(value) || value < min || value > max) {
+        issues.push({ rule: id, field: name as DiscordAutomodThreshold, key: 'range', params: { min, max } })
+      }
+    }
   }
   for (const id of DISCORD_AUTOMOD_DETECTIONS) {
     const detection = config.antiraid[id]

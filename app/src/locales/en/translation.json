@@ -304,16 +304,12 @@
         "sexual_content": "Sexual content",
         "slurs": "Slurs"
       },
-      "blockedTitle": "When a message is blocked",
       "message": "Message shown to the member",
       "messageDescription": "Leave empty for the default message.",
       "messagePlaceholder": "Default message",
-      "timeout": "Timeout",
-      "timeoutDescription": "Applied by Discord on the first blocked message.",
-      "noTimeout": "No timeout",
       "followUpTitle": "Alerts and sanctions",
       "alerts": "Alert channel",
-      "alertsDescription": "Discord reports every blocked message there.",
+      "alertsDescription": "Every blocked or removed message is reported there.",
       "noAlerts": "No alerts",
       "escalation": "Escalating sanctions",
       "escalationDescription": "When the same member keeps being blocked, Moddy sanctions them: case, sanction and private message.",
@@ -332,7 +328,9 @@
         "warn": "Warning",
         "mute": "Mute",
         "kick": "Kick",
-        "ban": "Ban"
+        "ban": "Ban",
+        "block": "Block only",
+        "delete": "Delete only"
       },
       "durationLabel": "Duration",
       "banFor": "Banned for",
@@ -444,6 +442,67 @@
         "liftedPartly_one": "Lockdown lifted, but {{count}} channel must be reopened with /unlock",
         "liftedPartly_other": "Lockdown lifted, but {{count}} channels must be reopened with /unlock",
         "liftError": "The lockdown was not lifted"
+      },
+      "triggeredTitle": "When the rule triggers",
+      "moreTitle": "Filters and anti-raid",
+      "filtersTitle": "Message filters",
+      "filtersDescription": "What Discord cannot do: Moddy reads the message and removes it. Moderators are not filtered.",
+      "filterCount_one": "{{count}} on",
+      "filterCount_other": "{{count}} on",
+      "filtersOff": "Off",
+      "enableFilter": "Filter enabled",
+      "extensions": "Blocked extensions: {{list}}",
+      "exemptRule": "Exemptions for this rule",
+      "exemptRuleDescription": "This rule ignores these roles and channels, on top of the module's exemptions.",
+      "filters": {
+        "flood": {
+          "name": "Message flood",
+          "description": "Too many messages sent too fast"
+        },
+        "duplicate": {
+          "name": "Repeated messages",
+          "description": "The same message sent again and again"
+        },
+        "caps": {
+          "name": "Capital letters",
+          "description": "Messages written in capitals"
+        },
+        "emojis": {
+          "name": "Emojis",
+          "description": "Too many emojis in one message"
+        },
+        "repeated": {
+          "name": "Repeated characters",
+          "description": "One letter repeated over and over"
+        },
+        "tokens": {
+          "name": "Discord tokens",
+          "description": "Account or bot tokens posted in clear"
+        },
+        "files": {
+          "name": "Dangerous files",
+          "description": "Executable attachments"
+        }
+      },
+      "thresholds": {
+        "flood": {
+          "messages": "Messages",
+          "seconds": "Within seconds"
+        },
+        "duplicate": {
+          "messages": "Times the same message",
+          "seconds": "Within seconds"
+        },
+        "caps": {
+          "percent": "Capitals (%)",
+          "min_length": "Minimum letters"
+        },
+        "emojis": {
+          "max": "Emojis allowed"
+        },
+        "repeated": {
+          "max": "Repeats allowed"
+        }
       }
     },
     "sanction_appeals": {

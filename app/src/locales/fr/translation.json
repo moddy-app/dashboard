@@ -304,16 +304,12 @@
         "sexual_content": "Contenu sexuel",
         "slurs": "Insultes discriminatoires"
       },
-      "blockedTitle": "Quand un message est bloqué",
       "message": "Message affiché au membre",
       "messageDescription": "Laissez vide pour le message par défaut.",
       "messagePlaceholder": "Message par défaut",
-      "timeout": "Exclusion temporaire",
-      "timeoutDescription": "Appliquée par Discord dès le premier message bloqué.",
-      "noTimeout": "Aucune exclusion",
       "followUpTitle": "Alertes et sanctions",
       "alerts": "Salon des alertes",
-      "alertsDescription": "Discord y signale chaque message bloqué.",
+      "alertsDescription": "Chaque message bloqué ou retiré y est signalé.",
       "noAlerts": "Aucune alerte",
       "escalation": "Sanctions progressives",
       "escalationDescription": "Quand un même membre est bloqué plusieurs fois, Moddy le sanctionne : dossier, sanction et message privé.",
@@ -332,7 +328,9 @@
         "warn": "Avertissement",
         "mute": "Mute",
         "kick": "Expulsion",
-        "ban": "Ban"
+        "ban": "Ban",
+        "block": "Bloquer seulement",
+        "delete": "Supprimer seulement"
       },
       "durationLabel": "Durée",
       "banFor": "Banni pendant",
@@ -444,6 +442,67 @@
         "liftedPartly_one": "Verrouillage levé, mais {{count}} salon reste à rouvrir avec /unlock",
         "liftedPartly_other": "Verrouillage levé, mais {{count}} salons restent à rouvrir avec /unlock",
         "liftError": "Le verrouillage n'a pas été levé"
+      },
+      "triggeredTitle": "Quand la règle se déclenche",
+      "moreTitle": "Filtres et anti-raid",
+      "filtersTitle": "Filtres de messages",
+      "filtersDescription": "Ce que Discord ne sait pas faire : Moddy lit le message et le retire. Les modérateurs ne sont pas filtrés.",
+      "filterCount_one": "{{count}} actif",
+      "filterCount_other": "{{count}} actifs",
+      "filtersOff": "Désactivés",
+      "enableFilter": "Filtre activé",
+      "extensions": "Extensions bloquées : {{list}}",
+      "exemptRule": "Exceptions de cette règle",
+      "exemptRuleDescription": "Cette règle ignore ces rôles et ces salons, en plus des exceptions du module.",
+      "filters": {
+        "flood": {
+          "name": "Messages en rafale",
+          "description": "Trop de messages envoyés trop vite"
+        },
+        "duplicate": {
+          "name": "Messages répétés",
+          "description": "Le même message envoyé encore et encore"
+        },
+        "caps": {
+          "name": "Majuscules",
+          "description": "Les messages écrits en majuscules"
+        },
+        "emojis": {
+          "name": "Emojis",
+          "description": "Trop d'emojis dans un message"
+        },
+        "repeated": {
+          "name": "Caractères répétés",
+          "description": "La même lettre répétée en boucle"
+        },
+        "tokens": {
+          "name": "Tokens Discord",
+          "description": "Les tokens de compte ou de bot écrits en clair"
+        },
+        "files": {
+          "name": "Fichiers dangereux",
+          "description": "Les pièces jointes exécutables"
+        }
+      },
+      "thresholds": {
+        "flood": {
+          "messages": "Messages",
+          "seconds": "En secondes"
+        },
+        "duplicate": {
+          "messages": "Fois le même message",
+          "seconds": "En secondes"
+        },
+        "caps": {
+          "percent": "Majuscules (%)",
+          "min_length": "Lettres minimum"
+        },
+        "emojis": {
+          "max": "Emojis autorisés"
+        },
+        "repeated": {
+          "max": "Répétitions autorisées"
+        }
       }
     },
     "sanction_appeals": {

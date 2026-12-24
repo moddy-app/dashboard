@@ -35,13 +35,16 @@ import { ApiError } from "@/lib/auth"
 import {
   DISCORD_AUTOMOD_ACTIONS,
   ANTIRAID_BOUNDS,
+  DANGEROUS_EXTENSIONS,
+  DISCORD_AUTOMOD_FILTERS,
+  DISCORD_AUTOMOD_RULE_ACTIONS,
+  FILTER_THRESHOLDS,
   DISCORD_AUTOMOD_CATEGORIES,
   DISCORD_AUTOMOD_DETECTIONS,
   DISCORD_AUTOMOD_LIMITS,
   DISCORD_AUTOMOD_REACTIONS,
   DISCORD_AUTOMOD_RULES,
   LOCKDOWN_CHOICES,
-  TIMEOUT_CHOICES,
   WINDOW_CHOICES,
   discordAutomodExemptChannels,
   discordAutomodRoles,
@@ -66,13 +69,17 @@ import type {
   DiscordAutomodConfig,
   DiscordAutomodDetection,
   DiscordAutomodDetectionId,
+  DiscordAutomodFilter,
+  DiscordAutomodFilterId,
   DiscordAutomodLockdown,
   DiscordAutomodProtections,
   DiscordAutomodReaction,
   DiscordAutomodRuleId,
   DiscordAutomodRuleStatus,
   DiscordAutomodRuleStatuses,
+  DiscordAutomodSanction,
   DiscordAutomodStep,
+  DiscordAutomodThreshold,
 } from "@/types/discord-automod"
 
 const MODULE_ID = "discord_automod"
@@ -82,9 +89,16 @@ const A = `${E}.antiraid`
 const isDetection = (id: string): id is DiscordAutomodDetectionId =>
   (DISCORD_AUTOMOD_DETECTIONS as readonly string[]).includes(id)
 
-/** La clé du nom d'une protection ou d'une détection. */
+const isFilter = (id: string): id is DiscordAutomodFilterId =>
+  (DISCORD_AUTOMOD_FILTERS as readonly string[]).includes(id)
+
+/** La clé du nom d'une protection, d'un filtre ou d'une détection. */
 const nameKey = (id: DiscordAutomodIssue["rule"]) =>
-  isDetection(id) ? `${A}.detections.${id}.name` : `${E}.rules.${id}.name`
+  isDetection(id)
+    ? `${A}.detections.${id}.name`
+    : isFilter(id)
+      ? `${E}.filters.${id}.name`
+      : `${E}.rules.${id}.name`
 
 type Translate = ReturnType<typeof useTranslation>["t"]
 
@@ -225,6 +239,16 @@ function DiscordAutomodView() {
     [clearErrors]
   )
 
+  const patchFilter = useCallback(
+    (id: DiscordAutomodFilterId, changes: Partial<DiscordAutomodFilter>) => {
+      setDraft((prev) =>
+        prev ? { ...prev, filters: { ...prev.filters, [id]: { ...prev.filters[id], ...changes } } } : prev
+      )
+      clearErrors()
+    },
+    [clearErrors]
+  )
+
   const isDirty = Boolean(saved && draft && JSON.stringify(saved) !== JSON.stringify(draft))
 
   const handleSave = useCallback(async () => {
@@ -342,6 +366,71 @@ function DiscordAutomodView() {
   const loading = isLoading || !draft
   const view = searchParams.get("view")
   const ruleId = DISCORD_AUTOMOD_RULES.find((id) => id === searchParams.get("rule"))
+
+  /** « 2 rôles, 1 salon » ou « Aucune ». */
+  const exemptionText = (scope: { exempt_role_ids: string[]; exempt_channel_ids: string[] }) =>
+    [
+      scope.exempt_role_ids.length ? t(`${E}.roleCount`, { count: scope.exempt_role_ids.length }) : null,
+      scope.exempt_channel_ids.length ? t(`${E}.channelCount`, { count: scope.exempt_channel_ids.length }) : null,
+    ]
+      .filter(Boolean)
+      .join(", ") || t(`${E}.noExemption`)
+
+  /** « Mute · 10 minutes », ou rien quand la règle ne sanctionne pas. */
+  const sanctionSummary = (value: DiscordAutomodSanction) => {
+    if (value.action === "delete") return null
+    const label = t(`${E}.actions.${value.action}`)
+    if (value.action === "mute") return `${label} · ${duration(t, value.duration_seconds || 3600)}`
+    if (value.action !== "ban") return label
+    return `${label} · ${value.duration_seconds ? duration(t, value.duration_seconds) : t(`${E}.permanent`)}`
+  }
+
+  /* -------------------------------------------- exceptions d'une seule règle */
+
+  const filterId = DISCORD_AUTOMOD_FILTERS.find((id) => id === searchParams.get("filter"))
+  const scopedId = ruleId ?? filterId
+
+  if (!loading && scopedId && searchParams.get("exempt")) {
+    const scoped: DiscordAutomodSanction = filterId ? draft.filters[filterId] : draft.protections[ruleId!]
+    const change = (changes: Partial<DiscordAutomodSanction>) =>
+      filterId ? patchFilter(filterId, changes) : patchRule(ruleId as "spam", changes)
+
+    return (
+      <SettingsPage
+        title={t(`${E}.exemptRule`)}
+        description={t(`${E}.exemptRuleDescription`)}
+        back={{
+          label: t(nameKey(scopedId)),
+          onClick: () => setSearchParams(filterId ? { filter: filterId } : { rule: ruleId! }),
+          parent: back,
+        }}
+        form={form}
+        notice={serverNotice}
+      >
+        <Section>
+          <RolesRow
+            label={t(`${E}.exemptRoles`)}
+            error={issueFor(scopedId, "exemptions")}
+            value={scoped.exempt_role_ids}
+            roles={roleOptions}
+            includeManaged
+            max={DISCORD_AUTOMOD_LIMITS.exempt_roles}
+            onChange={(exempt_role_ids) => change({ exempt_role_ids })}
+            placeholder={t(`${E}.addRole`)}
+          />
+          <ChannelsRow
+            label={t(`${E}.exemptChannels`)}
+            value={scoped.exempt_channel_ids}
+            channels={exemptChannels}
+            types={["text", "announcement", "voice", "category", "forum"]}
+            max={DISCORD_AUTOMOD_LIMITS.exempt_channels}
+            onChange={(exempt_channel_ids) => change({ exempt_channel_ids })}
+            placeholder={t(`${E}.addChannel`)}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
 
   /* ------------------------------------------------------- une protection */
 
@@ -485,8 +574,8 @@ function DiscordAutomodView() {
           </Section>
         )}
 
-        {"message" in rule && (
-          <Section title={t(`${E}.blockedTitle`)}>
+        <Section title={t(`${E}.triggeredTitle`)}>
+          {"message" in rule && (
             <MessageRow
               label={t(`${E}.message`)}
               description={t(`${E}.messageDescription`)}
@@ -495,20 +584,106 @@ function DiscordAutomodView() {
               placeholder={t(`${E}.messagePlaceholder`)}
               maxLength={DISCORD_AUTOMOD_LIMITS.message}
             />
-            {"timeout_seconds" in rule && (
-              <SelectRow
-                label={t(`${E}.timeout`)}
-                description={t(`${E}.timeoutDescription`)}
-                value={String(rule.timeout_seconds)}
-                onChange={(value) => patchRule(ruleId as "scams", { timeout_seconds: Number(value) })}
-                options={withCurrent(TIMEOUT_CHOICES, rule.timeout_seconds).map((seconds) => ({
-                  value: String(seconds),
-                  label: seconds === 0 ? t(`${E}.noTimeout`) : duration(t, seconds),
-                }))}
+          )}
+          <SanctionRows
+            value={rule}
+            deleteLabel={t(`${E}.actions.block`)}
+            error={issueFor(ruleId, "duration")}
+            onChange={(changes) => patchRule(ruleId as "spam", changes)}
+          />
+          <LinkRow
+            label={t(`${E}.exemptRule`)}
+            value={exemptionText(rule)}
+            onClick={() => setSearchParams({ rule: ruleId, exempt: "1" })}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
+  /* ------------------------------------------------------------ un filtre */
+
+  if (!loading && filterId) {
+    const filter = draft.filters[filterId]
+
+    return (
+      <SettingsPage
+        title={t(`${E}.filters.${filterId}.name`)}
+        description={t(`${E}.filters.${filterId}.description`)}
+        back={{ label: t(`${E}.filtersTitle`), onClick: () => setSearchParams({ view: "filters" }), parent: back }}
+        form={form}
+        notice={serverNotice}
+      >
+        <Section>
+          <SwitchRow
+            label={t(`${E}.enableFilter`)}
+            description={filterId === "files" ? t(`${E}.extensions`, { list: DANGEROUS_EXTENSIONS }) : undefined}
+            value={filter.enabled}
+            onChange={(enabled) => patchFilter(filterId, { enabled })}
+          />
+          {(Object.keys(FILTER_THRESHOLDS[filterId]) as DiscordAutomodThreshold[]).map((name) => {
+            const [, min, max] = FILTER_THRESHOLDS[filterId][name]!
+            return (
+              <NumberRow
+                key={name}
+                label={t(`${E}.thresholds.${filterId}.${name}`)}
+                error={issueFor(filterId, name)}
+                value={filter[name] ?? min}
+                onChange={(value) => patchFilter(filterId, { [name]: value })}
+                min={min}
+                max={max}
               />
-            )}
-          </Section>
-        )}
+            )
+          })}
+        </Section>
+        <Section title={t(`${E}.triggeredTitle`)}>
+          <SanctionRows
+            value={filter}
+            deleteLabel={t(`${E}.actions.delete`)}
+            error={issueFor(filterId, "duration")}
+            onChange={(changes) => patchFilter(filterId, changes)}
+          />
+          <LinkRow
+            label={t(`${E}.exemptRule`)}
+            value={exemptionText(filter)}
+            onClick={() => setSearchParams({ filter: filterId, exempt: "1" })}
+          />
+        </Section>
+      </SettingsPage>
+    )
+  }
+
+  /* ------------------------------------------------------ tous les filtres */
+
+  if (!loading && view === "filters") {
+    return (
+      <SettingsPage
+        title={t(`${E}.filtersTitle`)}
+        description={t(`${E}.filtersDescription`)}
+        back={back}
+        form={form}
+        notice={serverNotice}
+      >
+        <Section>
+          {DISCORD_AUTOMOD_FILTERS.map((id) => {
+            const filter = draft.filters[id]
+            const issue = issues.find((i) => i.rule === id)
+            return (
+              <ItemRow
+                key={id}
+                title={t(`${E}.filters.${id}.name`)}
+                description={
+                  issue
+                    ? t(`${E}.errors.${issue.key}`, issue.params)
+                    : (filter.enabled && sanctionSummary(filter)) || t(`${E}.filters.${id}.description`)
+                }
+                enabled={filter.enabled}
+                onEnabledChange={(enabled) => patchFilter(id, { enabled })}
+                onOpen={() => setSearchParams({ filter: id })}
+              />
+            )
+          })}
+        </Section>
       </SettingsPage>
     )
   }
@@ -788,13 +963,8 @@ function DiscordAutomodView() {
 
   /* -------------------------------------------------------------- accueil */
 
-  const exemptionSummary = [
-    draft?.exempt_role_ids.length ? t(`${E}.roleCount`, { count: draft.exempt_role_ids.length }) : null,
-    draft?.exempt_channel_ids.length ? t(`${E}.channelCount`, { count: draft.exempt_channel_ids.length }) : null,
-  ]
-    .filter(Boolean)
-    .join(", ")
   const detections = draft ? DISCORD_AUTOMOD_DETECTIONS.filter((id) => draft.antiraid[id].enabled).length : 0
+  const filterCount = draft ? DISCORD_AUTOMOD_FILTERS.filter((id) => draft.filters[id].enabled).length : 0
 
   return (
     <ModulePage
@@ -864,12 +1034,17 @@ function DiscordAutomodView() {
             />
             <LinkRow
               label={t(`${E}.exemptions`)}
-              value={exemptionSummary || t(`${E}.noExemption`)}
+              value={exemptionText(draft)}
               onClick={() => setSearchParams({ view: "exemptions" })}
             />
           </Section>
 
-          <Section title={t(`${A}.title`)}>
+          <Section title={t(`${E}.moreTitle`)}>
+            <LinkRow
+              label={t(`${E}.filtersTitle`)}
+              value={filterCount ? t(`${E}.filterCount`, { count: filterCount }) : t(`${E}.filtersOff`)}
+              onClick={() => setSearchParams({ view: "filters" })}
+            />
             <LinkRow
               label={t(`${A}.entry`)}
               value={detections ? t(`${A}.detectionCount`, { count: detections }) : t(`${A}.off`)}
@@ -879,6 +1054,69 @@ function DiscordAutomodView() {
         </>
       )}
     </ModulePage>
+  )
+}
+
+interface SanctionRowsProps {
+  value: DiscordAutomodSanction
+  /** « Bloquer seulement » pour Discord, « Supprimer seulement » pour Moddy. */
+  deleteLabel: string
+  error?: string
+  onChange: (changes: Partial<DiscordAutomodSanction>) => void
+}
+
+/** L'action d'une règle et, pour un mute ou un ban, sa durée. */
+function SanctionRows({ value, deleteLabel, error, onChange }: SanctionRowsProps) {
+  const { t } = useTranslation()
+  const { action, duration_seconds: seconds } = value
+
+  return (
+    <>
+      <SelectRow
+        label={t(`${E}.sanction`)}
+        value={action}
+        // La durée appartient à l'action : une nouvelle repart de son défaut.
+        onChange={(next) =>
+          onChange({
+            action: next as DiscordAutomodSanction["action"],
+            duration_seconds: next === "mute" ? 3600 : 0,
+          })
+        }
+        options={DISCORD_AUTOMOD_RULE_ACTIONS.map((a) => ({
+          value: a,
+          label: a === "delete" ? deleteLabel : t(`${E}.actions.${a}`),
+        }))}
+      />
+      {action === "mute" && (
+        <DurationRow
+          label={t(`${E}.durationLabel`)}
+          error={error}
+          value={seconds}
+          onChange={(duration_seconds) => onChange({ duration_seconds })}
+          units={["min", "h", "d"]}
+        />
+      )}
+      {action === "ban" && (
+        <ChoiceRow
+          label={t(`${E}.durationLabel`)}
+          value={seconds === 0 ? "permanent" : "temporary"}
+          onChange={(next) => onChange({ duration_seconds: next === "permanent" ? 0 : 7 * 86400 })}
+          options={[
+            { value: "permanent", label: t(`${E}.permanent`) },
+            { value: "temporary", label: t(`${E}.temporary`) },
+          ]}
+        />
+      )}
+      {action === "ban" && seconds !== 0 && (
+        <DurationRow
+          label={t(`${E}.banFor`)}
+          error={error}
+          value={seconds}
+          onChange={(duration_seconds) => onChange({ duration_seconds })}
+          units={["h", "d"]}
+        />
+      )}
+    </>
   )
 }
 
