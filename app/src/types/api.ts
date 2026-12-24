@@ -910,6 +910,7 @@ export interface LogsChannelDiagnostic {
   channel_id: string
   exists: boolean
   is_thread: boolean
+  is_forum: boolean
   unsupported_type: boolean
   ok: boolean
   /** Bloquant : rien ne sera logué dans ce salon. */

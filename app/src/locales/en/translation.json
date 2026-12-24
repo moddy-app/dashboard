@@ -739,6 +739,7 @@
       "permissions": {
         "view_channel": "View channel",
         "send_messages": "Send messages",
+        "create_posts": "Create posts",
         "send_messages_in_threads": "Send messages in threads",
         "embed_links": "Embed links",
         "manage_webhooks": "Manage webhooks"
@@ -769,7 +770,7 @@
       },
       "diagnostics": {
         "deleted": "{{channel}} no longer exists. Pick another channel: its logs are not being sent anywhere.",
-        "unsupportedType": "{{channel}} is not a text channel, an announcement channel or a thread. Nothing can be logged there.",
+        "unsupportedType": "{{channel}} is not a text channel, an announcement channel, a forum or a thread. Nothing can be logged there.",
         "missingPermissions": "Missing in {{channel}}: {{permissions}}. Nothing will be logged until it is granted.",
         "manageWebhooks": "Moddy does not have the Manage Webhooks permission in {{channel}}. Logs will still be sent, but more slowly during activity spikes (raid, message purge).",
         "title": "Some logs are not being sent as expected"
@@ -1255,12 +1256,13 @@
       "channelCount_other": "{{count}} channels",
       "noChannel": "No channel",
       "sendTo": "Send to",
+      "forumHint": "In a forum, Moddy creates the “{{post}}” post and sends these logs there",
       "settingsTab": "Settings",
       "toFix": "Needs fixing",
       "oneByOne": "Or one category at a time",
       "quickTitle": "Getting started",
-      "quickHint": "You can then split categories or uncheck events.",
-      "quickLabel": "Send everything to one channel",
+      "quickHint": "You can then split categories or uncheck events. In a forum, Moddy creates one post per category.",
+      "quickLabel": "Send everything to one place",
       "addCategory": "Add a category",
       "choose": "Choose",
       "noRole": "No role",
