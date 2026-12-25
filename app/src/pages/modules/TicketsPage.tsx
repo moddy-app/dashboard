@@ -159,8 +159,8 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
       const locked = staff.editable
         ? null
         : {
-            title: t("modules.tickets.modmail.lockedTitle", { server: staff.name }),
-            description: t(`modules.tickets.modmail.${staff.gone ? "staffServerGone" : "lockedDescription"}`),
+            title: t(`modules.tickets.modmail.${staff.gone ? "goneTitle" : "lockedTitle"}`, { server: staff.name }),
+            description: t(`modules.tickets.modmail.${staff.gone ? "goneDescription" : "lockedDescription"}`),
           }
       const props = {
         config,

@@ -1824,17 +1824,23 @@
         "staffServerGone": "Moddy n'est plus sur ce serveur : l'équipe ne peut plus répondre. Réinvitez Moddy ou changez de serveur.",
         "staffServerFailed": "Les rôles et salons de « {{server}} » n'ont pas pu être chargés.",
         "membersSide": "Les rôles de vos membres, sur ce serveur.",
-        "staffSideIn": "Sur « {{server}} »",
-        "lockedTitle": "Se règle sur « {{server}} »",
-        "lockedDescription": "Il faut aussi la permission Gérer le serveur sur ce serveur.",
+        "lockedTitle": "Vous ne gérez pas « {{server}} »",
+        "lockedDescription": "Pour modifier ces réglages ici, il faut la permission Gérer le serveur sur les deux serveurs.",
         "confirmServerTitle": "Changer le serveur de l'équipe ?",
-        "confirmServer": "Les rôles de l'équipe et la catégorie Discord de chaque catégorie seront à choisir de nouveau, sur l'autre serveur.",
+        "confirmServer": "Les rôles de l'équipe et la catégorie Discord de chaque catégorie seront à choisir de nouveau ici, parmi ceux de l'autre serveur.",
         "confirmServerAction": "Changer de serveur",
         "delete": "Supprimer les tickets par MP",
         "confirmDeleteTitle": "Supprimer les tickets par MP ?",
         "confirmDelete": "Les catégories, leurs réglages et le message de contact seront perdus à l'enregistrement.",
         "confirmDeleteOpen_one": "{{count}} conversation est ouverte et deviendra inutilisable. Fermez-la d'abord dans son salon.",
-        "confirmDeleteOpen_other": "{{count}} conversations sont ouvertes et deviendront inutilisables. Fermez-les d'abord dans leurs salons."
+        "confirmDeleteOpen_other": "{{count}} conversations sont ouvertes et deviendront inutilisables. Fermez-les d'abord dans leurs salons.",
+        "staffSide": {
+          "team": "Rôles de « {{server}} »",
+          "channel": "Créé sur « {{server}} »",
+          "parent": "Celle de « {{server}} » qui contiendra les salons"
+        },
+        "goneTitle": "Moddy n'est plus sur « {{server}} »",
+        "goneDescription": "Réinvitez Moddy ou changez le serveur de l'équipe."
       }
     },
     "member_applications": {

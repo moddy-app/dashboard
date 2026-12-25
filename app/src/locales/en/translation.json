@@ -1824,17 +1824,23 @@
         "staffServerGone": "Moddy is no longer on this server: the team cannot answer. Invite Moddy back or change the server.",
         "staffServerFailed": "The roles and channels of \"{{server}}\" could not be loaded.",
         "membersSide": "Your members' roles, on this server.",
-        "staffSideIn": "On \"{{server}}\"",
-        "lockedTitle": "Set on \"{{server}}\"",
-        "lockedDescription": "You also need the Manage Server permission on that server.",
+        "lockedTitle": "You don't manage \"{{server}}\"",
+        "lockedDescription": "To change these settings here, you need the Manage Server permission on both servers.",
         "confirmServerTitle": "Change the team server?",
-        "confirmServer": "The team roles and the Discord category of each category will have to be picked again, on the other server.",
+        "confirmServer": "The team roles and the Discord category of each category will have to be picked again here, from the other server's.",
         "confirmServerAction": "Change server",
         "delete": "Delete tickets by DM",
         "confirmDeleteTitle": "Delete tickets by DM?",
         "confirmDelete": "The categories, their settings and the contact message will be lost when you save.",
         "confirmDeleteOpen_one": "{{count}} conversation is open and will become unusable. Close it first in its channel.",
-        "confirmDeleteOpen_other": "{{count}} conversations are open and will become unusable. Close them first in their channels."
+        "confirmDeleteOpen_other": "{{count}} conversations are open and will become unusable. Close them first in their channels.",
+        "staffSide": {
+          "team": "Roles of \"{{server}}\"",
+          "channel": "Created on \"{{server}}\"",
+          "parent": "The one of \"{{server}}\" that will hold the channels"
+        },
+        "goneTitle": "Moddy is no longer on \"{{server}}\"",
+        "goneDescription": "Invite Moddy back or change the team server."
       }
     },
     "member_applications": {

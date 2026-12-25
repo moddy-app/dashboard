@@ -63,7 +63,7 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
   const roleName = (id: string) => staff.roles.find((r) => r.id === id)?.name ?? t("modules.tickets.permissions.deletedRole")
   const parent = staff.channels.find((c) => c.id === category.discord_category_id)
   // Tant que les listes manquent, un nom inconnu n'est pas un rôle supprimé.
-  const unnamed = staff.loading || staff.failed
+  const unnamed = staff.loading || staff.failed || staff.gone
   const custom = (on: boolean) => t(`modules.tickets.${on ? "customized" : "byDefault"}`)
 
   const summary: Record<CategoryView, string> = {
@@ -132,7 +132,7 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
             label={t(`modules.tickets.category.views.${view}`)}
             description={
               staff.remote && STAFF_SIDE.includes(view)
-                ? t("modules.tickets.modmail.staffSideIn", { server: staff.name })
+                ? t(`modules.tickets.modmail.staffSide.${view}`, { server: staff.name })
                 : undefined
             }
             value={summary[view]}
@@ -222,6 +222,8 @@ export function CategoryTeam(props: CategoryProps) {
         ? t("modules.tickets.permissions.none")
         : t("modules.tickets.permissions.count", { count: perms.length })
 
+  // Moddy ne peut plus lire ces rôles : sans leurs noms, il n'y a rien à montrer.
+  if (staff.gone) return null
   return (
     <>
       <Section
@@ -340,10 +342,10 @@ export function CategoryChannel(props: CategoryProps) {
           !staff.remote
             ? t("modules.tickets.category.discordCategoryDescription")
             : staff.editable
-              ? t("modules.tickets.modmail.staffSideIn", { server: staff.name })
-              : t("modules.tickets.modmail.lockedTitle", { server: staff.name })
+              ? t("modules.tickets.modmail.staffSide.parent", { server: staff.name })
+              : t(`modules.tickets.modmail.${staff.gone ? "goneTitle" : "lockedTitle"}`, { server: staff.name })
         }
-        value={category.discord_category_id}
+        value={staff.gone ? null : category.discord_category_id}
         onChange={(discord_category_id) => patch({ discord_category_id })}
         channels={discordCategories(staff.channels)}
         disabled={!staff.editable}
