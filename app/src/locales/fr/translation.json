@@ -2336,7 +2336,7 @@
       "users": "Utilisateurs",
       "guilds": "Serveurs",
       "cases": "Sanctions",
-      "forms": "Applications",
+      "forms": "Candidatures",
       "automodBudget": "Budget IA",
       "analytics": "Statistiques internes"
     },
@@ -2344,28 +2344,44 @@
       "totalUsers": "Utilisateurs totaux",
       "premiumUsers": "Utilisateurs Premium",
       "totalGuilds": "Serveurs totaux",
-      "openCases": "Sanctions ouvertes"
+      "openCases": "Sanctions ouvertes",
+      "loadError": "Impossible de charger les statistiques."
     },
     "bot": {
       "title": "Statut du bot",
       "shards": "Shards",
       "latency": "Latence",
-      "uptime": "Uptime",
-      "memory": "Mémoire"
+      "uptime": "Disponibilité",
+      "memory": "Mémoire",
+      "guilds": "Serveurs",
+      "users": "Utilisateurs",
+      "unreachable": "Le bot est injoignable pour le moment.",
+      "uptimeDays": "{{d}} j {{h}} h {{m}} min",
+      "uptimeHours": "{{h}} h {{m}} min",
+      "state": {
+        "online": "En ligne",
+        "offline": "Hors ligne"
+      }
     },
     "users": {
-      "searchPlaceholder": "Rechercher par pseudo ou ID...",
+      "searchPlaceholder": "Rechercher par ID ou e-mail...",
       "id": "ID Utilisateur",
       "email": "E-mail",
       "roles": "Rôles Staff",
       "cases": "Sanctions (ouvertes/total)",
-      "attributes": "Attributs"
+      "attributes": "Attributs",
+      "empty": "Aucun utilisateur pour « {{query}} ».",
+      "searchError": "Impossible de rechercher les utilisateurs.",
+      "created": "Inscrit le"
     },
     "guilds": {
-      "searchPlaceholder": "Rechercher par nom ou ID...",
+      "searchPlaceholder": "Rechercher par ID...",
       "id": "ID Serveur",
-      "name": "Nom",
-      "attributes": "Attributs"
+      "attributes": "Attributs",
+      "createdAt": "Ajouté le",
+      "modules": "Modules",
+      "empty": "Aucun serveur trouvé.",
+      "loadError": "Impossible de charger les serveurs."
     },
     "cases": {
       "id": "ID Sanction",
@@ -2393,46 +2409,56 @@
       "degradeHint": "Plafond par défaut : {{default}} unités/jour. Au-delà, l'IA est réservée aux cas flagrants."
     },
     "forms": {
-      "empty": "No forms found.",
-      "emptyTitle": "No forms yet",
-      "emptyDescription": "Register a Tally form to start receiving applications.",
-      "createForm": "New form",
-      "createSuccess": "Form registered.",
+      "empty": "Aucun formulaire trouvé.",
+      "emptyTitle": "Aucun formulaire pour l'instant",
+      "emptyDescription": "Enregistre un formulaire Tally pour commencer à recevoir des candidatures.",
+      "createForm": "Nouveau formulaire",
+      "createSuccess": "Formulaire enregistré.",
       "createDialog": {
-        "title": "Register a form",
-        "description": "Link a Tally form to the staff panel.",
-        "formId": "Form ID",
-        "formIdDescription": "Tally form ID found in the form URL.",
-        "formTitle": "Title",
-        "signingSecret": "Signing secret",
-        "signingSecretDescription": "Found in Tally's webhook settings for this form.",
-        "cancel": "Cancel",
-        "confirm": "Register"
+        "title": "Enregistrer un formulaire",
+        "description": "Relie un formulaire Tally au panel staff.",
+        "formId": "ID du formulaire",
+        "formIdDescription": "L'ID du formulaire Tally, visible dans son URL.",
+        "formTitle": "Titre",
+        "signingSecret": "Secret de signature",
+        "signingSecretDescription": "Disponible dans les réglages du webhook Tally de ce formulaire.",
+        "cancel": "Annuler",
+        "confirm": "Enregistrer"
       },
-      "formTitle": "Title",
-      "formId": "Form ID",
-      "createdAt": "Created",
-      "submissions": "Submissions",
-      "noSubmissions": "No submissions yet.",
-      "backToForms": "Back to forms",
-      "submissionId": "Submission ID",
-      "discordId": "Discord ID",
+      "formTitle": "Titre",
+      "formId": "ID du formulaire",
+      "createdAt": "Créé le",
+      "submissions": "Candidatures",
+      "noSubmissions": "Aucune candidature pour l'instant.",
+      "backToForms": "Retour aux formulaires",
+      "submissionId": "ID de la candidature",
+      "discordId": "ID Discord",
       "date": "Date",
-      "status": "Status",
+      "status": "Statut",
       "note": "Note",
-      "pagination": "Page {{current}}/{{total}} — {{count}} total",
-      "generalInfo": "General information",
-      "answers": "Answers",
+      "pagination": "Page {{current}}/{{total}} — {{count}} au total",
+      "generalInfo": "Informations générales",
+      "answers": "Réponses",
       "action": "Action",
-      "notePlaceholder": "Add a note...",
-      "noteDescription": "Internal note visible only to staff.",
-      "save": "Save",
-      "saved": "Changes saved.",
+      "notePlaceholder": "Ajouter une note...",
+      "noteDescription": "Note interne visible uniquement par le staff.",
+      "save": "Enregistrer",
+      "saved": "Modifications enregistrées.",
       "statusLabel": {
-        "pending": "Pending",
-        "done": "Accepted",
-        "rejected": "Rejected"
-      }
+        "pending": "En attente",
+        "done": "Acceptée",
+        "rejected": "Refusée"
+      },
+      "createError": "Impossible d'enregistrer le formulaire.",
+      "loadError": "Impossible de charger les formulaires.",
+      "submissionsError": "Impossible de charger les candidatures.",
+      "submissionError": "Impossible de charger la candidature.",
+      "saveError": "Impossible d'enregistrer les modifications.",
+      "noAnswers": "Aucune réponse enregistrée."
+    },
+    "noTabAccess": {
+      "title": "Aucune section disponible",
+      "description": "Tes rôles staff ne donnent accès à aucune section de ce panel."
     }
   },
   "navUser": {

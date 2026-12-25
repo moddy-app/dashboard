@@ -16,6 +16,7 @@ import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { getModuleDefinition } from "@/lib/modules"
+import { resolveStaffTab } from "@/lib/staff-access"
 
 /**
  * Un segment du fil d'Ariane ; le dernier est la page courante. `badge` :
@@ -32,7 +33,7 @@ export interface Crumb {
 /** Fil d'Ariane d'une adresse. Le dernier segment sert aussi de nom à l'onglet. */
 export function useCrumbs() {
   const { t } = useTranslation()
-  const { guilds, guildDetail, selectedGuildId } = useGuildContext()
+  const { user, guilds, guildDetail, selectedGuildId } = useGuildContext()
   // La liste des serveurs est connue avant le détail : le nom s'affiche tout de suite.
   const guildName =
     guildDetail?.name ?? guilds.find((g) => String(g.id) === selectedGuildId)?.name ?? t("dashboard.breadcrumb.overview")
@@ -128,11 +129,13 @@ export function useCrumbs() {
 
     // /staff — Panel Staff > onglet actif (> case)
     if (path === '/staff') {
-      const staffTab = new URLSearchParams(location.search).get('tab') ?? 'stats'
+      // Même règle que la page et la barre latérale : l'onglet demandé s'il est permis.
+      const staffTab = resolveStaffTab(user.staff_roles ?? [], new URLSearchParams(location.search).get('tab'))
+      if (!staffTab) return [{ label: t('staff.title') }]
       const items: Crumb[] = [
         { label: t('staff.title'), href: '/staff' },
         {
-          label: t(`staff.tabs.${staffTab}`),
+          label: t(`staff.tabs.${staffTab === 'automod_budget' ? 'automodBudget' : staffTab}`),
           href: staffTab === 'cases' && caseRef ? '/staff?tab=cases' : null,
         },
       ]

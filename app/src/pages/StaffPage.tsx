@@ -1,6 +1,7 @@
 import { Spinner } from '@/components/ui/spinner'
 import { useState, useEffect, useCallback } from "react"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
 import { useSearchParams } from "react-router-dom"
 import { ShieldIcon, UsersIcon, ServerIcon, AlertTriangleIcon, SearchIcon, BotIcon, TrendingUpIcon, RefreshCwIcon, XCircleIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '@/components/icons'
 import { toast } from "sonner"
@@ -36,11 +37,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Field, FieldTitle, FieldDescription } from "@/components/ui/field"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { getGlobalStats, getBotStatus, getAllGuilds, searchUsers, getTallyForms, getTallySubmissions, getTallySubmission, updateTallySubmission, registerTallyForm } from "@/services/staff"
-import type { GlobalStats, BotStatus, UserFullProfile, TallyForm, TallySubmissionsResponse, TallySubmissionDetail, TallySubmissionStatus } from "@/types/api"
+import type { GlobalStats, BotStatus, StaffGuildRow, UserFullProfile, TallyForm, TallySubmissionsResponse, TallySubmissionDetail, TallySubmissionStatus } from "@/types/api"
 import { CasesBrowser } from "@/components/cases/cases-browser"
 import { AutomodBudgetPanel } from "@/components/automod/automod-budget-panel"
 import { StatsPanel } from "@/components/stats/stats-panel"
 import { canModerateCases } from "@/lib/cases"
+import { CAN_ACCESS_BOT, hasRole, resolveStaffTab } from "@/lib/staff-access"
 
 const STAT_TONE = {
   info: { box: 'bg-info/10', icon: 'text-info' },
@@ -49,47 +51,51 @@ const STAT_TONE = {
   destructive: { box: 'bg-destructive/10', icon: 'text-destructive' },
 } as const
 
-// Rôles staff ayant accès aux différentes sections
-const CAN_ACCESS_STATS = ['Dev', 'Manager', 'Supervisor_Mod', 'Supervisor_Com', 'Supervisor_Sup']
-const CAN_MANAGE_GUILDS = ['Dev', 'Manager', 'Supervisor_Mod']
-const CAN_MANAGE_USERS = ['Dev', 'Manager', 'Supervisor_Mod', 'Moderator']
-const CAN_VIEW_CASES = ['Dev', 'Manager', 'Supervisor_Mod', 'Supervisor_Com', 'Supervisor_Sup', 'Moderator', 'Support']
-const CAN_ACCESS_BOT = ['Dev', 'Manager']
-// Le budget IA est un réglage d'exploitation : mêmes rôles que la gestion des serveurs.
-const CAN_MANAGE_AUTOMOD_BUDGET = ['Dev', 'Manager', 'Supervisor_Mod']
-const CAN_ACCESS_FORMS = ['Dev', 'Manager', 'Supervisor_Mod', 'Supervisor_Com', 'Supervisor_Sup']
-
-function hasRole(staffRoles: string[], allowedRoles: string[]): boolean {
-  return staffRoles.some((r) => allowedRoles.includes(r))
-}
-
 // ─── Stats globales ───────────────────────────────────────────────────────────
+
+/** « 2 j 3 h 4 min » / « 3 h 4 min » : la durée de fonctionnement du bot. */
+function formatUptime(seconds: number, t: TFunction): string {
+  const total = Math.max(0, Math.floor(seconds))
+  const d = Math.floor(total / 86400)
+  const h = Math.floor((total % 86400) / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  return d > 0 ? t('staff.bot.uptimeDays', { d, h, m }) : t('staff.bot.uptimeHours', { h, m })
+}
 
 function StatsTab({ staffRoles }: { staffRoles: string[] }) {
   const { t } = useTranslation()
   const [stats, setStats] = useState<GlobalStats | null>(null)
   const [botStatus, setBotStatus] = useState<BotStatus | null>(null)
+  const [botUnreachable, setBotUnreachable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const canSeeBot = hasRole(staffRoles, CAN_ACCESS_BOT)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
+      // Le statut du bot est une lecture à part (le backend la relaie au bot, qui peut
+      // être éteint ou redémarrer) : son échec ne doit pas masquer les chiffres de la base.
       const [s, b] = await Promise.all([
         getGlobalStats(),
-        hasRole(staffRoles, CAN_ACCESS_BOT) ? getBotStatus() : Promise.resolve(null),
+        canSeeBot
+          ? getBotStatus().catch((e) => {
+              console.error('[Staff] Failed to load bot status:', e)
+              return undefined
+            })
+          : Promise.resolve(null),
       ])
       setStats(s)
-      setBotStatus(b)
+      setBotStatus(b ?? null)
+      setBotUnreachable(b === undefined)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Failed to load stats'
-      setError(msg)
+      setError(e instanceof Error && e.message ? e.message : '')
       console.error('[Staff] Failed to load stats:', e)
     } finally {
       setLoading(false)
     }
-  }, [staffRoles])
+  }, [canSeeBot])
 
   useEffect(() => { load() }, [load])
 
@@ -99,10 +105,10 @@ function StatsTab({ staffRoles }: { staffRoles: string[] }) {
     </div>
   )
 
-  if (error) return (
+  if (error !== null) return (
     <div className="flex flex-col items-center gap-3 py-12 text-center">
       <XCircleIcon className="size-8 text-destructive" />
-      <p className="text-sm text-muted-foreground">{error}</p>
+      <p className="text-sm text-muted-foreground">{error || t('staff.stats.loadError')}</p>
       <Button variant="outline" size="sm" onClick={load}>
         <RefreshCwIcon data-icon="inline-start" />
         {t('guildOverview.refresh')}
@@ -137,27 +143,46 @@ function StatsTab({ staffRoles }: { staffRoles: string[] }) {
         </div>
       )}
 
-      {botStatus && (
+      {canSeeBot && (botStatus || botUnreachable) && (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <BotIcon className="size-4" />
               {t('staff.bot.title')}
+              {botStatus && (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'text-xs',
+                    botStatus.status === 'online' ? 'text-success border-success/30' : 'text-destructive border-destructive/30',
+                  )}
+                >
+                  {t(`staff.bot.state.${botStatus.status === 'online' ? 'online' : 'offline'}`)}
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: t('staff.bot.shards'), value: botStatus.shards },
-              { label: t('staff.bot.latency'), value: `${botStatus.latency}ms` },
-              { label: t('staff.bot.uptime'), value: `${Math.floor(botStatus.uptime / 3600)}h ${Math.floor((botStatus.uptime % 3600) / 60)}m` },
-              { label: t('staff.bot.memory'), value: `${Math.round(botStatus.memory / 1024 / 1024)} MB` },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex flex-col gap-1">
-                <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="font-semibold tabular-nums">{value}</p>
-              </div>
-            ))}
-          </CardContent>
+          {botStatus ? (
+            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                { label: t('staff.bot.shards'), value: botStatus.shards.length.toLocaleString() },
+                { label: t('staff.bot.latency'), value: `${Math.round(botStatus.latency_ms)} ms` },
+                { label: t('staff.bot.uptime'), value: formatUptime(botStatus.uptime_seconds, t) },
+                { label: t('staff.bot.memory'), value: `${Math.round(botStatus.memory_mb)} MB` },
+                { label: t('staff.bot.guilds'), value: botStatus.guilds.toLocaleString() },
+                { label: t('staff.bot.users'), value: botStatus.users.toLocaleString() },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex flex-col gap-1">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="font-semibold tabular-nums">{value}</p>
+                </div>
+              ))}
+            </CardContent>
+          ) : (
+            <CardContent>
+              <p className="text-sm text-muted-foreground">{t('staff.bot.unreachable')}</p>
+            </CardContent>
+          )}
         </Card>
       )}
     </div>
@@ -171,18 +196,21 @@ function UsersTab() {
   const [query, setQuery] = useState('')
   const [users, setUsers] = useState<UserFullProfile[]>([])
   const [loading, setLoading] = useState(false)
-  const [searched, setSearched] = useState(false)
+  // La recherche effectivement lancée : le message « aucun résultat » ne doit pas
+  // changer à chaque frappe dans le champ.
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null)
 
   const search = async () => {
-    if (!query.trim()) return
+    const wanted = query.trim()
+    if (!wanted) return
     setLoading(true)
     try {
-      const result = await searchUsers(query)
+      const result = await searchUsers(wanted)
       setUsers(result)
-      setSearched(true)
+      setSearchedQuery(wanted)
     } catch (e) {
       console.error('[Staff] searchUsers error:', e)
-      toast.error('Failed to search users')
+      toast.error(t('staff.users.searchError'))
     } finally {
       setLoading(false)
     }
@@ -203,8 +231,8 @@ function UsersTab() {
         </Button>
       </div>
 
-      {searched && users.length === 0 && !loading && (
-        <p className="text-sm text-muted-foreground text-center py-6">No users found for "{query}"</p>
+      {searchedQuery !== null && users.length === 0 && !loading && (
+        <p className="text-sm text-muted-foreground text-center py-6">{t('staff.users.empty', { query: searchedQuery })}</p>
       )}
 
       {users.length > 0 && (
@@ -216,6 +244,7 @@ function UsersTab() {
                 <TableHead>{t('staff.users.email')}</TableHead>
                 <TableHead>{t('staff.users.roles')}</TableHead>
                 <TableHead>{t('staff.users.cases')}</TableHead>
+                <TableHead>{t('staff.users.created')}</TableHead>
                 <TableHead>{t('staff.users.attributes')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -225,9 +254,9 @@ function UsersTab() {
                   <TableCell className="font-mono text-xs">{u.user_id}</TableCell>
                   <TableCell className="text-sm">{u.email ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
-                    {u.staff_roles.length > 0 ? (
+                    {(u.staff_roles ?? []).length > 0 ? (
                       <div className="flex flex-wrap gap-1">
-                        {u.staff_roles.map((r) => (
+                        {(u.staff_roles ?? []).map((r) => (
                           <Badge key={r} variant="secondary" className="text-xs">{r}</Badge>
                         ))}
                       </div>
@@ -238,9 +267,12 @@ function UsersTab() {
                   <TableCell>
                     <span className="text-sm tabular-nums">{u.open_cases}/{u.total_cases}</span>
                   </TableCell>
+                  <TableCell className="text-xs text-muted-foreground tabular-nums">
+                    {new Date(u.created_at).toLocaleDateString()}
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {Object.entries(u.attributes).map(([k, v]) =>
+                      {Object.entries(u.attributes ?? {}).map(([k, v]) =>
                         v ? (
                           <Badge
                             key={k}
@@ -268,21 +300,20 @@ function UsersTab() {
 function GuildsTab() {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
-  const [guilds, setGuilds] = useState<{ guild_id: string; name?: string; attributes: Record<string, unknown> }[]>([])
+  const [guilds, setGuilds] = useState<StaffGuildRow[]>([])
   const [loading, setLoading] = useState(false)
 
   const fetchGuilds = useCallback(async (q?: string) => {
     setLoading(true)
     try {
-      const result = await getAllGuilds({ search: q || undefined, limit: 50 })
-      setGuilds(result as unknown as { guild_id: string; name?: string; attributes: Record<string, unknown> }[])
+      setGuilds(await getAllGuilds({ search: q?.trim() || undefined, limit: 50 }))
     } catch (e) {
       console.error('[Staff] getAllGuilds error:', e)
-      toast.error('Failed to load guilds')
+      toast.error(t('staff.guilds.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => { fetchGuilds() }, [fetchGuilds])
 
@@ -307,7 +338,8 @@ function GuildsTab() {
             <TableHeader>
               <TableRow>
                 <TableHead>{t('staff.guilds.id')}</TableHead>
-                <TableHead>{t('staff.guilds.name')}</TableHead>
+                <TableHead>{t('staff.guilds.modules')}</TableHead>
+                <TableHead>{t('staff.guilds.createdAt')}</TableHead>
                 <TableHead>{t('staff.guilds.attributes')}</TableHead>
               </TableRow>
             </TableHeader>
@@ -315,10 +347,13 @@ function GuildsTab() {
               {guilds.map((g) => (
                 <TableRow key={g.guild_id}>
                   <TableCell className="font-mono text-xs">{g.guild_id}</TableCell>
-                  <TableCell className="font-medium">{g.name ?? <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell className="tabular-nums">{g.modules_count}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground tabular-nums">
+                    {g.created_at ? new Date(g.created_at).toLocaleDateString() : <span>—</span>}
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {Object.entries(g.attributes).map(([k, v]) => {
+                      {Object.entries(g.attributes ?? {}).map(([k, v]) => {
                         if (!v) return null
                         if (k === 'BLACKLISTED') return (
                           <Badge key={k} variant="destructive" className="text-xs">{k}</Badge>
@@ -329,7 +364,7 @@ function GuildsTab() {
                         if (k === 'OFFICIAL_SERVER') return (
                           <Badge key={k} variant="outline" className="text-xs text-info border-info/30">Official</Badge>
                         )
-                        return null
+                        return <Badge key={k} variant="secondary" className="text-xs">{k}</Badge>
                       })}
                     </div>
                   </TableCell>
@@ -339,7 +374,7 @@ function GuildsTab() {
           </Table>
         </Card>
       ) : !loading ? (
-        <p className="text-sm text-muted-foreground text-center py-6">No guilds found.</p>
+        <p className="text-sm text-muted-foreground text-center py-6">{t('staff.guilds.empty')}</p>
       ) : null}
     </div>
   )
@@ -414,7 +449,7 @@ function FormsList({ onSelect }: { onSelect: (form: TallyForm) => void }) {
     try {
       setForms(await getTallyForms())
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load forms')
+      setError(e instanceof Error ? e.message : '')
     } finally {
       setLoading(false)
     }
@@ -441,7 +476,7 @@ function FormsList({ onSelect }: { onSelect: (form: TallyForm) => void }) {
       setDialogOpen(false)
       toast.success(t('staff.forms.createSuccess'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to register form')
+      toast.error(e instanceof Error && e.message ? e.message : t('staff.forms.createError'))
     } finally {
       setCreating(false)
     }
@@ -449,10 +484,10 @@ function FormsList({ onSelect }: { onSelect: (form: TallyForm) => void }) {
 
   if (loading) return <Skeleton className="h-48 rounded-xl" />
 
-  if (error) return (
+  if (error !== null) return (
     <div className="flex flex-col items-center gap-3 py-12 text-center">
       <XCircleIcon className="size-8 text-destructive" />
-      <p className="text-sm text-muted-foreground">{error}</p>
+      <p className="text-sm text-muted-foreground">{error || t('staff.forms.loadError')}</p>
       <Button variant="outline" size="sm" onClick={load}>
         <RefreshCwIcon data-icon="inline-start" />
         {t('guildOverview.refresh')}
@@ -595,7 +630,7 @@ function FormSubmissions({
     try {
       setData(await getTallySubmissions(formId, SUBMISSIONS_LIMIT, p * SUBMISSIONS_LIMIT))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load submissions')
+      setError(e instanceof Error ? e.message : '')
     } finally {
       setLoading(false)
     }
@@ -618,10 +653,10 @@ function FormSubmissions({
 
       {loading && <Skeleton className="h-48 rounded-xl" />}
 
-      {error && !loading && (
+      {error !== null && !loading && (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <XCircleIcon className="size-8 text-destructive" />
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-sm text-muted-foreground">{error || t('staff.forms.submissionsError')}</p>
           <Button variant="outline" size="sm" onClick={() => load(page)}>
             <RefreshCwIcon data-icon="inline-start" />
             {t('guildOverview.refresh')}
@@ -717,7 +752,7 @@ function SubmissionDetail({
       setActionStatus(d.status)
       setActionNote(d.note ?? '')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load submission')
+      setError(e instanceof Error ? e.message : '')
     } finally {
       setLoading(false)
     }
@@ -735,7 +770,7 @@ function SubmissionDetail({
       setDetail((prev) => prev ? { ...prev, status: updated.status, note: updated.note } : prev)
       toast.success(t('staff.forms.saved'))
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to save')
+      toast.error(e instanceof Error && e.message ? e.message : t('staff.forms.saveError'))
     } finally {
       setSaving(false)
     }
@@ -772,10 +807,10 @@ function SubmissionDetail({
         </div>
       )}
 
-      {error && !loading && (
+      {error !== null && !loading && (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <XCircleIcon className="size-8 text-destructive" />
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-sm text-muted-foreground">{error || t('staff.forms.submissionError')}</p>
           <Button variant="outline" size="sm" onClick={load}>
             <RefreshCwIcon data-icon="inline-start" />
             {t('guildOverview.refresh')}
@@ -811,7 +846,7 @@ function SubmissionDetail({
                 </div>
               </Card>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-10">No answers recorded.</p>
+              <p className="text-sm text-muted-foreground text-center py-10">{t('staff.forms.noAnswers')}</p>
             )}
           </div>
 
@@ -933,8 +968,6 @@ export function StaffPage() {
   const { user } = useGuildContext()
   const [searchParams] = useSearchParams()
 
-  const activeTab = searchParams.get('tab') ?? 'stats'
-
   if (!user.is_staff) {
     return (
       <div className="flex flex-1 items-center justify-center min-h-[40vh]">
@@ -949,34 +982,39 @@ export function StaffPage() {
     )
   }
 
-  const staffRoles = user.staff_roles
+  const staffRoles = user.staff_roles ?? []
+  // L'onglet demandé s'il est permis pour ces rôles, sinon le premier qui l'est
+  // (un Support n'a pas « Statistiques », l'onglet par défaut).
+  const activeTab = resolveStaffTab(staffRoles, searchParams.get('tab'))
+
+  if (!activeTab) {
+    return (
+      <div className="flex flex-1 items-center justify-center min-h-[40vh]">
+        <div className="flex flex-col items-center gap-4 text-center max-w-sm">
+          <ShieldIcon className="size-10 text-muted-foreground" />
+          <div>
+            <p className="font-semibold">{t('staff.noTabAccess.title')}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('staff.noTabAccess.description')}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   // Une page du kit occupe tout l'espace : elle ne se pose pas dans la mise en page des autres.
-  if (activeTab === 'cases' && hasRole(staffRoles, CAN_VIEW_CASES)) return <CasesTab />
+  if (activeTab === 'cases') return <CasesTab />
 
   return (
     <div className="flex flex-col gap-6">
       {/* Contenu de l'onglet actif — navigation gérée par la sidebar */}
-      {activeTab === 'stats' && hasRole(staffRoles, CAN_ACCESS_STATS) && (
-        <StatsTab staffRoles={staffRoles} />
-      )}
+      {activeTab === 'stats' && <StatsTab staffRoles={staffRoles} />}
       {/* Statistiques internes (collecte du bot) — distinctes de l'onglet
           « Statistiques », qui n'est qu'un COUNT(*) sur les tables métier. */}
-      {activeTab === 'analytics' && hasRole(staffRoles, CAN_ACCESS_STATS) && (
-        <StatsPanel />
-      )}
-      {activeTab === 'users' && hasRole(staffRoles, CAN_MANAGE_USERS) && (
-        <UsersTab />
-      )}
-      {activeTab === 'guilds' && hasRole(staffRoles, CAN_MANAGE_GUILDS) && (
-        <GuildsTab />
-      )}
-      {activeTab === 'forms' && hasRole(staffRoles, CAN_ACCESS_FORMS) && (
-        <FormsTab />
-      )}
-      {activeTab === 'automod_budget' && hasRole(staffRoles, CAN_MANAGE_AUTOMOD_BUDGET) && (
-        <AutomodBudgetPanel />
-      )}
+      {activeTab === 'analytics' && <StatsPanel />}
+      {activeTab === 'users' && <UsersTab />}
+      {activeTab === 'guilds' && <GuildsTab />}
+      {activeTab === 'forms' && <FormsTab />}
+      {activeTab === 'automod_budget' && <AutomodBudgetPanel />}
     </div>
   )
 }

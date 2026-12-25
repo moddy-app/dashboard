@@ -38,6 +38,7 @@ import { useSubscription } from "@/hooks/useSubscription"
 import { useSanctions } from "@/contexts/SanctionContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
 import { MODULES, getModuleStatus, getPageStatus } from "@/lib/modules"
+import { allowedStaffTabs, resolveStaffTab, type StaffTab } from "@/lib/staff-access"
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: User | null
@@ -174,53 +175,27 @@ export function AppSidebar({
       ]
     : []
 
-  // Navigation staff (tabs via URL param ?tab=...)
-  const staffTab = new URLSearchParams(location.search).get("tab") ?? "stats"
+  // Navigation staff (tabs via URL param ?tab=...). Seuls les onglets permis par les
+  // rôles du compte sont proposés ; l'onglet actif suit la même règle que la page
+  // (celui demandé s'il est permis, sinon le premier permis).
+  const staffRoles = user?.staff_roles ?? []
+  const staffTab = resolveStaffTab(staffRoles, new URLSearchParams(location.search).get("tab"))
+  const staffTabMeta: Record<StaffTab, { titleKey: string; icon: typeof ActivityIcon }> = {
+    stats: { titleKey: "staff.tabs.stats", icon: ActivityIcon },
+    analytics: { titleKey: "staff.tabs.analytics", icon: AnalyticsIcon },
+    guilds: { titleKey: "staff.tabs.guilds", icon: ServersIcon },
+    users: { titleKey: "staff.tabs.users", icon: UsersIcon },
+    cases: { titleKey: "staff.tabs.cases", icon: CasesIcon },
+    forms: { titleKey: "staff.tabs.forms", icon: FormsIcon },
+    automod_budget: { titleKey: "staff.tabs.automodBudget", icon: AutomodIcon },
+  }
   const staffNavItems = isOnStaffPage
-    ? [
-        {
-          title: t("staff.tabs.stats"),
-          url: "/staff?tab=stats",
-          icon: ActivityIcon,
-          isActive: staffTab === "stats",
-        },
-        {
-          title: t("staff.tabs.analytics"),
-          url: "/staff?tab=analytics",
-          icon: AnalyticsIcon,
-          isActive: staffTab === "analytics",
-        },
-        {
-          title: t("staff.tabs.guilds"),
-          url: "/staff?tab=guilds",
-          icon: ServersIcon,
-          isActive: staffTab === "guilds",
-        },
-        {
-          title: t("staff.tabs.users"),
-          url: "/staff?tab=users",
-          icon: UsersIcon,
-          isActive: staffTab === "users",
-        },
-        {
-          title: t("staff.tabs.cases"),
-          url: "/staff?tab=cases",
-          icon: CasesIcon,
-          isActive: staffTab === "cases",
-        },
-        {
-          title: t("staff.tabs.forms"),
-          url: "/staff?tab=forms",
-          icon: FormsIcon,
-          isActive: staffTab === "forms",
-        },
-        {
-          title: t("staff.tabs.automodBudget"),
-          url: "/staff?tab=automod_budget",
-          icon: AutomodIcon,
-          isActive: staffTab === "automod_budget",
-        },
-      ]
+    ? allowedStaffTabs(staffRoles).map((tab) => ({
+        title: t(staffTabMeta[tab].titleKey),
+        url: `/staff?tab=${tab}`,
+        icon: staffTabMeta[tab].icon,
+        isActive: staffTab === tab,
+      }))
     : []
 
   const navLabel = isOnStaffPage
