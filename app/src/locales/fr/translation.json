@@ -339,7 +339,13 @@
       "add": "Ajouter",
       "listTitle": "Salons surveillés",
       "summary": "{{min}} → {{max}} · réactivité {{sensitivity}}",
-      "removeTitle": "Retirer ce salon"
+      "removeTitle": "Retirer ce salon",
+      "sensitivity_low": "Faible",
+      "sensitivity_low_desc": "Réagit lentement aux pics d'activité",
+      "sensitivity_medium": "Moyenne",
+      "sensitivity_medium_desc": "Comportement équilibré",
+      "sensitivity_high": "Élevée",
+      "sensitivity_high_desc": "Réagit immédiatement aux pics"
     },
     "automod_ai": {
       "name": "Automod",
@@ -1827,7 +1833,12 @@
         "missingKickMembers": "Moddy a besoin de la permission Expulser des membres pour accepter ou refuser les candidatures.",
         "channelDeleted": "Le salon choisi n'existe plus. Choisissez-en un autre.",
         "channelUnsupported": "Ce salon n'est pas un salon texte.",
-        "channelMissingPermissions": "Permissions manquantes : {{permissions}}."
+        "channelMissingPermissions": "Permissions manquantes : {{permissions}}.",
+        "manualApprovalDisabledTitle": "Les candidatures ne sont pas activées dans Discord",
+        "missingKickMembersTitle": "Permission manquante",
+        "channelDeletedTitle": "Salon d'examen supprimé",
+        "channelUnsupportedTitle": "Salon non pris en charge",
+        "channelMissingPermissionsTitle": "Moddy ne peut pas écrire dans ce salon"
       },
       "errors": {
         "fixFields": "Corrigez les champs signalés.",
