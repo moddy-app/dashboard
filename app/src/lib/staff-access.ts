@@ -20,18 +20,18 @@ export type StaffTab =
   | "automod_budget"
   | "team"
 
-const ALL_LEADS = ["Dev", "Manager", "Supervisor_Mod", "Supervisor_Com", "Supervisor_Sup"]
+const ALL_LEADS = ["Dev", "Manager", "Team_Manager", "Community_Manager"]
 
 /** Onglets dans l'ordre d'affichage, avec les rôles qui y accèdent. */
 export const STAFF_TAB_ROLES: Record<StaffTab, readonly string[]> = {
   stats: ALL_LEADS,
   analytics: ALL_LEADS,
-  guilds: ["Dev", "Manager", "Supervisor_Mod"],
-  users: ["Dev", "Manager", "Supervisor_Mod", "Moderator"],
+  guilds: ["Dev", "Manager", "Team_Manager"],
+  users: ["Dev", "Manager", "Team_Manager", "Moderator"],
   cases: [...ALL_LEADS, "Moderator", "Support"],
   forms: ALL_LEADS,
   // Le budget IA est un réglage d'exploitation : mêmes rôles que la gestion des serveurs.
-  automod_budget: ["Dev", "Manager", "Supervisor_Mod"],
+  automod_budget: ["Dev", "Manager", "Team_Manager"],
   // Qui fait partie de l'équipe et avec quels droits : les Admins seulement.
   team: ["Admin"],
 }

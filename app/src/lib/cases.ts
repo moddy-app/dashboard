@@ -6,11 +6,11 @@ import type {
 } from '@/types/cases'
 
 // ─── Permissions ─────────────────────────────────────────────────────────────
-// staff modérateur = staff avec un rôle Dev / Manager / Supervisor_Mod / Moderator
+// staff modérateur = staff avec un rôle Dev / Manager / Team_Manager / Moderator
 // (Dev = bypass total). Le back-end reste l'autorité (403) — ceci ne fait que
 // piloter l'affichage des contrôles d'écriture.
 
-export const MODERATOR_ROLES = ['Dev', 'Manager', 'Supervisor_Mod', 'Moderator']
+export const MODERATOR_ROLES = ['Dev', 'Manager', 'Team_Manager', 'Moderator']
 
 export function canModerateCases(user: Pick<User, 'is_staff' | 'staff_roles'> | null | undefined): boolean {
   if (!user?.is_staff) return false

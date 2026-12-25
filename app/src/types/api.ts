@@ -952,9 +952,9 @@ export type ModuleConfig =
 export type StaffRole =
   | 'Dev'
   | 'Manager'
-  | 'Supervisor_Mod'
-  | 'Supervisor_Com'
-  | 'Supervisor_Sup'
+  | 'Product_Manager'
+  | 'Team_Manager'
+  | 'Community_Manager'
   | 'Moderator'
   | 'Communication'
   | 'Support'
