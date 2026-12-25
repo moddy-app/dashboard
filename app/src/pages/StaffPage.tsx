@@ -37,6 +37,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Field, FieldTitle, FieldDescription } from "@/components/ui/field"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { getGlobalStats, getBotStatus, getAllGuilds, searchUsers, getTallyForms, getTallySubmissions, getTallySubmission, updateTallySubmission, registerTallyForm } from "@/services/staff"
+import { getStatsOverview } from "@/services/stats"
 import type { GlobalStats, BotStatus, StaffGuildRow, UserFullProfile, TallyForm, TallySubmissionsResponse, TallySubmissionDetail, TallySubmissionStatus } from "@/types/api"
 import { CasesBrowser } from "@/components/cases/cases-browser"
 import { AutomodBudgetPanel } from "@/components/automod/automod-budget-panel"
@@ -77,7 +78,9 @@ function StatsTab({ staffRoles }: { staffRoles: string[] }) {
     try {
       // Le statut du bot est une lecture à part (le backend la relaie au bot, qui peut
       // être éteint ou redémarrer) : son échec ne doit pas masquer les chiffres de la base.
-      const [s, b] = await Promise.all([
+      // `total_guilds` peut compter les lignes de la table `guilds`, serveurs
+      // quittés compris : le nombre actuel est la jauge mesurée par le bot.
+      const [s, b, overview] = await Promise.all([
         getGlobalStats(),
         canSeeBot
           ? getBotStatus().catch((e) => {
@@ -85,8 +88,13 @@ function StatsTab({ staffRoles }: { staffRoles: string[] }) {
               return undefined
             })
           : Promise.resolve(null),
+        getStatsOverview().catch((e) => {
+          console.error('[Staff] Failed to load bot gauges:', e)
+          return null
+        }),
       ])
-      setStats(s)
+      const guildsNow = overview?.gauges.find((g) => g.metric === 'bot.guilds')?.value
+      setStats(guildsNow == null ? s : { ...s, total_guilds: guildsNow })
       setBotStatus(b ?? null)
       setBotUnreachable(b === undefined)
     } catch (e) {
