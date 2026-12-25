@@ -11,12 +11,38 @@ import type {
   TallySubmissionDetail,
   TallySubmissionItem,
   TallySubmissionStatus,
+  StaffTeam,
+  StaffTeamMember,
 } from '@/types/api'
 
 // ─── Guard ────────────────────────────────────────────────────────────────────
 
 export function requireStaff(isStaff: boolean) {
   if (!isStaff) throw new Error('Access denied — staff only')
+}
+
+// ─── Équipe (Admins) ──────────────────────────────────────────────────────────
+
+export async function getStaffTeam(): Promise<StaffTeam> {
+  return (await api('/staff/team')) as StaffTeam
+}
+
+export async function getStaffTeamMember(userId: string): Promise<StaffTeamMember> {
+  return (await api(`/staff/team/${userId}`)) as StaffTeamMember
+}
+
+export async function saveStaffTeamMember(
+  userId: string,
+  body: { roles: string[]; permissions: Record<string, string[]> }
+): Promise<StaffTeamMember> {
+  return (await api(`/staff/team/${userId}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })) as StaffTeamMember
+}
+
+export async function removeStaffTeamMember(userId: string): Promise<void> {
+  await api(`/staff/team/${userId}`, { method: 'DELETE' })
 }
 
 // ─── Guilds (staff) ───────────────────────────────────────────────────────────

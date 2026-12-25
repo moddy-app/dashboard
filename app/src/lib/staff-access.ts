@@ -18,6 +18,7 @@ export type StaffTab =
   | "cases"
   | "forms"
   | "automod_budget"
+  | "team"
 
 const ALL_LEADS = ["Dev", "Manager", "Supervisor_Mod", "Supervisor_Com", "Supervisor_Sup"]
 
@@ -31,6 +32,8 @@ export const STAFF_TAB_ROLES: Record<StaffTab, readonly string[]> = {
   forms: ALL_LEADS,
   // Le budget IA est un réglage d'exploitation : mêmes rôles que la gestion des serveurs.
   automod_budget: ["Dev", "Manager", "Supervisor_Mod"],
+  // Qui fait partie de l'équipe et avec quels droits : les Admins seulement.
+  team: ["Admin"],
 }
 
 /** Le statut du bot (version, mémoire, latence) est réservé à la direction technique. */

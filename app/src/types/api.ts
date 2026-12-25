@@ -1020,6 +1020,29 @@ export interface BotShardStatus {
 }
 
 /** Réponse de `GET /staff/bot/status` (relayée telle quelle depuis `/status` du bot). */
+/** Une personne de l'équipe Moddy (`/staff/team`). */
+export interface StaffTeamMember {
+  user_id: string
+  username: string | null
+  name: string | null
+  avatar_url: string
+  roles: string[]
+  /** Portée (`common` ou un rôle) → permissions. */
+  permissions: Record<string, string[]>
+  is_developer: boolean
+  /** Faux : plus haut placé, soi-même ou l'équipe développeur. */
+  can_edit: boolean
+}
+
+export interface StaffTeam {
+  members: StaffTeamMember[]
+  roles: string[]
+  badge_only_roles: string[]
+  /** Les rôles que l'on peut soi-même donner et retirer. */
+  assignable_roles: string[]
+  permissions: Record<string, string[]>
+}
+
 export interface BotStatus {
   status: string
   guilds: number
