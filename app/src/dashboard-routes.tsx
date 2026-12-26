@@ -9,8 +9,7 @@ import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
-import { WelcomeChannelPage } from "@/pages/modules/WelcomeChannelPage"
-import { WelcomeDmPage } from "@/pages/modules/WelcomeDmPage"
+import { WelcomePage } from "@/pages/modules/WelcomePage"
 import { AutoRolePage } from "@/pages/modules/AutoRolePage"
 import { AdaptiveSlowmodePage } from "@/pages/modules/AdaptiveSlowmodePage"
 import { SocialNotificationsPage } from "@/pages/modules/SocialNotificationsPage"
@@ -21,6 +20,8 @@ import { LogsPage } from "@/pages/modules/LogsPage"
 import { TicketsPage } from "@/pages/modules/TicketsPage"
 import { MemberApplicationsPage } from "@/pages/modules/MemberApplicationsPage"
 import { BumpReminderPage } from "@/pages/modules/BumpReminderPage"
+import { EconomyPage } from "@/pages/modules/EconomyPage"
+import { LevelsPage } from "@/pages/modules/LevelsPage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -36,8 +37,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
-  { path: "servers/:guildId/modules/welcome_channel", element: <WelcomeChannelPage /> },
-  { path: "servers/:guildId/modules/welcome_dm", element: <WelcomeDmPage /> },
+  { path: "servers/:guildId/modules/welcome_channel", element: <WelcomePage /> },
+  { path: "servers/:guildId/modules/welcome_dm", element: <Navigate to="../welcome_channel" relative="path" replace /> },
   { path: "servers/:guildId/modules/auto_role", element: <AutoRolePage /> },
   // Ancien module `logging`, retiré : les liens existants basculent sur `logs`.
   { path: "servers/:guildId/modules/logging", element: <Navigate to="../logs" relative="path" replace /> },
@@ -50,6 +51,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/tickets", element: <TicketsPage /> },
   { path: "servers/:guildId/modules/member_applications", element: <MemberApplicationsPage /> },
   { path: "servers/:guildId/modules/bump_reminder", element: <BumpReminderPage /> },
+  { path: "servers/:guildId/modules/levels", element: <LevelsPage /> },
+  { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },

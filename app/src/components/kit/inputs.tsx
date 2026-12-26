@@ -11,6 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { AddIcon, CloseIcon } from "@/components/kit/icons"
 import { FieldRow, type RowProps, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
+import type { KitIcon } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
 
 /* ------------------------------------------------------- nombres et durées */
@@ -25,9 +26,11 @@ interface NumberRowProps extends ValueRowProps<number> {
   max?: number
   /** Unité affichée après le nombre : « réactions », « jours ». */
   unit?: string
+  /** Accepte les nombres à virgule. */
+  decimal?: boolean
 }
 
-export function NumberRow({ value, onChange, min, max, unit, ...row }: NumberRowProps) {
+export function NumberRow({ value, onChange, min, max, unit, decimal, ...row }: NumberRowProps) {
   const id = useId()
   const [text, setText] = useState(() => (Number.isFinite(value) ? String(value) : ""))
   // Valeur changée ailleurs (« Annuler ») : le texte suit, sans gêner la frappe.
@@ -38,7 +41,8 @@ export function NumberRow({ value, onChange, min, max, unit, ...row }: NumberRow
         <InputGroupInput
           id={id}
           type="number"
-          inputMode="numeric"
+          inputMode={decimal ? "decimal" : "numeric"}
+          step={decimal ? "any" : undefined}
           min={min}
           max={max}
           value={shown}
@@ -126,7 +130,13 @@ export function DurationRow({ value, onChange, units = ["s", "min", "h"], ...row
 
 interface ChoiceRowProps<T extends string> extends ValueRowProps<T> {
   /** Deux à cinq choix courts, tous visibles. Au-delà : `SelectRow`. */
-  options: { value: T; label: string; disabled?: boolean }[]
+  options: {
+    value: T
+    label: string
+    disabled?: boolean
+    /** Seulement pour une image que l'on reconnaît, comme la pièce des Oddies. */
+    icon?: KitIcon
+  }[]
 }
 
 export function ChoiceRow<T extends string>({ value, onChange, options, ...row }: ChoiceRowProps<T>) {
@@ -146,6 +156,7 @@ export function ChoiceRow<T extends string>({ value, onChange, options, ...row }
       >
         {options.map((o) => (
           <ToggleGroupItem key={o.value} value={o.value} disabled={o.disabled} className="font-normal first:rounded-l-4xl last:rounded-r-4xl @max-[480px]/card:flex-1">
+            {o.icon && <o.icon aria-hidden data-icon="inline-start" />}
             {o.label}
           </ToggleGroupItem>
         ))}

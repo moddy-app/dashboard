@@ -19,9 +19,9 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 
 | Besoin | Brique |
 |---|---|
-| Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre) |
+| Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre ; `resetNote` dit ce que la réinitialisation ne supprime pas) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
-| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre) |
+| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre ; `form` sur la page si elle s'ouvre depuis des réglages : leur brouillon reste signalé) |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |
@@ -130,6 +130,8 @@ Les échanges utilisent `Message`, `Bubble` et `Marker` de shadcn
 
 ## Fenêtres
 
+Une fenêtre est toujours centrée dans l'écran, en largeur comme en hauteur.
+
 `Modal` : on écrit d'abord, dans un champ encadré (`ModalText`), puis les
 réglages suivent dans un encadré blanc (`ModalFields`, avec les lignes habituelles), puis
 un complément facultatif (`ModalText secondary`). Pour un simple choix, des
@@ -158,16 +160,16 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Besoin | Brique |
 |---|---|
 | Oui / non | `SwitchRow` |
-| 2 à 5 choix courts | `ChoiceRow` |
+| 2 à 5 choix courts | `ChoiceRow` (`icon` sur un choix : seulement une image que l'on reconnaît, comme la pièce des Oddies) |
 | Plus de choix | `SelectRow` |
 | Texte court, lien | `TextRow` |
-| Nombre, durée (en secondes) | `NumberRow`, `DurationRow` |
-| Émoji, couleur | `EmojiRow`, `ColorRow` |
+| Nombre, durée (en secondes) | `NumberRow` (`decimal` pour un nombre à virgule), `DurationRow` |
+| Émoji, couleur | `EmojiRow`, `ColorRow` (`swatches` pour d'autres couleurs proposées) |
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
 | Un serveur de la personne connectée | `GuildRow` |
 | Liste de textes courts | `TextListRow` |
 | Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
-| Image envoyée | `ImageRow` |
+| Image envoyée | `ImageRow` (`wide` pour une image en largeur, `crop={{ width, height }}` pour la faire cadrer avant l'envoi) |
 | Valeur à lire, non modifiable | `InfoRow` |
 | Texte long, message Discord | `MessageRow`, `DiscordMessageRow` |
 | Réglage trop grand pour une ligne | `LinkRow` vers sa propre page |

@@ -38,8 +38,7 @@ export function Modal({ title, description, onClose, submit, children }: ModalPr
         {...(description ? {} : { "aria-describedby": undefined })}
         // Un clic à côté ne doit pas effacer ce qui vient d'être écrit.
         onInteractOutside={(e) => submit && e.preventDefault()}
-        // Accrochée en haut : elle grandit vers le bas, son titre ne bouge pas.
-        className="max-h-[calc(var(--app-height,100dvh)-2rem)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-3xl bg-background p-0 sm:top-[14vh] sm:max-h-[72vh] sm:max-w-[560px] sm:translate-y-0"
+        className="max-h-[calc(var(--app-height,100dvh)-2rem)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-3xl bg-background p-0 sm:max-h-[72vh] sm:max-w-[560px]"
       >
         <form
           onSubmit={(e) => {

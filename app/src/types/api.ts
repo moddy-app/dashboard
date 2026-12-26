@@ -150,6 +150,8 @@ export type ModuleId =
   | 'logs'
   | 'member_applications'
   | 'bump_reminder'
+  | 'levels'
+  | 'economy'
 
 export interface StarboardConfig {
   channel_id: string
@@ -172,10 +174,29 @@ export interface WelcomeMessage {
   /** Entier décimal 0–0xFFFFFF ; `null` = couleur par défaut (0x5865F2). */
   accent_color: number | null
   enabled: boolean
+  /** Toujours servie par le backend ; absente seulement d'une réponse ancienne. */
+  image?: WelcomeImage
   /** Informatif seulement (rempli par le backend). */
   created_by: string | null
   /** Informatif seulement, ISO 8601 UTC. */
   created_at: string | null
+}
+
+export type WelcomeImageStyle = 'glow' | 'simple' | 'centered' | 'portrait'
+
+/** Image dessinée par Moddy et jointe au message : avatar, pseudo, une ligne de texte. */
+export interface WelcomeImage {
+  /** `false` garde les autres réglages. */
+  enabled: boolean
+  style: WelcomeImageStyle
+  /** `avatar` : la couleur vient de l'avatar de chaque membre. */
+  background_type: 'preset' | 'color' | 'avatar' | 'image'
+  background_preset: string
+  background_color: number | null
+  /** Empreinte sha256 rendue par l'envoi du fond, jamais l'image elle-même. */
+  background_image: string | null
+  /** ≤ 60 caractères ; vide = le texte de Moddy, dans la langue du serveur. */
+  text: string
 }
 
 export interface WelcomeChannelConfig {
@@ -191,8 +212,7 @@ export const WELCOME_DEFAULT_ACCENT = 0x5865f2
 
 /**
  * Message privé de bienvenue (welcome_dm, v2). Jumeau de {@link WelcomeMessage}
- * à une différence structurelle près : **pas de `channel_id`** (le message part
- * en DM). Préfixe d'id `wdm_`, plafond {@link MAX_WELCOME_DMS} — à ne jamais
+ * sans `channel_id` (le message part en DM) ni image. Préfixe d'id `wdm_`, plafond {@link MAX_WELCOME_DMS} — à ne jamais
  * croiser avec ceux de `welcome_channel`.
  */
 export interface WelcomeDmMessage {
@@ -215,10 +235,7 @@ export interface WelcomeDmConfig {
 }
 
 /** Plafond serveur (MAX_WELCOME_DMS) — un dépassement renvoie 422. */
-export const MAX_WELCOME_DMS = 3
-
-/** Couleur d'accent appliquée par le bot quand `accent_color` vaut `null`. */
-export const WELCOME_DM_DEFAULT_ACCENT = 0x5865f2
+export const MAX_WELCOME_DMS = 1
 
 export interface AutoRoleConfig {
   /** Rôles donnés aux membres (≤ 25). */
@@ -893,6 +910,7 @@ export interface LogsChannelDiagnostic {
   channel_id: string
   exists: boolean
   is_thread: boolean
+  is_forum: boolean
   unsupported_type: boolean
   ok: boolean
   /** Bloquant : rien ne sera logué dans ce salon. */
@@ -993,11 +1011,32 @@ export interface BlacklistEntry {
   created_at: string
 }
 
-export interface BotStatus {
-  shards: number
+/** Un shard Discord tel que le rapporte l'API interne du bot. */
+export interface BotShardStatus {
+  id: number
+  /** Latence de la passerelle, en millisecondes. */
   latency: number
-  uptime: number
-  memory: number
+  is_closed: boolean
+}
+
+/** Réponse de `GET /staff/bot/status` (relayée telle quelle depuis `/status` du bot). */
+export interface BotStatus {
+  status: string
+  guilds: number
+  users: number
+  shards: BotShardStatus[]
+  latency_ms: number
+  uptime_seconds: number
+  memory_mb: number
+}
+
+/** Une ligne de `GET /staff/guilds` : la liste ne porte pas la config des modules. */
+export interface StaffGuildRow {
+  guild_id: string
+  attributes: Record<string, unknown>
+  created_at: string | null
+  updated_at: string | null
+  modules_count: number
 }
 
 // ─── Stripe / Abonnement ──────────────────────────────────────────────────────

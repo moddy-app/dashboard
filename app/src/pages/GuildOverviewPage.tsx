@@ -27,7 +27,7 @@ import { useUserProfile } from "@/hooks/useProfile"
 import { getGuildIconUrl } from "@/lib/auth"
 import { actionLabelKey, relativeTime } from "@/lib/cases"
 import { handleSaveError } from "@/lib/handle-error"
-import { MODULES, getModuleStatus, type ModuleStatus } from "@/lib/modules"
+import { MODULES, getPageStatus, type ModuleStatus } from "@/lib/modules"
 import { resolveVerifiedKind } from "@/lib/verified"
 import { getCases } from "@/services/cases"
 import { createCheckout } from "@/services/guilds"
@@ -100,7 +100,7 @@ export function GuildOverviewPage() {
     { label: t("guildOverview.stats.tickets"), value: count(activity.openTickets), to: `${base}/tickets` },
   ].filter((f): f is { label: string; value: string; to?: string } => f.value !== undefined)
 
-  const all = MODULES.map((def) => ({ def, status: getModuleStatus(def.id, modules[def.id]) }))
+  const all = MODULES.map((def) => ({ def, status: getPageStatus(def, modules) }))
   const yours = all
     .filter((m) => m.status !== "not_configured")
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
