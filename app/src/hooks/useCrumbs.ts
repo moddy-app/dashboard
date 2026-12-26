@@ -8,6 +8,7 @@ import {
   CrownIcon,
   InfractionIcon,
   OverviewIcon,
+  RecruitmentIcon,
   UsersIcon,
   ServersIcon,
   SettingsIcon,
@@ -108,15 +109,20 @@ export function useCrumbs() {
       ]
     }
 
-    // /servers/:guildId/team — les personnes, les absences, les candidatures
+    // /servers/:guildId/team — les personnes, les absences
     if (path.match(/^\/servers\/\d+\/team$/)) {
-      const view = new URLSearchParams(location.search).get('view')
-      const items: Crumb[] = [
+      return [
         { label: guildName, href: `/servers/${selectedGuildId}` },
-        { label: t('team.title'), href: view ? path : null },
+        { label: t('team.title') },
       ]
-      if (view === 'applications') items.push({ label: t(`team.${view}.title`) })
-      return items
+    }
+
+    // /servers/:guildId/recruitment — les candidatures reçues
+    if (path.match(/^\/servers\/\d+\/recruitment$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('recruitment.title') },
+      ]
     }
 
     // /servers/:guildId/settings — réglages du serveur
@@ -192,6 +198,7 @@ export function pageIcon(pathname: string): KitIcon {
   if (pathname.endsWith("/tickets")) return TicketIcon
   if (pathname.endsWith("/appeals")) return AppealIcon
   if (pathname.endsWith("/team")) return UsersIcon
+  if (pathname.endsWith("/recruitment")) return RecruitmentIcon
   if (pathname.endsWith("/settings")) return SettingsIcon
   if (pathname.endsWith("/brocoli")) return AiIcon
   return OverviewIcon

@@ -38,6 +38,7 @@ import {
   shiftGrade,
   STAFF_LIMITS,
 } from "@/lib/staff"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { getTeamMembers } from "@/services/team"
 import { roleColorToHex, type Role } from "@/types/api"
 import type { StaffConfig, StaffPole, TeamMember } from "@/types/staff"
@@ -60,6 +61,8 @@ type Open = { kind: "add" } | { kind: "grade" } | { kind: "newGrade" } | { kind:
 
 export function HierarchyView({ config, onChange, form, notice, back }: Props) {
   const { t } = useTranslation()
+  // Au doigt, tout passe par le menu « … » : rien à glisser.
+  const touch = useMediaQuery("(pointer: coarse)")
   const { roles, selectedGuildId } = useGuildContext()
   const guildId = selectedGuildId as string
   const [open, setOpen] = useState<Open>(null)
@@ -141,7 +144,7 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
   return (
     <SettingsPage
       title={t(`${E}.title`)}
-      description={empty ? undefined : t(`${E}.hint`)}
+      description={empty ? undefined : t(touch ? `${E}.hintTouch` : `${E}.hint`)}
       back={back}
       form={form}
       notice={notice}

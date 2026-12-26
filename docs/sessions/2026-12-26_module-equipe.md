@@ -7,3 +7,10 @@
 **Vérifié** : `tsc -b` propre, eslint sans erreur nouvelle, captures 1440 clair et sombre et 390 avec une API fictive. Rien n'a été essayé contre le vrai backend.
 
 **Reste** : essai réel avec le backend et le bot ; glisser au doigt (sur mobile, on passe par les menus).
+
+## Revue finale
+
+- **Configuration et fonctionnel séparés** (demande de Jules) : « Équipe » et « Recrutement » sont au premier niveau de la barre latérale, leur configuration reste dans Modules → « Équipe ». Les candidatures ont leur page, `/servers/:guildId/recruitment` (`GuildRecruitmentPage`).
+- **Corrigé** : `server_days` et `account_days` se rangent dans `min` (contrat du bot et de l'API), pas dans `days` ; l'API aurait refusé l'enregistrement.
+- Durées affichées en jours dans « Actuellement », texte de l'organigramme adapté au tactile, « Historique » aligné.
+- Joué dans le navigateur (API fictive), puis envois passés dans la validation du backend : déplacer un grade, ajouter une condition. Joués aussi : rétrograder, valider une absence, accepter une candidature.

@@ -68,8 +68,8 @@ export function newRequirement(type: RequirementType): Requirement {
     custom: { text: '' },
     level: { min: 5 },
     balance: { min: 100 },
-    server_days: { days: 30 },
-    account_days: { days: 90 },
+    server_days: { min: 30 },
+    account_days: { min: 90 },
     role: { role_ids: [] },
     not_role: { role_ids: [] },
     no_sanction: { days: 90 },
@@ -77,6 +77,12 @@ export function newRequirement(type: RequirementType): Requirement {
     cooldown: { days: 30 },
   }
   return { id, type, strict: true, ...defaults[type] }
+}
+
+/** Le champ d'une durée en jours. Les anciennetés se rangent dans `min`, comme côté bot. */
+export function durationField(type: RequirementType): 'min' | 'days' | null {
+  if (type === 'server_days' || type === 'account_days') return 'min'
+  return type === 'no_sanction' || type === 'cooldown' ? 'days' : null
 }
 
 /** Une durée en jours dans son unité la plus lisible. */

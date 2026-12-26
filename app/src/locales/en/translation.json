@@ -2999,6 +2999,7 @@
       "hierarchy": {
         "title": "Hierarchy",
         "hint": "Lines show who manages whom, ranks in one card form a path. Drag a rank to move it.",
+        "hintTouch": "Lines show who manages whom, ranks in one card form a path. Move a rank from its “…” menu.",
         "add": "Add",
         "addGrade": "Add a rank",
         "addGradeHint": "A server role becomes a rank",
@@ -4542,7 +4543,7 @@
     "confirmAction": "Close tab"
   },
   "recruitment": {
-    "title": "Applications",
+    "title": "Recruitment",
     "configure": "Set up recruitment",
     "allStatuses": "All statuses",
     "allPositions": "All positions",
@@ -4693,9 +4694,6 @@
       "cancelled": "Time off cancelled",
       "empty": "No time off",
       "emptyDescription": "Requests made with /absence show up here."
-    },
-    "applications": {
-      "title": "Applications"
     },
     "reasonPlaceholder": "Shown in the history"
   }

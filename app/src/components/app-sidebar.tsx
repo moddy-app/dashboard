@@ -9,6 +9,7 @@ import {
   FormsIcon,
   ModulesIcon,
   OverviewIcon,
+  RecruitmentIcon,
   SearchIcon,
   ServersIcon,
   SettingsIcon,
@@ -136,14 +137,25 @@ export function AppSidebar({
               },
             ]
           : []),
-        // L'équipe elle-même (personnes, absences, candidatures), à part des réglages.
-        ...(["staff", "recruitment"].some((id) => getModuleStatus(id, modules[id]) !== "not_configured")
+        // L'équipe elle-même (personnes, absences), à part des réglages.
+        ...(getModuleStatus("staff", modules.staff) !== "not_configured"
           ? [
               {
                 title: t("team.title"),
                 url: `/servers/${selectedGuildId}/team`,
                 icon: UsersIcon,
                 isActive: location.pathname === `/servers/${selectedGuildId}/team`,
+              },
+            ]
+          : []),
+        // Les candidatures reçues, à part de la configuration du recrutement.
+        ...(getModuleStatus("recruitment", modules.recruitment) !== "not_configured"
+          ? [
+              {
+                title: t("recruitment.title"),
+                url: `/servers/${selectedGuildId}/recruitment`,
+                icon: RecruitmentIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/recruitment`,
               },
             ]
           : []),

@@ -17,7 +17,7 @@ export function describeRequirement(r: Requirement, t: TFunction, roleName: (id:
   return t(`${E}.summary.${r.type}`, {
     min: r.min,
     count: r.min,
-    duration: duration(r.days ?? 0),
+    duration: duration(r.days ?? r.min ?? 0),
     roles,
     currency: currency ?? t(`${E}.money`),
   })

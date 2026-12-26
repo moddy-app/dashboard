@@ -178,7 +178,7 @@ function History({ guildId, userId }: { guildId: string; userId: string }) {
 
   if (!state?.events.length) return null
   return (
-    <DetailSection title={t(`${E}.history`)}>
+    <DetailSection inset title={t(`${E}.history`)}>
       <Timeline>
         {state.events.map((event) => (
           <TimelineEvent key={event.id} icon={event.kind === "demoted" || event.kind === "post_removed" || event.kind === "dismissed" ? ArrowDownIcon : ArrowUpIcon} meta={absoluteTime(event.created_at, i18n.language)}>

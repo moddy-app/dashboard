@@ -4,7 +4,6 @@ import { useParams, useSearchParams } from "react-router-dom"
 
 import { EmptyState, LinkRow, ListGroup, ListPage, ListRow, Section, Status } from "@/components/kit"
 import { UsersIcon } from "@/components/kit/icons"
-import { Applications } from "@/components/recruitment/applications"
 import { AbsencesList } from "@/components/staff/absences-views"
 import { MemberView } from "@/components/staff/member-views"
 import { useGuildContext } from "@/contexts/GuildContext"
@@ -16,25 +15,6 @@ import type { StaffConfig, TeamAccess, TeamMember } from "@/types/staff"
 
 export function GuildTeamPage() {
   const { guildId = "" } = useParams<{ guildId: string }>()
-  const [params, setParams] = useSearchParams()
-  const view = params.get("view")
-  if (view === "applications") {
-    return (
-      <Applications
-        key={guildId}
-        guildId={guildId}
-        openId={params.get("application")}
-        onOpen={(id) =>
-          setParams((prev) => {
-            const next = new URLSearchParams(prev)
-            if (id) next.set("application", id)
-            else next.delete("application")
-            return next
-          })
-        }
-      />
-    )
-  }
   return <Team key={guildId} guildId={guildId} />
 }
 
@@ -108,14 +88,9 @@ function Team({ guildId }: { guildId: string }) {
       title={t("team.title")}
       search={{ value: search, onChange: setSearch, placeholder: t("team.search") }}
     >
-      {(data.access.functions.absences || data.access.functions.recruitment) && (
+      {data.access.functions.absences && (
         <Section>
-          {data.access.functions.absences && (
-            <LinkRow label={t("team.absences.title")} value={away ? t("team.awayCount", { count: away }) : undefined} onClick={() => setParams({ view: "absences" })} />
-          )}
-          {data.access.functions.recruitment && (
-            <LinkRow label={t("team.applications.title")} to={`/servers/${guildId}/team?view=applications`} />
-          )}
+          <LinkRow label={t("team.absences.title")} value={away ? t("team.awayCount", { count: away }) : undefined} onClick={() => setParams({ view: "absences" })} />
         </Section>
       )}
       {groups.length === 0 ? (

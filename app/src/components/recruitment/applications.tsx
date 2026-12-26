@@ -380,7 +380,7 @@ function Application({ guildId, application, onDecided, onStale }: ApplicationVi
                 key={check.id}
                 {...CHECK[check.status]}
                 label={check.label || describeRequirement(check, t, (id) => check.role_names?.[check.role_ids?.indexOf(id) ?? -1] ?? t("recruitment.checks.role"))}
-                note={[check.current === null || check.current === undefined ? null : t("recruitment.checks.current", { value: check.current }), check.strict ? null : t("modules.recruitment.requirements.indicative")].filter(Boolean).join(" · ")}
+                note={[check.current === null || check.current === undefined ? null : t("recruitment.checks.current", { value: check.type === "server_days" || check.type === "account_days" ? t("modules.recruitment.requirements.duration.days", { count: check.current }) : check.current }), check.strict ? null : t("modules.recruitment.requirements.indicative")].filter(Boolean).join(" · ")}
                 meta={t(`recruitment.checks.${check.status}`)}
               />
             ))}

@@ -243,7 +243,7 @@ export function RecruitmentViews({ recruitment, staff, back, form }: Props) {
             />
           </Section>
           <Section>
-            <LinkRow label={t(`${E}.viewApplications`)} to={`/servers/${guildId}/team?view=applications&position=${position.id}`} />
+            <LinkRow label={t(`${E}.viewApplications`)} to={`/servers/${guildId}/recruitment?position=${position.id}`} />
           </Section>
         </SettingsPage>
       )

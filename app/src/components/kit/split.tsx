@@ -368,12 +368,14 @@ interface DetailSectionProps {
   /** `<Action>` liée à la section, par exemple « Ajouter ». */
   action?: ReactNode
   children: ReactNode
+  /** Dans une page de réglages : aligné sur le texte des cartes. */
+  inset?: boolean
 }
 
-export function DetailSection({ title, action, children }: DetailSectionProps) {
+export function DetailSection({ title, action, inset, children }: DetailSectionProps) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col", space.heading)}>
+    <section aria-labelledby={id} className={cn("flex flex-col", space.heading, inset && space.inset)}>
       <div className="flex items-center justify-between gap-4">
         <h2 id={id} className="text-base leading-6 font-medium">
           {title}

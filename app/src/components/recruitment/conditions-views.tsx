@@ -18,7 +18,8 @@ import {
 } from "@/components/kit"
 import { AddIcon, CheckIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { newRequirement, RECRUITMENT_LIMITS, REPEATABLE, REQUIREMENT_GROUPS, splitDays, UNIT_DAYS } from "@/lib/recruitment"
+import { newRequirement, RECRUITMENT_LIMITS, REPEATABLE, REQUIREMENT_GROUPS, splitDays,
+  durationField, UNIT_DAYS } from "@/lib/recruitment"
 import { describeRequirement } from "@/lib/requirements"
 import type { Requirement, RequirementType, RequirementTypes } from "@/types/recruitment"
 
@@ -120,13 +121,15 @@ const MAX_MIN: Partial<Record<RequirementType, number>> = { level: 1000, balance
 function RequirementModal({ initial, isNew, onClose, onSubmit, onRemove }: ModalProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(initial)
-  const [unit, setUnit] = useState(() => splitDays(initial.days ?? 0).unit)
+  const [unit, setUnit] = useState(() => splitDays(initial[durationField(initial.type) ?? "days"] ?? 0).unit)
   const [tried, setTried] = useState(false)
   const change = (next: Partial<Requirement>) => setDraft((d) => ({ ...d, ...next }))
   const { type } = draft
   const isRole = type === "role" || type === "not_role"
   const textError = type === "custom" && !draft.text?.trim() ? t(`modules.recruitment.errors.customText`) : undefined
   const roleError = isRole && !draft.role_ids?.length ? t(`modules.recruitment.errors.requirementRole`) : undefined
+  const field = durationField(type)
+  const duration = (field && draft[field]) ?? 0
   const clamp = (v: number, min: number, max: number) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : min)
   const maxDays = type === "cooldown" ? 365 : 3650
   const minDays = type === "no_sanction" ? 0 : 1
@@ -154,26 +157,26 @@ function RequirementModal({ initial, isNew, onClose, onSubmit, onRemove }: Modal
         />
       )}
       <ModalFields>
-        {draft.min !== undefined && (
+        {draft.min !== undefined && !field && (
           <NumberRow label={t(`${E}.minimum`)} value={draft.min} onChange={(v) => change({ min: clamp(v, 1, MAX_MIN[type] ?? 1000) })} min={1} max={MAX_MIN[type]} />
         )}
-        {draft.days !== undefined && (
+        {field && (
           <>
             <NumberRow
               label={t(`${E}.durationLabel`)}
-              value={Math.round((draft.days / UNIT_DAYS[unit]) * 10) / 10}
-              onChange={(v) => change({ days: clamp(v * UNIT_DAYS[unit], minDays, maxDays) })}
+              value={Math.round((duration / UNIT_DAYS[unit]) * 10) / 10}
+              onChange={(v) => change({ [field]: clamp(v * UNIT_DAYS[unit], minDays, maxDays) })}
               min={minDays}
-              error={type === "no_sanction" && draft.days === 0 ? t(`${E}.zeroNever`) : undefined}
+              error={type === "no_sanction" && duration === 0 ? t(`${E}.zeroNever`) : undefined}
             />
             <SelectRow
               label={t(`${E}.unit`)}
               value={unit}
               onChange={(next) => {
                 const u = next as keyof typeof UNIT_DAYS
-                const shown = Math.round((draft.days ?? 0) / UNIT_DAYS[unit])
+                const shown = Math.round(duration / UNIT_DAYS[unit])
                 setUnit(u)
-                change({ days: clamp(shown * UNIT_DAYS[u], minDays, maxDays) })
+                change({ [field]: clamp(shown * UNIT_DAYS[u], minDays, maxDays) })
               }}
               options={Object.keys(UNIT_DAYS).map((u) => ({ value: u, label: t(`${E}.units.${u}`) }))}
             />

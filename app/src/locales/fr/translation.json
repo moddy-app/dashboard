@@ -2999,6 +2999,7 @@
       "hierarchy": {
         "title": "Hiérarchie",
         "hint": "Les traits montrent qui gère qui, les grades d'une même carte se suivent. Glissez un grade pour le déplacer.",
+        "hintTouch": "Les traits montrent qui gère qui, les grades d'une même carte se suivent. Le menu « … » d'un grade permet de le déplacer.",
         "add": "Ajouter",
         "addGrade": "Ajouter un grade",
         "addGradeHint": "Un rôle du serveur devient un grade",
@@ -4542,7 +4543,7 @@
     "confirmAction": "Fermer l'onglet"
   },
   "recruitment": {
-    "title": "Candidatures",
+    "title": "Recrutement",
     "configure": "Configurer le recrutement",
     "allStatuses": "Tous les états",
     "allPositions": "Tous les postes",
@@ -4693,9 +4694,6 @@
       "cancelled": "Absence annulée",
       "empty": "Aucune absence",
       "emptyDescription": "Les demandes faites avec /absence apparaissent ici."
-    },
-    "applications": {
-      "title": "Candidatures"
     },
     "reasonPlaceholder": "Visible dans l'historique"
   }
