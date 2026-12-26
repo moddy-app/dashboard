@@ -3,22 +3,30 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
-import { Notice, Section, SelectRow, SettingsPage, Status } from "@/components/kit"
+import { Notice, Section, SelectRow, SettingsPage, Status, TextRow } from "@/components/kit"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { ApiError } from "@/lib/auth"
 import { handleSaveError } from "@/lib/handle-error"
 import { languageNotice, showsEffectiveBadge } from "@/lib/guild-language"
 import { logger } from "@/lib/logger"
-import { getGuildLanguage, setGuildLanguage } from "@/services/guild-settings"
-import type { GuildLanguageSettings } from "@/types/api"
+import { isValidPrefix } from "@/lib/text-commands"
+import {
+  getGuildLanguage,
+  getTextCommands,
+  setGuildLanguage,
+  setTextCommands,
+} from "@/services/guild-settings"
+import type { GuildLanguageSettings, TextCommandsMode, TextCommandsSettings } from "@/types/api"
+
+const TEXT_MODES: TextCommandsMode[] = ["mention", "custom", "disabled"]
 
 export function GuildSettingsPage() {
   const { selectedGuildId } = useGuildContext()
   // Un serveur, un état : changer de serveur repart d'un chargement.
-  return <LanguageSettings key={selectedGuildId} />
+  return <ServerSettings key={selectedGuildId} />
 }
 
-function LanguageSettings() {
+function ServerSettings() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { selectedGuildId, isLoadingGuild, guildError, refreshGuildData } = useGuildContext()
@@ -92,6 +100,58 @@ function LanguageSettings() {
     }
   }
 
+  // ── Commandes texte ───────────────────────────────────────────────────────
+  // Brouillon + barre d'enregistrement : un préfixe se tape, il ne s'envoie pas
+  // à chaque lettre. Un échec de lecture masque la section, pas la langue.
+
+  const [stored, setStored] = useState<TextCommandsSettings | null>(null)
+  const [draft, setDraft] = useState<{ mode: TextCommandsMode; prefix: string } | null>(null)
+  const [isSavingText, setIsSavingText] = useState(false)
+
+  const applyText = useCallback((fresh: TextCommandsSettings) => {
+    setStored(fresh)
+    setDraft({ mode: fresh.mode, prefix: fresh.prefix ?? "!" })
+  }, [])
+
+  useEffect(() => {
+    if (!selectedGuildId) return
+    let cancelled = false
+    getTextCommands(selectedGuildId)
+      .then((fresh) => {
+        if (!cancelled) applyText(fresh)
+      })
+      .catch((e) => logger.error("guild:settings", "Text commands load failed", e))
+    return () => {
+      cancelled = true
+    }
+  }, [selectedGuildId, applyText])
+
+  const custom = draft?.mode === "custom"
+  const invalidPrefix =
+    custom && stored && !isValidPrefix(draft.prefix, stored.max_prefix_length)
+  const dirty = Boolean(
+    stored && draft && (draft.mode !== stored.mode || (custom && draft.prefix !== stored.prefix))
+  )
+
+  const saveText = async () => {
+    if (!selectedGuildId || !stored || !draft || invalidPrefix) return
+    setIsSavingText(true)
+    try {
+      applyText(
+        await setTextCommands(selectedGuildId, {
+          mode: draft.mode,
+          prefix: custom ? draft.prefix : stored.prefix,
+        })
+      )
+      toast.success(t("guildSettings.textCommands.saved"))
+    } catch (e) {
+      logger.error("guild:settings", "Text commands save failed", e)
+      handleSaveError(e, { title: t("guildSettings.textCommands.saveError") })
+    } finally {
+      setIsSavingText(false)
+    }
+  }
+
   // ── Rendu ─────────────────────────────────────────────────────────────────
 
   const kind = settings ? languageNotice(settings) : "none"
@@ -112,6 +172,12 @@ function LanguageSettings() {
       loading={isLoadingGuild || !settings}
       error={guildError || loadError}
       onRetry={guildError ? refreshGuildData : () => window.location.reload()}
+      form={{
+        dirty,
+        saving: isSavingText,
+        onSave: () => void saveText(),
+        onDiscard: () => stored && applyText(stored),
+      }}
       status={
         isSaving ? (
           <Status label={t("guildSettings.language.saving")} />
@@ -147,6 +213,31 @@ function LanguageSettings() {
             options={settings.choices.map((code) => ({ value: code, label: localeLabel(code) }))}
             disabled={isSaving}
           />
+        </Section>
+      )}
+      {draft && stored && (
+        <Section title={t("guildSettings.textCommands.sectionTitle")}>
+          <SelectRow
+            label={t("guildSettings.textCommands.mode")}
+            description={t(`guildSettings.textCommands.help.${draft.mode}`)}
+            value={draft.mode}
+            onChange={(mode) => setDraft({ ...draft, mode: mode as TextCommandsMode })}
+            options={TEXT_MODES.map((mode) => ({
+              value: mode,
+              label: t(`guildSettings.textCommands.modes.${mode}`),
+            }))}
+            disabled={isSavingText}
+          />
+          {custom && (
+            <TextRow
+              label={t("guildSettings.textCommands.prefix")}
+              value={draft.prefix}
+              onChange={(prefix) => setDraft({ ...draft, prefix })}
+              maxLength={stored.max_prefix_length}
+              error={invalidPrefix ? t("guildSettings.textCommands.invalid") : undefined}
+              disabled={isSavingText}
+            />
+          )}
         </Section>
       )}
     </SettingsPage>

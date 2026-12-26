@@ -1466,3 +1466,17 @@ export interface TicketOrphansResponse {
   tickets: Ticket[]
   count: number
 }
+
+/**
+ * Comment le serveur appelle Moddy en texte (`guilds.data.settings.text_commands`,
+ * aussi réglable depuis `/config`). `mention` : @Moddy seulement ; `custom` : le
+ * préfixe et la mention ; `disabled` : aucune commande texte.
+ */
+export type TextCommandsMode = 'mention' | 'custom' | 'disabled'
+
+export interface TextCommandsSettings {
+  guild_id: string
+  mode: TextCommandsMode
+  prefix: string | null
+  max_prefix_length: number
+}
