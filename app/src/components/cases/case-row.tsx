@@ -40,7 +40,8 @@ export function CaseRow({ item, showSubject, showType, selected, checked, onOpen
     <SplitRow
       person={who}
       title={splitReason(item.reason).line}
-      description={[who.name, ...actions.map((a) => a.label), showType && showSubject && t(`cases.type.${item.type}`)]
+      // L'appel d'abord : la fin de la ligne est coupée dans une liste étroite.
+      description={[item.appeal_status && t(`cases.appealTag.${item.appeal_status}`), who.name, ...actions.map((a) => a.label), showType && showSubject && t(`cases.type.${item.type}`)]
         .filter(Boolean)
         .join(" · ")}
       icon={icon}

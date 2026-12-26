@@ -2,10 +2,11 @@ import { useTranslation } from "react-i18next"
 
 import { FilterMenu, FilterTags, SelectRow, TextRow, UserRow } from "@/components/kit"
 import { useUserProfile } from "@/hooks/useProfile"
-import { SANCTION_ACTIONS, type CaseStatus, type SanctionAction } from "@/types/cases"
+import { SANCTION_ACTIONS, type AppealStatus, type CaseStatus, type SanctionAction } from "@/types/cases"
 import { DATE_PRESETS, type CaseFilterValues } from "./case-filters"
 
 const ANY = "any"
+const APPEALS: AppealStatus[] = ["pending", "accepted", "refused"]
 
 interface CaseFilterProps {
   value: CaseFilterValues
@@ -48,6 +49,15 @@ export function CaseFilterMenu({ value, onChange, active, actions, bySubject, gu
         ]}
       />
       <SelectRow
+        label={t("cases.filters.appeal")}
+        value={value.appeal ?? ANY}
+        onChange={(v) => patch({ appeal: pick(v) as AppealStatus | undefined })}
+        options={[
+          { value: ANY, label: t("cases.filters.anyAppeal") },
+          ...APPEALS.map((a) => ({ value: a, label: t(`appeals.status.${a}`) })),
+        ]}
+      />
+      <SelectRow
         label={t("cases.filters.date")}
         value={value.date ?? ANY}
         onChange={(v) => patch({ date: pick(v) as CaseFilterValues["date"], from: undefined, to: undefined })}
@@ -85,6 +95,7 @@ export function CaseFilterTags({ value, onChange }: CaseFilterProps) {
   const items = []
   if (value.status) items.push(tag(t(`cases.status.${value.status}`), ["status"]))
   if (value.action) items.push(tag(t(`cases.action.${value.action}`), ["action"]))
+  if (value.appeal) items.push(tag(t(`cases.appealTag.${value.appeal}`), ["appeal"]))
   if (value.from || value.to) items.push(tag(`${day(value.from)} – ${day(value.to)}`, ["date", "from", "to"]))
   else if (value.date && value.date !== "custom") items.push(tag(t(`cases.filters.datePreset.${value.date}`), ["date"]))
   if (value.subject) items.push(tag(subject.data?.display_name ?? value.subject, ["subject"]))

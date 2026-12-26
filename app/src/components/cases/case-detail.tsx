@@ -248,7 +248,7 @@ function Opened({ data, canModerate, canSanction, showSubject, showType, showSco
             <CaseAppeals data={data} />
           </DetailSection>
         )}
-        {guildId && <CaseSanctionAppeals guildId={guildId} caseId={data.id} />}
+        <CaseSanctionAppeals data={data} guildId={guildId} />
         <CaseEvidence reference={data.reference} events={data.events} guildId={guildId} />
         <DetailSection title={t("cases.detail.activity")}>
           <CaseActivity data={data} />

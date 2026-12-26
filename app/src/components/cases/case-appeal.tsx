@@ -1,47 +1,58 @@
-import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 
 import { describeAppeal } from "@/components/appeals/appeal-appearance"
-import { DetailSection, RecordCard, RecordRow } from "@/components/kit"
+import { Action, DetailSection, RecordCard, RecordRow } from "@/components/kit"
+import { ExternalIcon } from "@/components/kit/icons"
 import { absoluteTime } from "@/lib/cases"
-import { logger } from "@/lib/logger"
-import { listSanctionAppeals } from "@/services/sanction-appeals"
-import type { SanctionAppeal } from "@/types/sanction-appeals"
+import type { CaseDetail } from "@/types/cases"
 
-/** L'appel de sanction du dossier, s'il existe, avec un accès aux réponses. */
-export function CaseSanctionAppeals({ guildId, caseId }: { guildId: string; caseId: string }) {
+/**
+ * Les appels de la sanction. L'équipe du serveur ouvre les réponses ; le membre
+ * visé ouvre sa page d'appel, y compris pour en envoyer un premier.
+ */
+export function CaseSanctionAppeals({ data, guildId }: { data: CaseDetail; guildId?: string }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [found, setFound] = useState<{ caseId: string; appeals: SanctionAppeal[] } | null>(null)
+  const appeals = [...(data.sanction_appeals ?? [])].reverse()
+  // Dans la modération d'un serveur, on lit le dossier pour l'équipe.
+  const page = guildId ? null : data.appeal_page
 
-  useEffect(() => {
-    let active = true
-    listSanctionAppeals(guildId, { caseId }).then(
-      (page) => active && setFound({ caseId, appeals: page.appeals }),
-      // Un complément du dossier : sans droit ou en panne, la section ne s'affiche pas.
-      (e) => logger.warn("cases", "Appeals failed", e)
-    )
-    return () => {
-      active = false
-    }
-  }, [guildId, caseId])
-
-  if (found?.caseId !== caseId || found.appeals.length === 0) return null
+  if (appeals.length === 0 && !page) return null
+  const at = (iso: string | null) => (iso ? absoluteTime(iso, i18n.language) : undefined)
 
   return (
-    <DetailSection title={t("appeals.caseSection")}>
-      <RecordCard>
-        {found.appeals.map((appeal) => (
-          <RecordRow
-            key={appeal.id}
-            {...describeAppeal(appeal.status, t)}
-            note={appeal.decision_reason}
-            meta={absoluteTime(appeal.submitted_at, i18n.language)}
-            action={{ label: t("appeals.view"), onClick: () => navigate(`/servers/${guildId}/appeals?appeal=${appeal.id}`) }}
+    <DetailSection
+      title={t("appeals.caseSection")}
+      action={
+        page && (
+          <Action
+            label={t(!page.can_appeal ? "appeals.openPage" : appeals.length > 0 ? "appeals.sendAgain" : "appeals.send")}
+            icon={ExternalIcon}
+            onClick={() => window.open(page.url, "_blank", "noopener")}
           />
-        ))}
-      </RecordCard>
+        )
+      }
+    >
+      {appeals.length === 0 ? (
+        t("appeals.canSend")
+      ) : (
+        <RecordCard>
+          {appeals.map((appeal) => (
+            <RecordRow
+              key={appeal.id}
+              {...describeAppeal(appeal.status, t)}
+              note={appeal.decision_reason}
+              meta={at(appeal.decided_at ?? appeal.submitted_at ?? appeal.created_at)}
+              action={
+                guildId
+                  ? { label: t("appeals.view"), onClick: () => navigate(`/servers/${guildId}/appeals?appeal=${appeal.id}`) }
+                  : undefined
+              }
+            />
+          ))}
+        </RecordCard>
+      )}
     </DetailSection>
   )
 }

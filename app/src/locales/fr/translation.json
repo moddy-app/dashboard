@@ -234,7 +234,11 @@
       "submitted": "Envoyé le",
       "decidedBy": "Décidé par",
       "nextAppeal": "Nouvel appel possible"
-    }
+    },
+    "send": "Faire appel",
+    "sendAgain": "Faire une nouvelle demande",
+    "openPage": "Voir ma demande",
+    "canSend": "Vous pouvez demander à l'équipe du serveur de lever cette sanction."
   },
   "modules": {
     "sanction_appeals": {
@@ -3362,7 +3366,9 @@
         "thisMonth": "Ce mois-ci"
       },
       "remove": "Retirer le filtre",
-      "add": "Filtrer"
+      "add": "Filtrer",
+      "appeal": "Appel",
+      "anyAppeal": "Avec ou sans appel"
     },
     "detail": {
       "titleFor": "{{action}} : {{name}}",
@@ -3403,7 +3409,13 @@
       "reopenedAuto": "Dossier rouvert",
       "appealed": "Sanction contestée",
       "other": "Dossier modifié",
-      "openedWith": "{{name}} a ouvert le dossier : {{action}}"
+      "openedWith": "{{name}} a ouvert le dossier : {{action}}",
+      "appealSent": "Appel envoyé",
+      "appealSent_by": "{{name}} a fait appel",
+      "appealAccepted": "Appel accepté",
+      "appealAccepted_by": "{{name}} a accepté l'appel",
+      "appealRefused": "Appel refusé",
+      "appealRefused_by": "{{name}} a refusé l'appel"
     },
     "composer": {
       "placeholder": "Laisser un commentaire",
@@ -3491,6 +3503,13 @@
         "profil_banniere": "Bannière",
         "profil_pseudo": "Pseudo"
       }
+    },
+    "appealTag": {
+      "pending": "Appel en attente",
+      "accepted": "Appel accepté",
+      "refused": "Appel refusé",
+      "transformed": "Mesure modifiée en appel",
+      "cancelled": "Appel annulé"
     }
   },
   "violations": {

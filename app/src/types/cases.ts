@@ -2,6 +2,8 @@
 // Toutes les IDs Discord (subject_id, scope_id, issuer_id, author_id, …) sont des STRINGS.
 // Les timestamps sont des strings ISO 8601 UTC ou null.
 
+import type { AppealStatus as SanctionAppealStatus } from './sanction-appeals'
+
 // ─── Enums ──────────────────────────────────────────────────────────────────────
 
 export const CASE_TYPES = ['global', 'network', 'guild', 'platform', 'external'] as const
@@ -69,6 +71,8 @@ export interface Case {
 export interface CaseListItem extends Case {
   actions: string[]
   has_active: boolean
+  /** État du dernier appel du dossier ; `null` sans appel. */
+  appeal_status?: AppealStatus | null
 }
 
 export interface Sanction {
@@ -123,11 +127,25 @@ export interface Appeal {
   review_message_id?: string | null
 }
 
+/** Appel du module `sanction_appeals` posé sur le dossier, sans les réponses du membre. */
+export interface CaseSanctionAppeal {
+  id: string
+  status: SanctionAppealStatus
+  decision_reason: string | null
+  decided_at: string | null
+  next_appeal_at: string | null
+  submitted_at: string | null
+  created_at: string
+}
+
 /** Réponse détail GET /cases/{id} — case + relations. */
 export interface CaseDetail extends Case {
   sanctions: Sanction[]
   events: CaseEvent[]
   appeals: Appeal[]
+  sanction_appeals?: CaseSanctionAppeal[]
+  /** Page d'appel du site, servie au membre visé seulement. */
+  appeal_page?: { url: string; can_appeal: boolean } | null
 }
 
 // ─── Preuves (GET /cases/{id}/evidence) ──────────────────────────────────────────
@@ -200,6 +218,8 @@ export interface CaseFilters {
   issuer_type?: string
   issuer_id?: string
   group_id?: string
+  /** État du dernier appel. */
+  appeal?: AppealStatus
   since?: string
   until?: string
   limit?: number

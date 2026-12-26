@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { Comment, Timeline, TimelineEvent, type KitIcon, type Tone } from "@/components/kit"
-import { CasesIcon, CheckIcon, DurationIcon, InfoIcon, OpenIcon, ResetIcon } from "@/components/kit/icons"
+import { AppealIcon, BanIcon, CasesIcon, CheckIcon, DurationIcon, InfoIcon, OpenIcon, ResetIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { relativeTime } from "@/lib/cases"
 import { SANCTION_ACTIONS } from "@/types/cases"
@@ -12,10 +12,11 @@ import { useEntity } from "./use-entity"
 const str = (v: unknown) => (typeof v === "string" ? v : null)
 const isAppeal = (e: CaseEvent) => e.type === "comment" && !!str(e.payload?.["kind"])?.startsWith("appeal")
 
-/** Tout ce qui s'est passé, sauf les preuves et les contestations, qui ont leur section. */
+/** Tout ce qui s'est passé, sauf les preuves et les contestations d'automod, qui ont leur section. */
 export function CaseActivity({ data }: { data: CaseDetail }) {
+  const told = new Set(data.appeals.map((a) => a.id))
   const shown = data.events
-    .filter((e) => e.type !== "evidence" && !(isAppeal(e) && data.appeals.length > 0))
+    .filter((e) => e.type !== "evidence" && !(isAppeal(e) && told.has(str(e.payload?.["appeal_id"]) ?? "")))
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
   // La première mesure accompagne presque toujours l'ouverture : une seule ligne pour les deux.
   const first = shown.find((e) => e.type === "sanction_added")
@@ -99,6 +100,11 @@ function Happened({ event, data }: { event: CaseEvent; data: CaseDetail }) {
         }
       }
       case "comment": {
+        // Appel de sanction : le motif d'un refus se lit dans la section de l'appel.
+        const kind = str(payload["kind"])
+        if (kind === "appeal_accepted") return { icon: CheckIcon, tone: "success", text: t("cases.timeline.appealAccepted", by) }
+        if (kind === "appeal_refused") return { icon: BanIcon, tone: "danger", text: t("cases.timeline.appealRefused", by) }
+        if (kind === "appeal_opened" && !payload["route"]) return { icon: AppealIcon, text: t("cases.timeline.appealSent", by) }
         const status = str(payload["status"])
         return { icon: CasesIcon, tone: "info", text: status ? t("cases.appeals.decided", { status: t(`cases.appealStatus.${status}`) }) : t("cases.timeline.appealed") }
       }
