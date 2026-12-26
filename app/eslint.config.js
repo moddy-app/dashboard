@@ -18,6 +18,7 @@ const KIT_PAGES = [
   'src/components/automod/*-views.tsx',
   'src/components/rewards/*-views.tsx',
   'src/components/welcome/*-views.tsx',
+  'src/components/temp-voice/*-views.tsx',
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
   'src/pages/TranscriptPage.tsx',
