@@ -21,6 +21,7 @@ import {
   Person,
   Property,
   QuoteCard,
+  AnswerCard,
   RecordCard,
   RecordRow,
   SelectRow,
@@ -232,6 +233,11 @@ export function SplitSample() {
                   action={current.open ? { label: "Lever", onClick: () => undefined } : undefined}
                 />
               </RecordCard>
+            </DetailSection>
+            <DetailSection title="Formulaire">
+              <AnswerCard
+                items={[{ question: "Pourquoi revenir sur cette sanction ?", answer: "Mon compte avait été volé, je l'ai récupéré." }]}
+              />
             </DetailSection>
             <DetailSection title="Preuves">
               <QuoteCard

@@ -149,6 +149,7 @@ export type ModuleId =
   | 'altguard'
   | 'logs'
   | 'member_applications'
+  | 'sanction_appeals'
   | 'bump_reminder'
   | 'temp_voice'
   | 'levels'

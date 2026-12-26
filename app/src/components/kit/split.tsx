@@ -349,6 +349,20 @@ export function RecordRow({ icon: Icon, tone = "neutral", label, note, meta, mut
   )
 }
 
+/** Les réponses à un formulaire : chaque question, puis ce que la personne a écrit. */
+export function AnswerCard({ items }: { items: { question: string; answer: string }[] }) {
+  return (
+    <Card className={cn("gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
+      {items.map((item, index) => (
+        <dl key={index} className={cn("flex flex-col", space.row, space.hint)}>
+          <dt className="text-muted-foreground">{item.question}</dt>
+          <dd className="text-base leading-6 wrap-break-word whitespace-pre-wrap">{item.answer}</dd>
+        </dl>
+      ))}
+    </Card>
+  )
+}
+
 interface DetailSectionProps {
   title: string
   /** `<Action>` liée à la section, par exemple « Ajouter ». */

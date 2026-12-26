@@ -25,6 +25,7 @@ import { handleSaveError } from "@/lib/handle-error"
 import { addNote, getCase, patchCase, revokeSanction } from "@/services/cases"
 import type { CaseDetail, Sanction } from "@/types/cases"
 import { CaseActivity, CaseAppeals } from "./case-activity"
+import { CaseSanctionAppeals } from "./case-appeal"
 import { describeAction, describeStatus, splitReason } from "./case-appearance"
 import { CaseEvidence } from "./case-evidence"
 import { AddSanctionForm, EditReasonForm } from "./case-forms"
@@ -247,6 +248,7 @@ function Opened({ data, canModerate, canSanction, showSubject, showType, showSco
             <CaseAppeals data={data} />
           </DetailSection>
         )}
+        {guildId && <CaseSanctionAppeals guildId={guildId} caseId={data.id} />}
         <CaseEvidence reference={data.reference} events={data.events} guildId={guildId} />
         <DetailSection title={t("cases.detail.activity")}>
           <CaseActivity data={data} />
