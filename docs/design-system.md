@@ -21,10 +21,10 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 |---|---|
 | Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre ; `resetNote` dit ce que la réinitialisation ne supprime pas) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
-| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`form` si la page s'ouvre depuis des réglages : leur brouillon reste signalé) |
+| Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre ; `form` sur la page si elle s'ouvre depuis des réglages : leur brouillon reste signalé) |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
-| Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` ; `StandalonePage` pour le chargement et les erreurs |
+| Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |
 | Arriver sur le dashboard, choisir un serveur | `LauncherPage` + `LauncherGrid` / `LauncherTile` |
 | Dire où en est un compte | `SettingsPage` + `Standing` (une phrase, puis une échelle de quelques étapes) |
 | Expliquer pourquoi il n'y a rien à montrer | `CenteredPage` + `EmptyState` dans le cadre, `StandalonePage` dehors |
@@ -166,6 +166,7 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Nombre, durée (en secondes) | `NumberRow` (`decimal` pour un nombre à virgule), `DurationRow` |
 | Émoji, couleur | `EmojiRow`, `ColorRow` (`swatches` pour d'autres couleurs proposées) |
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
+| Un serveur de la personne connectée | `GuildRow` |
 | Liste de textes courts | `TextListRow` |
 | Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
 | Image envoyée | `ImageRow` (`wide` pour une image en largeur, `crop={{ width, height }}` pour la faire cadrer avant l'envoi) |

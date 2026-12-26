@@ -1326,7 +1326,12 @@
         "notADiscordCategory": "Cette destination n'est pas une catégorie Discord.",
         "tooManyCategories": "« {{name}} » a trop de catégories ({{count}}/{{max}}).",
         "maxOpenRange": "Entre {{min}} et {{max}}.",
-        "retentionRange": "Entre {{min}} et {{max}} jours."
+        "retentionRange": "Entre {{min}} et {{max}} jours.",
+        "modmailNoCategory": "Ajoutez une catégorie active avant de les activer.",
+        "modmailNoDestination": "Choisissez où créer les salons pour activer les tickets par MP.",
+        "staffServerForbidden": "Il faut aussi la permission Gérer le serveur sur ce serveur.",
+        "staffServerUnavailable": "Moddy n'est pas sur ce serveur, ou Discord ne répond pas.",
+        "staffServerBusy": "Fermez les conversations ouvertes avant de changer de serveur."
       },
       "apply": {
         "savedOnly": "Configuration enregistrée.",
@@ -1430,7 +1435,7 @@
         "separatorHint": "Une ligne avec seulement --- trace un trait.",
         "customizeButtons": "Boutons affichés",
         "customizeButtonsDescription": "Désactivé, Moddy utilise ses boutons par défaut. Activé, vous choisissez les boutons affichés.",
-        "noButtonsWarning": "Aucun bouton : il faudra utiliser les commandes /ticket.",
+        "noButtonsWarning": "Aucun bouton : toutes les actions seront dans le menu « … » du ticket.",
         "buttonsOrderHint": "L'ordre des boutons ne peut pas être modifié.",
         "done": "Terminé",
         "openTickets_one": "{{count}} ticket ouvert",
@@ -1438,7 +1443,7 @@
         "noOpenTickets": "Aucun ticket ouvert",
         "delete": "Supprimer",
         "confirmDeleteTitle": "Supprimer « {{name}} » ?",
-        "confirmDeleteDescription": "Elle disparaîtra du panneau à l'enregistrement.",
+        "confirmDeleteDescription": "Vos membres ne pourront plus la choisir après l'enregistrement.",
         "confirmDeleteOpen_one": "{{count}} ticket ouvert utilise cette catégorie. Il restera ouvert mais deviendra inutilisable. Déplacez-le d'abord avec /ticket move dans son salon.",
         "confirmDeleteOpen_other": "{{count}} tickets ouverts utilisent cette catégorie. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move dans leurs salons.",
         "button": "Bouton",
@@ -1548,7 +1553,8 @@
         "deletedRole": "Rôle supprimé",
         "remove": "Retirer",
         "confirmRemoveTitle": "Retirer ce rôle ?",
-        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement."
+        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement.",
+        "descriptionRemote": "Rôles de « {{server}} ». Ils voient les tickets de cette catégorie et y répondent."
       },
       "states": {
         "open": "Ouvert",
@@ -1601,7 +1607,7 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Les tickets ne sont pas configurés",
-        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir.",
+        "notConfiguredDescription": "Choisissez d'abord comment vos membres peuvent en ouvrir.",
         "state": "État",
         "openOnly": "Tickets ouverts",
         "closedOnly": "Tickets fermés"
@@ -1695,7 +1701,8 @@
           "opened": "Ouvert le",
           "closed": "Fermé le",
           "duration": "Durée",
-          "others": "Ont aussi participé"
+          "others": "Ont aussi participé",
+          "source": "Origine"
         },
         "system": {
           "unknown": "{{user}} : événement système ({{type}})",
@@ -1731,7 +1738,9 @@
         "loadingEarlier_one": "Chargement du bloc précédent…",
         "loadingEarlier_other": "Chargement de {{count}} blocs précédents…",
         "linkCopied": "Lien copié",
-        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement"
+        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement",
+        "internal": "Messages internes",
+        "internalHint": "{{ticket}} · notes de l'équipe et messages de Moddy que le membre n'a pas reçus"
       },
       "ratings": {
         "title": "Avis",
@@ -1808,7 +1817,54 @@
       "panelQuota_one": "{{count}} panneau sur {{max}}",
       "panelQuota_other": "{{count}} panneaux sur {{max}}",
       "closingTitle": "Réglages",
-      "configCrumb": "Tickets (réglages)"
+      "configCrumb": "Tickets (réglages)",
+      "modmail": {
+        "name": "Tickets par MP",
+        "description": "Un membre écrit à Moddy en message privé, votre équipe lui répond depuis un salon.",
+        "linkDescription": "Vos membres écrivent à Moddy en message privé",
+        "off": "Désactivés",
+        "enable": "Activer les tickets par MP",
+        "turningOff": "Les conversations déjà ouvertes continuent",
+        "contact": "Message de contact",
+        "contactDescription": "Un bouton dans un salon pour écrire à l'équipe",
+        "noContact": "Aucun",
+        "channelDescription": "Choisissez un salon pour y publier un bouton qui ouvre la conversation",
+        "categoriesDescription": "Le sujet que le membre choisit avant d'écrire à l'équipe.",
+        "noCategories": "Ajoutez-en une pour que vos membres puissent écrire à l'équipe.",
+        "topic": "Sujet",
+        "openMessageHint": "Le membre le reçoit en message privé",
+        "default_open_message": "Expliquez votre demande ici, avec des captures d'écran si besoin. L'équipe vous répond dans cette conversation.",
+        "default_title": "Contacter l'équipe",
+        "default_description": "Écrivez à l'équipe en message privé, par l'intermédiaire de Moddy. Vous pouvez aussi écrire directement à Moddy.",
+        "default_button": "Écrire à l'équipe",
+        "badge": "MP",
+        "source": "Message privé",
+        "staffServer": "Serveur de l'équipe",
+        "staffServerDescription": "D'où l'équipe répond aux membres",
+        "thisServer": "Ce serveur",
+        "staffServerLocked_one": "Fermez la conversation ouverte pour changer de serveur",
+        "staffServerLocked_other": "Fermez les {{count}} conversations ouvertes pour changer de serveur",
+        "staffServerGone": "Moddy n'est plus sur ce serveur : l'équipe ne peut plus répondre. Réinvitez Moddy ou changez de serveur.",
+        "staffServerFailed": "Les rôles et salons de « {{server}} » n'ont pas pu être chargés.",
+        "membersSide": "Les rôles de vos membres, sur ce serveur.",
+        "lockedTitle": "Vous ne gérez pas « {{server}} »",
+        "lockedDescription": "Pour modifier ces réglages ici, il faut la permission Gérer le serveur sur les deux serveurs.",
+        "confirmServerTitle": "Changer le serveur de l'équipe ?",
+        "confirmServer": "Les rôles de l'équipe et la catégorie Discord de chaque catégorie seront à choisir de nouveau ici, parmi ceux de l'autre serveur.",
+        "confirmServerAction": "Changer de serveur",
+        "delete": "Supprimer les tickets par MP",
+        "confirmDeleteTitle": "Supprimer les tickets par MP ?",
+        "confirmDelete": "Les catégories, leurs réglages et le message de contact seront perdus à l'enregistrement.",
+        "confirmDeleteOpen_one": "{{count}} conversation est ouverte et deviendra inutilisable. Fermez-la d'abord dans son salon.",
+        "confirmDeleteOpen_other": "{{count}} conversations sont ouvertes et deviendront inutilisables. Fermez-les d'abord dans leurs salons.",
+        "staffSide": {
+          "team": "Rôles de « {{server}} »",
+          "channel": "Créé sur « {{server}} »",
+          "parent": "Celle de « {{server}} » qui contiendra les salons"
+        },
+        "goneTitle": "Moddy n'est plus sur « {{server}} »",
+        "goneDescription": "Réinvitez Moddy ou changez le serveur de l'équipe."
+      }
     },
     "member_applications": {
       "name": "Candidatures",

@@ -42,7 +42,7 @@ export function MessageContextMenu({
 
   const discordUrl =
     transcript.guild_id && transcript.channel_id
-      ? `https://discord.com/channels/${transcript.guild_id}/${transcript.channel_id}/${message.id}`
+      ? `https://discord.com/channels/${transcript.channel_guild_id ?? transcript.guild_id}/${transcript.channel_id}/${message.id}`
       : null
 
   return (

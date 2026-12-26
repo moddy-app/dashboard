@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "@/components/icons"
 import { Input } from "@/components/ui/input"
-import { MemberPicker } from "@/components/pickers"
+import { MemberPicker, UserIdPicker } from "@/components/pickers"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   DropdownMenu,
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { FILTER_ACCENT_CHIP } from "@/lib/cases"
+import { useGuildContext } from "@/contexts/GuildContext"
 import { useUserProfile } from "@/hooks/useProfile"
 import type { TicketStatus } from "@/types/api"
 import {
@@ -193,6 +194,38 @@ function ChipValue({
   }
 }
 
+/** L'équipe est sur deux serveurs : chacun a sa propre liste de membres. */
+function StaffEditor({
+  guildId,
+  staffGuildId,
+  value,
+  onChange,
+}: {
+  guildId: string
+  staffGuildId: string
+  value: string | null
+  onChange: (id: string | null) => void
+}) {
+  const { t } = useTranslation()
+  const { guilds } = useGuildContext()
+  const staffGuild = guilds.find((g) => String(g.id) === staffGuildId)
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="px-1 text-xs text-muted-foreground">{t("modules.tickets.modmail.thisServer")}</span>
+      <MemberPicker guildId={guildId} value={value} onChange={onChange} />
+      <span className="px-1 text-xs text-muted-foreground">
+        {staffGuild?.name ?? t("modules.tickets.modmail.staffServer")}
+      </span>
+      {/* Sans accès à ce serveur, ses membres ne se cherchent pas : il reste l'identifiant. */}
+      {staffGuild ? (
+        <MemberPicker guildId={staffGuildId} value={value} onChange={onChange} />
+      ) : (
+        <UserIdPicker value={value} onChange={onChange} />
+      )}
+    </div>
+  )
+}
+
 function FilterChip({
   filterKey,
   values,
@@ -200,6 +233,7 @@ function FilterChip({
   panels,
   autoOpen,
   guildId,
+  staffGuildId,
   onChange,
   onRemove,
 }: {
@@ -209,6 +243,7 @@ function FilterChip({
   panels: { id: string; name: string }[]
   autoOpen: boolean
   guildId: string
+  staffGuildId: string | null
   onChange: (patch: TicketFilterValues) => void
   onRemove: () => void
 }) {
@@ -283,7 +318,18 @@ function FilterChip({
           <Icon className="size-3.5" />
           {t(meta.labelKey)}
         </div>
-        {isMember && (
+        {filterKey === "staff" && staffGuildId && (
+          <StaffEditor
+            guildId={guildId}
+            staffGuildId={staffGuildId}
+            value={values.staff ?? null}
+            onChange={(staff) => {
+              onChange({ staff: staff ?? undefined })
+              if (staff) setOpen(false)
+            }}
+          />
+        )}
+        {isMember && !(filterKey === "staff" && staffGuildId) && (
           <MemberPicker
             guildId={guildId}
             value={(filterKey === "owner" ? values.owner : values.staff) ?? null}
@@ -353,6 +399,7 @@ export function TicketFilterChips({
   availableKeys,
   pendingKey,
   guildId,
+  staffGuildId,
   onChange,
   onRemove,
   onAdd,
@@ -366,6 +413,8 @@ export function TicketFilterChips({
   /** Filtre fraîchement ajouté dont il faut ouvrir l'éditeur. */
   pendingKey: TicketFilterKey | null
   guildId: string
+  /** Serveur de l'équipe des tickets par MP, quand ce n'est pas celui-ci. */
+  staffGuildId: string | null
   onChange: (patch: TicketFilterValues) => void
   onRemove: (key: TicketFilterKey) => void
   onAdd: (key: TicketFilterKey) => void
@@ -384,6 +433,7 @@ export function TicketFilterChips({
           panels={panels}
           autoOpen={pendingKey === key}
           guildId={guildId}
+          staffGuildId={staffGuildId}
           onChange={onChange}
           onRemove={() => onRemove(key)}
         />

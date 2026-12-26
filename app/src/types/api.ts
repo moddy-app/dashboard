@@ -1253,6 +1253,31 @@ export interface TicketPanel {
   categories: TicketCategory[]
 }
 
+/** Tickets par MP : un panneau, dont l'équipe peut répondre depuis un autre serveur. */
+export interface TicketModmail extends TicketPanel {
+  /**
+   * Serveur de l'équipe, `null` = celui-ci. Sur un autre, `discord_category_id`,
+   * `permissions` et `ping_role_ids` des catégories sont des ids **de ce serveur-là**.
+   */
+  staff_guild_id: string | null
+}
+
+/** Le serveur de l'équipe **enregistré**, vu par la personne connectée. */
+export interface TicketsStaffServer {
+  staff_guild_id: string | null
+  /** Au-dessus de zéro, le serveur ne peut pas changer. */
+  open_conversations: number
+  name: string | null
+  icon: string | null
+  /** `null` = Discord n'a pas répondu. */
+  bot_present: boolean | null
+  /** La personne gère aussi ce serveur. */
+  editable: boolean
+  /** Seulement ce que la configuration cite. */
+  roles: Pick<Role, 'id' | 'name' | 'color'>[]
+  categories: Pick<Channel, 'id' | 'name'>[]
+}
+
 /**
  * Réglages du module — ils vivent dans **la config du module**, pas derrière un
  * endpoint dédié : ils partent dans le même `PUT` que les panneaux, sous la clé
@@ -1298,8 +1323,20 @@ export const TICKET_RETENTION_RANGE = { min: 0, max: 3650 } as const
 /** Durées proposées dans l'UI. `0` = illimité, et reste le défaut. */
 export const TICKET_RETENTION_PRESETS = [0, 7, 30, 90, 180, 365, 730] as const
 
+/**
+ * Les tickets par MP : un panneau unique, à id réservé côté bot. Même forme qu'un
+ * panneau, mais éteint par défaut, `channel_id` facultatif (salon du message de
+ * contact) et `name` / `style` / `placeholder` figés.
+ */
+export const MODMAIL_PANEL_ID = 'modmail'
+
+/** Par où un ticket a été ouvert : un panneau, ou un message privé à Moddy. */
+export type TicketSource = 'panel' | 'modmail'
+
 export interface TicketsConfig {
   panels: TicketPanel[]
+  /** À renvoyer à chaque écriture, comme le reste du document. */
+  modmail: TicketModmail
   settings: TicketsSettings
   /** Calculé côté serveur : lecture seule, jamais envoyé. */
   enabled?: boolean
@@ -1355,11 +1392,14 @@ export interface Ticket {
   id: number
   guild_id: string
   channel_id: string
+  /** Serveur du salon quand ce n'est pas `guild_id` (MP suivis depuis un autre serveur). */
+  channel_guild_id: string | null
   panel_id: string | null
   category_id: string | null
   /** Le numéro que citent les humains — à afficher plutôt que le snowflake. */
   number: number
   owner_id: string
+  source: TicketSource
   status: TicketStatus
   escalated: boolean
   claimed_by: string | null
@@ -1370,6 +1410,8 @@ export interface Ticket {
   staff_thread_id: string | null
   participants: string[]
   participant_roles: string[]
+  /** Suivent la conversation en MP, sans voir le salon. */
+  dm_participants: string[]
   close_requested_by: string | null
   close_request_reason: string | null
   opened_at: string

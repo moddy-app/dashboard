@@ -1,6 +1,6 @@
 import { DiscordMarkup } from "@/components/discord-markup"
 import { EmojiGlyph } from "@/components/pickers"
-import { OpenRowIcon } from "@/components/kit/icons"
+import { MessageIcon, OpenRowIcon } from "@/components/kit/icons"
 import type { TicketButtonStyle, TicketPanel } from "@/types/api"
 
 /** Couleurs des boutons de Discord : une reproduction, pas un choix de design. */
@@ -18,11 +18,14 @@ interface PanelPreviewProps {
   panel: TicketPanel
   title: string
   description: string
-  placeholder: string
+  /** Texte du menu, pour un panneau en menu. */
+  placeholder?: string
+  /** Un seul bouton à la place des catégories : le message de contact par MP. */
+  button?: string
 }
 
 /** Le panneau tel que les membres le voient dans Discord. */
-export function PanelPreview({ panel, title, description, placeholder }: PanelPreviewProps) {
+export function PanelPreview({ panel, title, description, placeholder, button }: PanelPreviewProps) {
   const categories = panel.categories.filter((c) => c.enabled)
   return (
     <div className="flex min-w-0 flex-col gap-3 text-sm">
@@ -32,7 +35,15 @@ export function PanelPreview({ panel, title, description, placeholder }: PanelPr
           <DiscordMarkup text={description} />
         </div>
       </div>
-      {panel.style === "select" ? (
+      {button ? (
+        <span
+          className="flex h-8 w-fit max-w-full items-center gap-1.5 rounded-lg px-3 text-white"
+          style={{ backgroundColor: BUTTON.primary }}
+        >
+          <MessageIcon aria-hidden className="size-4 shrink-0" />
+          <span className="truncate">{button}</span>
+        </span>
+      ) : panel.style === "select" ? (
         <span className="flex h-9 max-w-80 items-center justify-between rounded-lg border bg-muted px-3 text-muted-foreground">
           <span className="truncate">{placeholder}</span>
           <OpenRowIcon aria-hidden className="size-4 shrink-0 rotate-90" />
