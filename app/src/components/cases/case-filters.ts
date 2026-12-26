@@ -1,4 +1,4 @@
-import type { CaseFilters, CaseStatus, SanctionAction } from "@/types/cases"
+import type { AppealStatus, CaseFilters, CaseStatus, SanctionAction } from "@/types/cases"
 
 export const DATE_PRESETS = ["today", "yesterday", "thisWeek", "last7", "last30", "thisMonth"] as const
 export type DatePreset = (typeof DATE_PRESETS)[number]
@@ -8,6 +8,8 @@ export interface CaseFilterValues {
   issuer?: string
   status?: CaseStatus
   action?: SanctionAction
+  /** État du dernier appel. */
+  appeal?: AppealStatus
   /** Période choisie. `custom` lit `from` et `to`. */
   date?: DatePreset | "custom"
   /** Jours au format `aaaa-mm-jj`, bornes comprises. */
@@ -58,6 +60,7 @@ export function filterValuesToApi(v: CaseFilterValues): CaseFilters {
     ...(v.issuer ? { issuer_id: v.issuer } : {}),
     ...(v.status ? { status: v.status } : {}),
     ...(v.action ? { action: v.action } : {}),
+    ...(v.appeal ? { appeal: v.appeal } : {}),
     ...(range.since ? { since: range.since } : {}),
     ...(range.until ? { until: range.until } : {}),
   }

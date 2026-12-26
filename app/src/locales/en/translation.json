@@ -216,7 +216,11 @@
       "submitted": "Sent on",
       "decidedBy": "Decided by",
       "nextAppeal": "Can appeal again"
-    }
+    },
+    "send": "Appeal",
+    "sendAgain": "Appeal again",
+    "openPage": "View my appeal",
+    "canSend": "You can ask the server team to lift this sanction."
   },
   "modules": {
     "sanction_appeals": {
@@ -3344,7 +3348,9 @@
         "thisMonth": "This month"
       },
       "remove": "Remove filter",
-      "add": "Filter"
+      "add": "Filter",
+      "appeal": "Appeal",
+      "anyAppeal": "With or without an appeal"
     },
     "detail": {
       "titleFor": "{{action}}: {{name}}",
@@ -3385,7 +3391,13 @@
       "reopenedAuto": "Case reopened",
       "appealed": "Sanction appealed",
       "other": "Case updated",
-      "openedWith": "{{name}} opened the case: {{action}}"
+      "openedWith": "{{name}} opened the case: {{action}}",
+      "appealSent": "Appeal sent",
+      "appealSent_by": "{{name}} appealed",
+      "appealAccepted": "Appeal accepted",
+      "appealAccepted_by": "{{name}} accepted the appeal",
+      "appealRefused": "Appeal refused",
+      "appealRefused_by": "{{name}} refused the appeal"
     },
     "composer": {
       "placeholder": "Leave a comment",
@@ -3473,6 +3485,13 @@
         "profil_banniere": "Banner",
         "profil_pseudo": "Display name"
       }
+    },
+    "appealTag": {
+      "pending": "Appeal pending",
+      "accepted": "Appeal accepted",
+      "refused": "Appeal refused",
+      "transformed": "Measure changed on appeal",
+      "cancelled": "Appeal cancelled"
     }
   },
   "violations": {
