@@ -4281,6 +4281,17 @@
       "primary": "Blue",
       "success": "Green",
       "danger": "Red"
+    },
+    "json": {
+      "menu": "View as JSON",
+      "title": "Message as JSON",
+      "description": "Copy it, or paste another one and load it into the editor. Nothing is sent from here.",
+      "load": "Load into the editor",
+      "copy": "Copy",
+      "copied": "JSON copied.",
+      "copyFailed": "Could not copy: select the text by hand.",
+      "syntax": "This text is not valid JSON.",
+      "loaded": "Message loaded into the editor."
     }
   }
 }

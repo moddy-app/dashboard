@@ -4,8 +4,9 @@ import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 
 import { Action, EmptyState, ListPage, Modal, ModalText, MoreMenu, Notice, Section } from "@/components/kit"
-import { AddIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon, NoteIcon, SendIcon } from "@/components/kit/icons"
+import { AddIcon, BracesIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon, NoteIcon, SendIcon } from "@/components/kit/icons"
 import { BlockList } from "@/components/messages/block-editor"
+import { JsonModal } from "@/components/messages/json-modal"
 import { MessagePreview } from "@/components/messages/message-preview"
 import { ChannelPicker } from "@/components/pickers/channel-picker"
 import { ColorPicker } from "@/components/pickers/color-picker"
@@ -97,6 +98,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
   const [sending, setSending] = useState(false)
   const [showIssues, setShowIssues] = useState(false)
   const issues = useMemo(() => validate(draft), [draft])
+  const [jsonOpen, setJsonOpen] = useState(false)
 
   // ── Modèles et historique ──────────────────────────────────────────────────
   const [templates, setTemplates] = useState<MessageTemplate[] | null>(null)
@@ -252,6 +254,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
           <MoreMenu
             items={[
               { label: t("messages.saveTemplate"), icon: NoteIcon, onSelect: askName },
+              { label: t("messages.json.menu"), icon: BracesIcon, onSelect: () => setJsonOpen(true) },
               { label: t("messages.new"), icon: AddIcon, onSelect: reset },
             ]}
           />
@@ -371,6 +374,20 @@ function GuildMessages({ guildId }: { guildId: string }) {
           )}
         </TabsContent>
       </Tabs>
+
+      {jsonOpen && (
+        <JsonModal
+          message={toMessage(draft)}
+          onClose={() => setJsonOpen(false)}
+          onLoad={(message) => {
+            // Seul le contenu change : le salon et le message qu'on modifie restent.
+            setDraft(toDraft(message))
+            setShowIssues(true)
+            setJsonOpen(false)
+            toast.success(t("messages.json.loaded"))
+          }}
+        />
+      )}
 
       {naming !== null && (
         <Modal
