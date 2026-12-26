@@ -1,7 +1,9 @@
 import {
   LIMITS,
   REPLY_STYLES,
+  type CollapsibleEntry,
   type CustomMessage,
+  type MenuAction,
   type MessageBlock,
   type MessageButton,
   type MessageImage,
@@ -82,7 +84,16 @@ function image(value: unknown, path: string): MessageImage {
 }
 
 function button(value: unknown, path: string, inReply: boolean): MessageButton {
-  const data = object(value, path, ["label", "emoji", "url", "style", "reply"])
+  const data = object(value, path, ["label", "emoji", "url", "style", "reply", "menu"])
+  if (data.menu !== undefined && data.menu !== null) {
+    if (data.url || data.reply) fail("button_action", path)
+    return {
+      label: "",
+      emoji: null,
+      url: null,
+      menu: list(data.menu, join(path, "menu"), LIMITS.actions, (item, at) => action(item, at, inReply)),
+    }
+  }
   const label = string(data.label, join(path, "label"), LIMITS.label, "")
   const icon = emoji(data.emoji, join(path, "emoji"))
   const isLink = data.url !== undefined && data.url !== null
@@ -101,6 +112,42 @@ function button(value: unknown, path: string, inReply: boolean): MessageButton {
   }
 }
 
+function action(value: unknown, path: string, inReply: boolean): MenuAction {
+  const data = object(value, path, ["label", "description", "emoji", "danger", "url", "reply"])
+  const base = {
+    label: string(data.label, join(path, "label"), LIMITS.label),
+    description: string(data.description, join(path, "description"), LIMITS.actionDescription, ""),
+    emoji: emoji(data.emoji, join(path, "emoji")),
+  }
+  const isLink = data.url !== undefined && data.url !== null
+  const answers = data.reply !== undefined && data.reply !== null
+  if (isLink === answers) fail("button_action", path)
+  if (isLink) return { ...base, danger: false, url: string(data.url, join(path, "url"), LIMITS.buttonUrl) }
+  if (inReply) fail("reply_interactive", path)
+  return {
+    ...base,
+    danger: boolean(data.danger, join(path, "danger"), false),
+    url: null,
+    reply: reply(data.reply, join(path, "reply")),
+  }
+}
+
+function entry(value: unknown, path: string, inReply: boolean): CollapsibleEntry {
+  const data = object(value, path, ["label", "description", "expanded", "blocks"])
+  return {
+    label: string(data.label, join(path, "label"), LIMITS.itemLabel),
+    description: string(data.description, join(path, "description"), LIMITS.itemDescription, ""),
+    expanded: boolean(data.expanded, join(path, "expanded"), false),
+    blocks: list(
+      data.blocks,
+      join(path, "blocks"),
+      LIMITS.blocks,
+      (item, at) => block(item, at, inReply, true),
+      "block_count"
+    ),
+  }
+}
+
 function option(value: unknown, path: string): SelectOption {
   const data = object(value, path, ["label", "description", "emoji", "reply"])
   return {
@@ -111,7 +158,7 @@ function option(value: unknown, path: string): SelectOption {
   }
 }
 
-function block(value: unknown, path: string, inReply: boolean): MessageBlock {
+function block(value: unknown, path: string, inReply: boolean, folded = false): MessageBlock {
   const any = object(value, path, Object.keys((value ?? {}) as Fields))
   const text = (item: unknown, at: string) => string(item, at, LIMITS.text)
   switch (any.type) {
@@ -157,6 +204,15 @@ function block(value: unknown, path: string, inReply: boolean): MessageBlock {
         type: "select",
         placeholder: string(data.placeholder, join(path, "placeholder"), LIMITS.placeholder, ""),
         options: list(data.options, join(path, "options"), LIMITS.options, option),
+      }
+    }
+    case "collapsible": {
+      // Pas de repliable dans un repliable.
+      if (folded) fail("shape", join(path, "type"))
+      const data = object(value, path, ["type", "items"])
+      return {
+        type: "collapsible",
+        items: list(data.items, join(path, "items"), LIMITS.items, (item, at) => entry(item, at, inReply)),
       }
     }
     default:

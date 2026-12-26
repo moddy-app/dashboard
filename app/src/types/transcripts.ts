@@ -270,6 +270,15 @@ export type TranscriptComponent =
       action?: string
     }
   | { kind: 'select'; placeholder: string | null; options: { label: string; description: string | null; action?: string }[] }
+  /** Aperçu d'un message perso seulement : le menu « … » et le bloc repliable. */
+  | {
+      kind: 'menu'
+      actions: { label: string; description: string | null; danger: boolean; url: string | null; action?: string }[]
+    }
+  | {
+      kind: 'collapsible'
+      items: { label: string; description: string | null; expanded: boolean; components: TranscriptComponent[] }[]
+    }
   | { kind: 'unsupported'; type: number }
 
 export interface TranscriptReaction {

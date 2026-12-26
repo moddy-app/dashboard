@@ -4177,7 +4177,8 @@
       "gallery": "Galerie d'images",
       "section": "Section",
       "buttons": "Boutons",
-      "select": "Menu de sélection"
+      "select": "Menu de sélection",
+      "collapsible": "Bloc repliable"
     },
     "moveUp": "Monter le bloc {{name}}",
     "moveDown": "Descendre le bloc {{name}}",
@@ -4230,13 +4231,14 @@
       "value_too_long": "Une valeur dépasse la longueur autorisée.",
       "section_accessory": "Une section a besoin d'une miniature ou d'un bouton.",
       "too_many_components": "Le message contient trop d'éléments.",
-      "block_count": "Un message doit contenir entre 1 et 25 blocs.",
+      "block_count": "Un message, une réponse ou une partie repliable doit contenir entre 1 et 25 blocs.",
       "item_count": "Un bloc contient trop ou trop peu d'éléments.",
       "shape": "Le message n'est pas au bon format.",
-      "option_empty": "Chaque option du menu doit avoir un libellé.",
-      "too_many_replies": "Trop de réponses : 25 boutons et options au maximum.",
-      "button_action": "Chaque bouton doit mener à un lien ou avoir une réponse.",
-      "reply_interactive": "Une réponse ne peut pas contenir de menu ni de bouton avec réponse."
+      "option_empty": "Chaque option ou action de menu doit avoir un libellé.",
+      "too_many_replies": "Trop de réponses : 25 boutons, options et actions au maximum.",
+      "button_action": "Chaque bouton ou action doit mener à un lien ou avoir une réponse.",
+      "reply_interactive": "Une réponse ne peut pas contenir de menu de sélection, ni de bouton ou d'action avec réponse.",
+      "title_empty": "Chaque partie repliable doit avoir un titre."
     },
     "errors": {
       "generic": "Le message n'a pas pu être traité",
@@ -4292,6 +4294,21 @@
       "copyFailed": "Impossible de copier : sélectionne le texte à la main.",
       "syntax": "Ce texte n'est pas un JSON valide.",
       "loaded": "Message chargé dans l'éditeur."
-    }
+    },
+    "actionMenu": "Menu « … »",
+    "menuHint": "Discord dessine lui-même le bouton « … » : il n'a ni libellé ni couleur.",
+    "actionNumber": "Action {{number}}",
+    "actionLabel": "Libellé de l'action",
+    "addAction": "Ajouter une action",
+    "removeAction": "Retirer l'action",
+    "actionDanger": "En rouge",
+    "moreMenu": "Menu",
+    "itemNumber": "Partie {{number}}",
+    "itemTitle": "Titre de la partie",
+    "itemDescription": "Description (facultative)",
+    "itemExpanded": "Ouverte au départ",
+    "itemContent": "Contenu",
+    "addItem": "Ajouter une partie",
+    "removeItem": "Retirer la partie"
   }
 }

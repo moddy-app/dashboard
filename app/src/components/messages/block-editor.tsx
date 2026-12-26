@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -24,14 +24,17 @@ import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   LIMITS,
+  newAction,
   newBlock,
   newButton,
+  newEntry,
   newOption,
   newReply,
   REPLY_STYLES,
   summary,
   type BlockType,
   type Issue,
+  type MenuAction,
   type MessageBlock,
   type MessageButton,
   type Reply,
@@ -39,7 +42,7 @@ import {
 } from "@/lib/custom-messages"
 import { cn } from "@/lib/utils"
 
-const BLOCK_TYPES: BlockType[] = ["text", "separator", "section", "gallery", "buttons", "select"]
+const BLOCK_TYPES: BlockType[] = ["text", "separator", "section", "gallery", "buttons", "select", "collapsible"]
 const DOT: Record<ReplyStyle, string> = {
   secondary: "bg-muted-foreground",
   primary: "bg-[#5865F2]",
@@ -56,13 +59,17 @@ interface ListProps {
   guildId: string
   /** Dans une réponse : ni menu, ni bouton qui répond à son tour. */
   inReply?: boolean
+  /** Dans une partie repliable : pas de repliable dans un repliable. */
+  folded?: boolean
 }
 
 /** Les blocs d'un message ou d'une réponse, et de quoi en ajouter. */
-export function BlockList({ blocks, onChange, issues, prefix, guildId, inReply }: ListProps) {
+export function BlockList({ blocks, onChange, issues, prefix, guildId, inReply, folded }: ListProps) {
   const { t } = useTranslation()
   const general = issues.filter((i) => i.path === prefix)
-  const types = inReply ? BLOCK_TYPES.filter((type) => type !== "select") : BLOCK_TYPES
+  const types = BLOCK_TYPES.filter(
+    (type) => !(inReply && type === "select") && !(folded && type === "collapsible")
+  )
 
   const move = (index: number, offset: -1 | 1) =>
     onChange((current) => {
@@ -133,7 +140,7 @@ function BlockEditor({ block, index, count, path, issues, guildId, inReply, onCh
   const { t } = useTranslation()
   const name = t(`messages.blocks.${block.type}`)
   const own = issues.filter((i) => i.path === path)
-  const inside = issues.some((i) => i.path.startsWith(`${path}:`))
+  const inside = issues.some((i) => i.path.startsWith(`${path}:`) || i.path.startsWith(`${path}.`))
 
   return (
     <Card
@@ -441,6 +448,78 @@ function Body({
           )}
         </div>
       )
+
+    case "collapsible":
+      return (
+        <div className="flex flex-col gap-3">
+          {block.items.map((item, i) => {
+            const update = (changes: Partial<typeof item>) =>
+              onChange({ ...block, items: block.items.map((v, n) => (n === i ? { ...v, ...changes } : v)) })
+            const prefix = `${path}.${i}.`
+            return (
+              <div key={item.key} className="flex flex-col gap-2 rounded-lg border p-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="min-w-0 flex-1 truncate px-1 text-xs font-medium text-muted-foreground">
+                    {t("messages.itemNumber", { number: i + 1 })}
+                  </h4>
+                  {block.items.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("messages.removeItem")}
+                      onClick={() => onChange({ ...block, items: block.items.filter((_, n) => n !== i) })}
+                    >
+                      <CloseIcon />
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  value={item.label}
+                  aria-label={t("messages.itemTitle")}
+                  placeholder={t("messages.itemTitle")}
+                  maxLength={LIMITS.itemLabel}
+                  onChange={(e) => update({ label: e.target.value })}
+                />
+                <Input
+                  value={item.description}
+                  aria-label={t("messages.itemDescription")}
+                  placeholder={t("messages.itemDescription")}
+                  maxLength={LIMITS.itemDescription}
+                  onChange={(e) => update({ description: e.target.value })}
+                />
+                <label className="flex items-center gap-2 px-1 text-sm">
+                  <Switch checked={item.expanded} onCheckedChange={(expanded) => update({ expanded })} />
+                  {t("messages.itemExpanded")}
+                </label>
+                <Foldable
+                  title={t("messages.itemContent")}
+                  preview={summary({ accent_color: null, spoiler: false, blocks: item.blocks })}
+                  faulty={issues.some((issue) => issue.path.startsWith(prefix))}
+                >
+                  <BlockList
+                    blocks={item.blocks}
+                    onChange={(change) =>
+                      onChange({
+                        ...block,
+                        items: block.items.map((v, n) => (n === i ? { ...v, blocks: change(v.blocks) } : v)),
+                      })
+                    }
+                    issues={issues}
+                    prefix={prefix}
+                    guildId={guildId}
+                    inReply={inReply}
+                    folded
+                  />
+                </Foldable>
+              </div>
+            )
+          })}
+          {block.items.length < LIMITS.items && (
+            <AddButton label={t("messages.addItem")} onClick={() => onChange({ ...block, items: [...block.items, newEntry()] })} />
+          )}
+        </div>
+      )
   }
 }
 
@@ -460,52 +539,75 @@ function ButtonFields({
   onChange: (button: MessageButton) => void
 }) {
   const { t } = useTranslation()
-  const isLink = button.url !== null
+  const mode = button.menu ? "menu" : button.url !== null ? "link" : "reply"
+  // `path` finit par « / » : les actions du menu s'adressent « bloc:bouton:action/ ».
+  const stem = path.slice(0, -1)
+
+  // Ce qui a été écrit reste gardé quand on essaie une autre action.
+  const pick = (next: string) => {
+    const savedMenu = button.menu ?? button.savedMenu
+    if (next === "link") onChange({ ...button, url: button.url ?? "", menu: null, savedMenu })
+    if (next === "reply") {
+      onChange({
+        ...button,
+        url: null,
+        menu: null,
+        savedMenu,
+        style: button.style ?? "secondary",
+        reply: button.reply ?? newReply(),
+      })
+    }
+    if (next === "menu") onChange({ ...button, url: null, menu: savedMenu ?? [newAction()] })
+  }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        <EmojiPicker
-          value={button.emoji}
-          onChange={(emoji) => onChange({ ...button, emoji })}
-          guildId={guildId}
-          allowNone
-          placeholder={t("messages.buttonEmoji")}
-        />
-        <Input
-          className="min-w-32 flex-1"
-          value={button.label}
-          aria-label={t("messages.buttonLabel")}
-          placeholder={t("messages.buttonLabel")}
-          maxLength={LIMITS.label}
-          onChange={(e) => onChange({ ...button, label: e.target.value })}
-        />
-      </div>
-
-      {!inReply && (
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          value={isLink ? "link" : "reply"}
-          aria-label={t("messages.buttonAction")}
-          onValueChange={(next) => {
-            // La réponse écrite reste gardée si on repasse en lien.
-            if (next === "link") onChange({ ...button, url: "" })
-            if (next === "reply") {
-              onChange({ ...button, url: null, style: button.style ?? "secondary", reply: button.reply ?? newReply() })
-            }
-          }}
-        >
-          <ToggleGroupItem value="link">{t("messages.actionLink")}</ToggleGroupItem>
-          <ToggleGroupItem value="reply">{t("messages.actionReply")}</ToggleGroupItem>
-        </ToggleGroup>
+      {!button.menu && (
+        <div className="flex flex-wrap gap-2">
+          <EmojiPicker
+            value={button.emoji}
+            onChange={(emoji) => onChange({ ...button, emoji })}
+            guildId={guildId}
+            allowNone
+            placeholder={t("messages.buttonEmoji")}
+          />
+          <Input
+            className="min-w-32 flex-1"
+            value={button.label}
+            aria-label={t("messages.buttonLabel")}
+            placeholder={t("messages.buttonLabel")}
+            maxLength={LIMITS.label}
+            onChange={(e) => onChange({ ...button, label: e.target.value })}
+          />
+        </div>
       )}
 
-      {isLink ? (
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={mode}
+        aria-label={t("messages.buttonAction")}
+        onValueChange={pick}
+      >
+        <ToggleGroupItem value="link">{t("messages.actionLink")}</ToggleGroupItem>
+        {!inReply && <ToggleGroupItem value="reply">{t("messages.actionReply")}</ToggleGroupItem>}
+        <ToggleGroupItem value="menu">{t("messages.actionMenu")}</ToggleGroupItem>
+      </ToggleGroup>
+
+      {button.menu ? (
+        <MenuFields
+          actions={button.menu}
+          path={stem}
+          issues={issues}
+          guildId={guildId}
+          inReply={inReply}
+          onChange={(change) => onChange({ ...button, menu: change(button.menu as MenuAction[]) })}
+        />
+      ) : button.url !== null ? (
         <Input
           type="url"
-          value={button.url ?? ""}
+          value={button.url}
           aria-label={t("messages.buttonUrl")}
           placeholder="https://"
           maxLength={LIMITS.buttonUrl}
@@ -542,24 +644,140 @@ function ButtonFields({
   )
 }
 
-/** Le conteneur qu'un bouton ou une option répond, replié tant qu'on ne l'écrit pas. */
-function ReplyEditor({
-  reply,
-  onChange,
+/** Les actions d'un bouton « … » : un lien ou une réponse chacune. */
+function MenuFields({
+  actions,
+  path,
   issues,
-  prefix,
   guildId,
+  inReply,
+  onChange,
 }: {
-  reply: Reply
-  onChange: (change: (reply: Reply) => Reply) => void
+  actions: MenuAction[]
+  path: string
   issues: Issue[]
-  prefix: string
   guildId: string
+  inReply?: boolean
+  onChange: (change: (actions: MenuAction[]) => MenuAction[]) => void
 }) {
   const { t } = useTranslation()
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="px-1 text-xs text-muted-foreground">{t("messages.menuHint")}</p>
+      {actions.map((action, i) => {
+        const update = (changes: Partial<MenuAction>) =>
+          onChange((all) => all.map((v, n) => (n === i ? { ...v, ...changes } : v)))
+        return (
+          <div key={action.key} className="flex min-w-0 flex-col gap-2 rounded-lg border p-2">
+            <div className="flex items-center gap-2">
+              <h5 className="min-w-0 flex-1 truncate px-1 text-xs font-medium text-muted-foreground">
+                {t("messages.actionNumber", { number: i + 1 })}
+              </h5>
+              {actions.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("messages.removeAction")}
+                  onClick={() => onChange((all) => all.filter((_, n) => n !== i))}
+                >
+                  <CloseIcon />
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <EmojiPicker
+                value={action.emoji}
+                onChange={(emoji) => update({ emoji })}
+                guildId={guildId}
+                allowNone
+                placeholder={t("messages.buttonEmoji")}
+              />
+              <Input
+                className="min-w-32 flex-1"
+                value={action.label}
+                aria-label={t("messages.actionLabel")}
+                placeholder={t("messages.actionLabel")}
+                maxLength={LIMITS.label}
+                onChange={(e) => update({ label: e.target.value })}
+              />
+            </div>
+            <Input
+              value={action.description}
+              aria-label={t("messages.optionDescription")}
+              placeholder={t("messages.optionDescription")}
+              maxLength={LIMITS.actionDescription}
+              onChange={(e) => update({ description: e.target.value })}
+            />
+            {!inReply && (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                value={action.url !== null ? "link" : "reply"}
+                aria-label={t("messages.buttonAction")}
+                onValueChange={(next) => {
+                  if (next === "link") update({ url: action.url ?? "" })
+                  if (next === "reply") update({ url: null, reply: action.reply ?? newReply() })
+                }}
+              >
+                <ToggleGroupItem value="link">{t("messages.actionLink")}</ToggleGroupItem>
+                <ToggleGroupItem value="reply">{t("messages.actionReply")}</ToggleGroupItem>
+              </ToggleGroup>
+            )}
+            {action.url !== null ? (
+              <Input
+                type="url"
+                value={action.url}
+                aria-label={t("messages.buttonUrl")}
+                placeholder="https://"
+                maxLength={LIMITS.buttonUrl}
+                onChange={(e) => update({ url: e.target.value })}
+              />
+            ) : (
+              <>
+                <label className="flex items-center gap-2 px-1 text-sm">
+                  <Switch checked={action.danger} onCheckedChange={(danger) => update({ danger })} />
+                  {t("messages.actionDanger")}
+                </label>
+                {action.reply && (
+                  <ReplyEditor
+                    reply={action.reply}
+                    onChange={(change) =>
+                      onChange((all) => all.map((v, n) => (n === i ? { ...v, reply: change(v.reply as Reply) } : v)))
+                    }
+                    issues={issues}
+                    prefix={`${path}:${i}/`}
+                    guildId={guildId}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )
+      })}
+      {actions.length < LIMITS.actions && (
+        <AddButton label={t("messages.addAction")} onClick={() => onChange((all) => [...all, newAction()])} />
+      )}
+    </div>
+  )
+}
+
+/** Une partie repliée tant qu'on ne l'écrit pas. */
+function Foldable({
+  title,
+  preview,
+  faulty,
+  children,
+}: {
+  title: string
+  preview: string
+  faulty: boolean
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
-  const faulty = issues.some((i) => i.path.startsWith(prefix))
-  // Un problème à l'intérieur ne doit pas rester caché. La réponse reste ouverte
+  // Un problème à l'intérieur ne doit pas rester caché. La partie reste ouverte
   // une fois corrigée : elle ne se referme pas sous les doigts.
   if (faulty && !open) setOpen(true)
 
@@ -574,32 +792,55 @@ function ReplyEditor({
         onClick={() => setOpen(!open)}
       >
         <span className="min-w-0 truncate">
-          {t("messages.reply")}
-          <span className="ml-2 font-normal text-muted-foreground">{summary(reply) || t("messages.replyEmpty")}</span>
+          {title}
+          <span className="ml-2 font-normal text-muted-foreground">{preview}</span>
         </span>
         {open ? <UncollapseIcon /> : <CollapseIcon />}
       </Button>
-      {open && (
-        <>
-          <p className="px-1 text-xs text-muted-foreground">{t("messages.replyHint")}</p>
-          <ColorPicker
-            value={reply.accent_color === null ? null : `#${reply.accent_color.toString(16).padStart(6, "0").toUpperCase()}`}
-            onChange={(hex) => onChange((r) => ({ ...r, accent_color: hex ? parseInt(hex.slice(1), 16) : null }))}
-            defaultColor="#2B2D31"
-            allowReset
-            resetLabel={t("messages.noColor")}
-          />
-          <BlockList
-            blocks={reply.blocks}
-            onChange={(change) => onChange((r) => ({ ...r, blocks: change(r.blocks) }))}
-            issues={issues}
-            prefix={prefix}
-            guildId={guildId}
-            inReply
-          />
-        </>
-      )}
+      {open && children}
     </div>
+  )
+}
+
+/** Le conteneur qu'un bouton, une option ou une action répond. */
+function ReplyEditor({
+  reply,
+  onChange,
+  issues,
+  prefix,
+  guildId,
+}: {
+  reply: Reply
+  onChange: (change: (reply: Reply) => Reply) => void
+  issues: Issue[]
+  prefix: string
+  guildId: string
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <Foldable
+      title={t("messages.reply")}
+      preview={summary(reply) || t("messages.replyEmpty")}
+      faulty={issues.some((i) => i.path.startsWith(prefix))}
+    >
+      <p className="px-1 text-xs text-muted-foreground">{t("messages.replyHint")}</p>
+      <ColorPicker
+        value={reply.accent_color === null ? null : `#${reply.accent_color.toString(16).padStart(6, "0").toUpperCase()}`}
+        onChange={(hex) => onChange((r) => ({ ...r, accent_color: hex ? parseInt(hex.slice(1), 16) : null }))}
+        defaultColor="#2B2D31"
+        allowReset
+        resetLabel={t("messages.noColor")}
+      />
+      <BlockList
+        blocks={reply.blocks}
+        onChange={(change) => onChange((r) => ({ ...r, blocks: change(r.blocks) }))}
+        issues={issues}
+        prefix={prefix}
+        guildId={guildId}
+        inReply
+      />
+    </Foldable>
   )
 }
 
