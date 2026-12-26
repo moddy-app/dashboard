@@ -1,14 +1,18 @@
 import {
+  BUTTON_STYLES,
   LIMITS,
-  REPLY_STYLES,
+  ROLE_MODES,
+  type ButtonStyle,
   type CollapsibleEntry,
   type CustomMessage,
   type MenuAction,
   type MessageBlock,
   type MessageButton,
+  type MessageContent,
+  type MessageEffect,
   type MessageImage,
-  type Reply,
-  type ReplyStyle,
+  type MessageSender,
+  type RoleMode,
   type SelectOption,
 } from "@/lib/custom-messages"
 
@@ -78,57 +82,95 @@ function image(value: unknown, path: string): MessageImage {
   const data = object(value, path, ["url", "description", "spoiler"])
   return {
     url: string(data.url, join(path, "url"), LIMITS.imageUrl),
-    description: string(data.description, join(path, "description"), 1024, ""),
+    description: string(data.description, join(path, "description"), LIMITS.imageDescription, ""),
     spoiler: boolean(data.spoiler, join(path, "spoiler"), false),
   }
 }
 
+function effect(value: unknown, path: string): MessageEffect {
+  const any = object(value, path, Object.keys((value ?? {}) as Fields))
+  const id = (item: unknown, at: string) => {
+    const text = string(item, at, 20)
+    if (!/^\d{15,20}$/.test(text)) fail("effect_incomplete", at)
+    return text
+  }
+  switch (any.type) {
+    case "role": {
+      const data = object(value, path, ["type", "mode", "role_ids"])
+      const mode = data.mode ?? "toggle"
+      if (!ROLE_MODES.includes(mode as RoleMode)) fail("shape", join(path, "mode"))
+      return { type: "role", mode: mode as RoleMode, role_ids: list(data.role_ids, join(path, "role_ids"), LIMITS.effectRoles, id) }
+    }
+    case "message": {
+      const data = object(value, path, ["type", "channel_id", "content"])
+      return {
+        type: "message",
+        channel_id: id(data.channel_id, join(path, "channel_id")),
+        content: string(data.content, join(path, "content"), LIMITS.effectText),
+      }
+    }
+    case "ticket": {
+      const data = object(value, path, ["type", "category"])
+      return { type: "ticket", category: string(data.category, join(path, "category"), 80) }
+    }
+    default:
+      return fail("shape", join(path, "type"))
+  }
+}
+
+function effects(value: unknown, path: string): MessageEffect[] {
+  if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) return []
+  const all = list(value, path, LIMITS.effects, effect)
+  for (const type of ["message", "ticket"]) if (all.filter((e) => e.type === type).length > 1) fail("effect_twice", path)
+  return all
+}
+
+type Click = { url: string } | { url: null; reply: MessageContent | null; effects: MessageEffect[] }
+
+/** Un lien, ou une réponse et / ou des effets ; jamais les deux. */
+function click(data: Fields, path: string, inReply: boolean): Click {
+  const done = effects(data.effects, join(path, "effects"))
+  const answer = data.reply === undefined || data.reply === null ? null : content(data.reply, join(path, "reply"), true)
+  const acts = answer !== null || done.length > 0
+  if (typeof data.url === "string" ? acts : !acts) fail("button_action", path)
+  if (typeof data.url === "string") return { url: string(data.url, join(path, "url"), LIMITS.buttonUrl) }
+  if (data.url !== undefined && data.url !== null) fail("shape", join(path, "url"))
+  if (inReply) fail("reply_interactive", path)
+  return { url: null, reply: answer, effects: done }
+}
+
 function button(value: unknown, path: string, inReply: boolean): MessageButton {
-  const data = object(value, path, ["label", "emoji", "url", "style", "reply", "menu"])
+  const data = object(value, path, ["label", "emoji", "url", "style", "reply", "effects", "disabled", "menu"])
+  const disabled = boolean(data.disabled, join(path, "disabled"), false)
   if (data.menu !== undefined && data.menu !== null) {
-    if (data.url || data.reply) fail("button_action", path)
+    if (data.url || data.reply || (Array.isArray(data.effects) && data.effects.length > 0)) fail("button_action", path)
     return {
       label: "",
       emoji: null,
       url: null,
+      disabled,
       menu: list(data.menu, join(path, "menu"), LIMITS.actions, (item, at) => action(item, at, inReply)),
     }
   }
-  const label = string(data.label, join(path, "label"), LIMITS.label, "")
-  const icon = emoji(data.emoji, join(path, "emoji"))
-  const isLink = data.url !== undefined && data.url !== null
-  const answers = data.reply !== undefined && data.reply !== null
-  if (isLink === answers) fail("button_action", path)
-  if (isLink) return { label, emoji: icon, url: string(data.url, join(path, "url"), LIMITS.buttonUrl) }
-  if (inReply) fail("reply_interactive", path)
   const style = data.style ?? "secondary"
-  if (!REPLY_STYLES.includes(style as ReplyStyle)) fail("shape", join(path, "style"))
+  if (!BUTTON_STYLES.includes(style as ButtonStyle)) fail("shape", join(path, "style"))
   return {
-    label,
-    emoji: icon,
-    url: null,
-    style: style as ReplyStyle,
-    reply: reply(data.reply, join(path, "reply")),
+    label: string(data.label, join(path, "label"), LIMITS.label, ""),
+    emoji: emoji(data.emoji, join(path, "emoji")),
+    style: style as ButtonStyle,
+    disabled,
+    ...click(data, path, inReply),
   }
 }
 
 function action(value: unknown, path: string, inReply: boolean): MenuAction {
-  const data = object(value, path, ["label", "description", "emoji", "danger", "url", "reply"])
-  const base = {
+  const data = object(value, path, ["label", "description", "emoji", "danger", "url", "reply", "effects"])
+  return {
     label: string(data.label, join(path, "label"), LIMITS.label),
     description: string(data.description, join(path, "description"), LIMITS.actionDescription, ""),
     emoji: emoji(data.emoji, join(path, "emoji")),
-  }
-  const isLink = data.url !== undefined && data.url !== null
-  const answers = data.reply !== undefined && data.reply !== null
-  if (isLink === answers) fail("button_action", path)
-  if (isLink) return { ...base, danger: false, url: string(data.url, join(path, "url"), LIMITS.buttonUrl) }
-  if (inReply) fail("reply_interactive", path)
-  return {
-    ...base,
     danger: boolean(data.danger, join(path, "danger"), false),
-    url: null,
-    reply: reply(data.reply, join(path, "reply")),
+    ...click(data, path, inReply),
   }
 }
 
@@ -142,23 +184,24 @@ function entry(value: unknown, path: string, inReply: boolean): CollapsibleEntry
       data.blocks,
       join(path, "blocks"),
       LIMITS.blocks,
-      (item, at) => block(item, at, inReply, true),
+      (item, at) => block(item, at, inReply, "entry"),
       "block_count"
     ),
   }
 }
 
 function option(value: unknown, path: string): SelectOption {
-  const data = object(value, path, ["label", "description", "emoji", "reply"])
+  const data = object(value, path, ["label", "description", "emoji", "reply", "effects"])
+  const done = click({ reply: data.reply, effects: data.effects }, path, false)
   return {
     label: string(data.label, join(path, "label"), LIMITS.optionLabel),
     description: string(data.description, join(path, "description"), LIMITS.optionDescription, ""),
     emoji: emoji(data.emoji, join(path, "emoji")),
-    reply: reply(data.reply, join(path, "reply")),
+    ...("reply" in done ? { reply: done.reply, effects: done.effects } : {}),
   }
 }
 
-function block(value: unknown, path: string, inReply: boolean, folded = false): MessageBlock {
+function block(value: unknown, path: string, inReply: boolean, inside: "message" | "container" | "entry" = "message"): MessageBlock {
   const any = object(value, path, Object.keys((value ?? {}) as Fields))
   const text = (item: unknown, at: string) => string(item, at, LIMITS.text)
   switch (any.type) {
@@ -208,34 +251,51 @@ function block(value: unknown, path: string, inReply: boolean, folded = false): 
     }
     case "collapsible": {
       // Pas de repliable dans un repliable.
-      if (folded) fail("shape", join(path, "type"))
+      if (inside === "entry") fail("shape", join(path, "type"))
       const data = object(value, path, ["type", "items"])
       return {
         type: "collapsible",
         items: list(data.items, join(path, "items"), LIMITS.items, (item, at) => entry(item, at, inReply)),
       }
     }
+    case "container": {
+      if (inside !== "message") fail("nested_container", path)
+      const data = object(value, path, ["type", "accent_color", "spoiler", "blocks"])
+      return { type: "container", ...frame(data, path), blocks: blocks(data.blocks, path, inReply, "container") }
+    }
     default:
       return fail("shape", join(path, "type"))
   }
 }
 
-function container(value: unknown, path: string, inReply: boolean): Reply {
-  const data = object(value, path, ["accent_color", "spoiler", "blocks"])
+const frame = (data: Fields, path: string) => ({
+  accent_color: color(data.accent_color, join(path, "accent_color")),
+  spoiler: boolean(data.spoiler, join(path, "spoiler"), false),
+})
+
+const blocks = (value: unknown, path: string, inReply: boolean, inside: "message" | "container") =>
+  list(value, join(path, "blocks"), LIMITS.blocks, (item, at) => block(item, at, inReply, inside), "block_count")
+
+/** Un message ou une réponse. */
+function content(value: unknown, path: string, inReply: boolean): MessageContent {
+  const data = object(value, path, ["framed", "accent_color", "spoiler", "blocks", ...(inReply ? [] : ["sender"])])
+  const framed = boolean(data.framed, join(path, "framed"), true)
   return {
-    accent_color: color(data.accent_color, join(path, "accent_color")),
-    spoiler: boolean(data.spoiler, join(path, "spoiler"), false),
-    blocks: list(
-      data.blocks,
-      join(path, "blocks"),
-      LIMITS.blocks,
-      (item, at) => block(item, at, inReply),
-      "block_count"
-    ),
+    framed,
+    ...frame(data, path),
+    // Un cadre ne se met pas dans un autre cadre.
+    blocks: blocks(data.blocks, path, inReply, framed ? "container" : "message"),
   }
 }
 
-const reply = (value: unknown, path: string) => container(value, path, true)
+function sender(value: unknown): MessageSender | null {
+  if (value === undefined || value === null) return null
+  const data = object(value, "sender", ["name", "avatar_url"])
+  return {
+    name: string(data.name, "sender.name", LIMITS.senderName, ""),
+    avatar_url: data.avatar_url === undefined || data.avatar_url === null ? null : string(data.avatar_url, "sender.avatar_url", LIMITS.imageUrl),
+  }
+}
 
 export function parseMessage(source: string): CustomMessage {
   let value: unknown
@@ -244,5 +304,6 @@ export function parseMessage(source: string): CustomMessage {
   } catch {
     throw new JsonMessageError("syntax")
   }
-  return container(value, "", false)
+  const message = content(value, "", false)
+  return { sender: sender((value as Fields).sender), ...message }
 }

@@ -1,12 +1,16 @@
-import type { TranscriptComponent } from "@/types/transcripts"
-
-// Messages perso (MDY-233) : le format est celui du bot et du backend
+// Messages perso : le format est celui du bot et du backend
 // (`core/custommessages/model.py` côté bot). Une limite changée là-bas se
 // reporte ici.
+//
+// Deux formes. Le **message** (`CustomMessage`) est le JSON de l'API. Le
+// **brouillon** (`Draft`) est ce que l'éditeur manipule : chaque élément y porte
+// une `key`, un cadre est toujours un bloc `container`, et un bouton garde ce
+// qu'on a écrit dans ses autres modes (changer d'avis ne perd rien).
 
 export const LIMITS = {
   blocks: 25,
-  components: 30,
+  components: 40,
+  replyComponents: 39,
   text: 3800,
   images: 10,
   buttons: 5,
@@ -15,17 +19,24 @@ export const LIMITS = {
   replies: 25,
   items: 10,
   actions: 8,
+  effects: 5,
+  effectRoles: 5,
+  effectText: 1500,
   itemLabel: 100,
   itemDescription: 100,
   actionDescription: 100,
   buttonUrl: 512,
   imageUrl: 2048,
+  imageDescription: 1024,
   label: 80,
   optionLabel: 100,
   optionDescription: 100,
   placeholder: 150,
   templateName: 80,
+  senderName: 80,
 } as const
+
+/* ------------------------------------------------------ forme de l'API */
 
 export interface MessageImage {
   url: string
@@ -33,47 +44,52 @@ export interface MessageImage {
   spoiler?: boolean
 }
 
-export const REPLY_STYLES = ["secondary", "primary", "success", "danger"] as const
-export type ReplyStyle = (typeof REPLY_STYLES)[number]
+export const BUTTON_STYLES = ["secondary", "primary", "success", "danger"] as const
+export type ButtonStyle = (typeof BUTTON_STYLES)[number]
 
-/** Le conteneur que répond un bouton ou une option, à la personne qui clique. */
-export interface Reply {
-  accent_color: number | null
-  spoiler: boolean
+export const ROLE_MODES = ["toggle", "add", "remove"] as const
+export type RoleMode = (typeof ROLE_MODES)[number]
+
+/** Ce qu'un clic fait sur le serveur. */
+export type MessageEffect =
+  | { type: "role"; mode: RoleMode; role_ids: string[] }
+  | { type: "message"; channel_id: string; content: string }
+  | { type: "ticket"; category: string }
+
+/** Le contenu commun à un message et à une réponse. */
+export interface MessageContent {
+  /** `true` : un cadre autour de tout. `false` : les cadres sont des blocs `container`. */
+  framed?: boolean
+  accent_color?: number | null
+  spoiler?: boolean
   blocks: MessageBlock[]
 }
 
-/**
- * Un lien (`url` renseignée) ou un bouton à réponse (`url` nulle). En cours
- * d'édition, `reply` est gardée même en mode lien : changer d'avis ne perd rien.
- */
+export type Reply = MessageContent
+
 export interface MessageButton {
-  key?: string
   label: string
   emoji: string | null
-  url: string | null
-  style?: ReplyStyle | null
+  url?: string | null
+  style?: ButtonStyle | null
   reply?: Reply | null
+  effects?: MessageEffect[]
+  disabled?: boolean
   /** Renseigné : c'est le bouton « … », sans libellé ni couleur. */
   menu?: MenuAction[] | null
-  /** Le menu mis de côté quand on essaie une autre action ; ne part pas à l'API. */
-  savedMenu?: MenuAction[] | null
 }
 
-/** Une ligne d'un menu « … » : un lien, ou une action à réponse. */
 export interface MenuAction {
-  key?: string
   label: string
   description: string
   emoji: string | null
-  danger: boolean
-  url: string | null
+  danger?: boolean
+  url?: string | null
   reply?: Reply | null
+  effects?: MessageEffect[]
 }
 
-/** Une partie d'un bloc repliable. */
 export interface CollapsibleEntry {
-  key?: string
   label: string
   description: string
   expanded: boolean
@@ -81,36 +97,33 @@ export interface CollapsibleEntry {
 }
 
 export interface SelectOption {
-  key?: string
   label: string
   description: string
   emoji: string | null
-  reply: Reply
+  reply?: Reply | null
+  effects?: MessageEffect[]
 }
 
-/** `key` ne sert qu'à React et ne part pas à l'API. */
-export type MessageBlock = { key?: string } & (
+export type MessageBlock =
   | { type: "text"; content: string }
   | { type: "separator"; line: boolean; large: boolean }
   | { type: "gallery"; images: MessageImage[] }
-  | { type: "section"; texts: string[]; thumbnail: MessageImage | null; button: MessageButton | null }
+  | { type: "section"; texts: string[]; thumbnail?: MessageImage | null; button?: MessageButton | null }
   | { type: "buttons"; buttons: MessageButton[] }
   | { type: "select"; placeholder: string; options: SelectOption[] }
   | { type: "collapsible"; items: CollapsibleEntry[] }
-)
+  | { type: "container"; accent_color: number | null; spoiler: boolean; blocks: MessageBlock[] }
 
 export type BlockType = MessageBlock["type"]
 
-export interface CustomMessage {
-  accent_color: number | null
-  spoiler: boolean
-  blocks: MessageBlock[]
+export interface MessageSender {
+  name: string
+  avatar_url: string | null
 }
 
-export interface Draft {
-  accent_color: number | null
-  spoiler: boolean
-  blocks: MessageBlock[]
+export interface CustomMessage extends MessageContent {
+  /** Le message part alors par un webhook, sous ce nom et cette image. */
+  sender?: MessageSender | null
 }
 
 export interface MessageTemplate {
@@ -134,10 +147,127 @@ export interface SentMessage {
   url: string
 }
 
+/* ------------------------------------------------------------ brouillon */
+
+interface Keyed {
+  key: string
+}
+
+export interface DraftText extends Keyed {
+  content: string
+}
+
+export interface DraftImage extends Keyed {
+  url: string
+  description: string
+  spoiler: boolean
+}
+
+export type DraftEffect = Keyed &
+  (
+    | { type: "role"; mode: RoleMode; role_ids: string[] }
+    | { type: "message"; channel_id: string | null; content: string }
+    | { type: "ticket"; category: string | null }
+  )
+
+/** Ce que fait un clic : ouvrir un lien, agir (réponse, effets), ou dérouler un menu. */
+export type ClickMode = "link" | "act" | "menu"
+
+interface Clickable extends Keyed {
+  mode: ClickMode
+  url: string
+  reply: Doc | null
+  effects: DraftEffect[]
+}
+
+export interface DraftButton extends Clickable {
+  label: string
+  emoji: string | null
+  style: ButtonStyle
+  disabled: boolean
+  menu: DraftAction[]
+}
+
+export interface DraftAction extends Clickable {
+  label: string
+  description: string
+  emoji: string | null
+  danger: boolean
+}
+
+export interface DraftOption extends Clickable {
+  label: string
+  description: string
+  emoji: string | null
+}
+
+export interface DraftEntry extends Keyed {
+  label: string
+  description: string
+  expanded: boolean
+  blocks: DraftBlock[]
+}
+
+export type DraftBlock = Keyed &
+  (
+    | { type: "text"; content: string }
+    | { type: "separator"; line: boolean; large: boolean }
+    | { type: "gallery"; images: DraftImage[] }
+    | { type: "section"; texts: DraftText[]; accessory: "image" | "button"; thumbnail: DraftImage; button: DraftButton }
+    | { type: "buttons"; buttons: DraftButton[] }
+    | { type: "select"; placeholder: string; options: DraftOption[] }
+    | { type: "collapsible"; items: DraftEntry[] }
+    | { type: "container"; accent_color: number | null; spoiler: boolean; blocks: DraftBlock[] }
+  )
+
+export type BlockOf<T extends BlockType> = Extract<DraftBlock, { type: T }>
+
+/** Un message ou une réponse, tel qu'on l'édite. */
+export interface Doc extends Keyed {
+  blocks: DraftBlock[]
+}
+
+export interface Draft extends Doc {
+  sender: { name: string; avatar_url: string }
+}
+
+/** Clé du brouillon entier, et sélection de l'expéditeur. */
+export const ROOT = "root"
+export const SENDER = "sender"
+
 let counter = 0
 const nextKey = () => `k${++counter}`
 
-export function newBlock(type: BlockType): MessageBlock {
+/* ---------------------------------------------------- nouveaux éléments */
+
+export const newText = (): DraftText => ({ key: nextKey(), content: "" })
+export const newImage = (): DraftImage => ({ key: nextKey(), url: "", description: "", spoiler: false })
+export const newReply = (): Doc => ({ key: nextKey(), blocks: [newBlock("text")] })
+
+const click = (mode: ClickMode): Clickable => ({ key: nextKey(), mode, url: "", reply: null, effects: [] })
+
+export function newButton(mode: ClickMode = "link", label = ""): DraftButton {
+  return { ...click(mode), label, emoji: null, style: mode === "act" ? "primary" : "secondary", disabled: false, menu: [] }
+}
+
+export const newAction = (mode: ClickMode = "link"): DraftAction => ({ ...click(mode), label: "", description: "", emoji: null, danger: false })
+export const newOption = (): DraftOption => ({ ...click("act"), label: "", description: "", emoji: null })
+export const newEntry = (): DraftEntry => ({
+  key: nextKey(),
+  label: "",
+  description: "",
+  expanded: false,
+  blocks: [newBlock("text")],
+})
+
+export function newEffect(type: MessageEffect["type"]): DraftEffect {
+  const key = nextKey()
+  if (type === "role") return { key, type, mode: "toggle", role_ids: [] }
+  if (type === "message") return { key, type, channel_id: null, content: "" }
+  return { key, type, category: null }
+}
+
+export function newBlock(type: BlockType): DraftBlock {
   const key = nextKey()
   switch (type) {
     case "text":
@@ -145,125 +275,351 @@ export function newBlock(type: BlockType): MessageBlock {
     case "separator":
       return { key, type, line: true, large: false }
     case "gallery":
-      return { key, type, images: [{ url: "" }] }
+      return { key, type, images: [newImage()] }
     case "section":
-      return { key, type, texts: [""], thumbnail: { url: "" }, button: null }
+      return { key, type, texts: [newText()], accessory: "image", thumbnail: newImage(), button: newButton() }
     case "buttons":
       return { key, type, buttons: [newButton()] }
     case "select":
       return { key, type, placeholder: "", options: [newOption()] }
     case "collapsible":
       return { key, type, items: [newEntry()] }
+    case "container":
+      return { key, type, accent_color: null, spoiler: false, blocks: [newBlock("text")] }
   }
 }
 
-export function newEntry(): CollapsibleEntry {
-  return { key: nextKey(), label: "", description: "", expanded: false, blocks: [newBlock("text")] }
+/* ----------------------------------------------- message ⇄ brouillon */
+
+const draftImage = (image: MessageImage): DraftImage => ({
+  key: nextKey(),
+  url: image.url,
+  description: image.description ?? "",
+  spoiler: image.spoiler ?? false,
+})
+
+function draftClick(source: { url?: string | null; reply?: Reply | null; effects?: MessageEffect[] }, menu = false): Clickable {
+  return {
+    key: nextKey(),
+    mode: menu ? "menu" : typeof source.url === "string" ? "link" : "act",
+    url: source.url ?? "",
+    reply: source.reply ? toDoc(source.reply) : null,
+    effects: (source.effects ?? []).map((effect) => ({ ...structuredClone(effect), key: nextKey() })),
+  }
 }
 
-export function newAction(): MenuAction {
-  return { key: nextKey(), label: "", description: "", emoji: null, danger: false, url: "" }
+const draftButton = (b: MessageButton): DraftButton => ({
+  ...draftClick(b, !!b.menu),
+  label: b.label ?? "",
+  emoji: b.emoji ?? null,
+  style: b.style ?? "secondary",
+  disabled: b.disabled ?? false,
+  menu: (b.menu ?? []).map((a) => ({
+    ...draftClick(a),
+    label: a.label,
+    description: a.description ?? "",
+    emoji: a.emoji ?? null,
+    danger: a.danger ?? false,
+  })),
+})
+
+function draftBlock(block: MessageBlock): DraftBlock {
+  const key = nextKey()
+  switch (block.type) {
+    case "text":
+    case "separator":
+      return { ...block, key }
+    case "gallery":
+      return { key, type: "gallery", images: block.images.map(draftImage) }
+    case "section":
+      return {
+        key,
+        type: "section",
+        texts: block.texts.map((content) => ({ key: nextKey(), content })),
+        accessory: block.button ? "button" : "image",
+        thumbnail: block.thumbnail ? draftImage(block.thumbnail) : newImage(),
+        button: block.button ? draftButton(block.button) : newButton(),
+      }
+    case "buttons":
+      return { key, type: "buttons", buttons: block.buttons.map(draftButton) }
+    case "select":
+      return {
+        key,
+        type: "select",
+        placeholder: block.placeholder ?? "",
+        options: block.options.map((o) => ({
+          ...draftClick(o),
+          label: o.label,
+          description: o.description ?? "",
+          emoji: o.emoji ?? null,
+        })),
+      }
+    case "collapsible":
+      return {
+        key,
+        type: "collapsible",
+        items: block.items.map((i) => ({
+          key: nextKey(),
+          label: i.label,
+          description: i.description ?? "",
+          expanded: i.expanded ?? false,
+          blocks: i.blocks.map(draftBlock),
+        })),
+      }
+    case "container":
+      return {
+        key,
+        type: "container",
+        accent_color: block.accent_color ?? null,
+        spoiler: block.spoiler ?? false,
+        blocks: block.blocks.map(draftBlock),
+      }
+  }
 }
 
-export function newReply(): Reply {
-  return { accent_color: null, spoiler: false, blocks: [newBlock("text")] }
+function toDoc(content: MessageContent): Doc {
+  const blocks = content.blocks.map(draftBlock)
+  // Un message « encadré » est un message dont le seul bloc est un cadre.
+  const framed: DraftBlock[] = [
+    { key: nextKey(), type: "container", accent_color: content.accent_color ?? null, spoiler: content.spoiler ?? false, blocks },
+  ]
+  return { key: nextKey(), blocks: (content.framed ?? true) ? framed : blocks }
 }
 
-export function newButton(): MessageButton {
-  return { key: nextKey(), label: "", url: "", emoji: null }
-}
-
-export function newOption(): SelectOption {
-  return { key: nextKey(), label: "", description: "", emoji: null, reply: newReply() }
+export function toDraft(message: CustomMessage): Draft {
+  return {
+    ...toDoc(message),
+    key: ROOT,
+    sender: { name: message.sender?.name ?? "", avatar_url: message.sender?.avatar_url ?? "" },
+  }
 }
 
 export function emptyDraft(): Draft {
-  return { accent_color: null, spoiler: false, blocks: [newBlock("text")] }
+  return { key: ROOT, blocks: [newBlock("container")], sender: { name: "", avatar_url: "" } }
 }
 
-/** Copie d'un message reçu, avec les clés dont l'éditeur a besoin à tous les niveaux. */
-export function toDraft(message: CustomMessage): Draft {
-  const action = (a: MenuAction): MenuAction => ({
-    ...a,
-    key: nextKey(),
-    url: a.url ?? null,
-    reply: a.reply ? toDraft(a.reply) : null,
-  })
-  const button = (b: MessageButton): MessageButton => ({
-    ...b,
-    key: nextKey(),
-    url: b.url ?? null,
-    reply: b.reply ? toDraft(b.reply) : null,
-    menu: b.menu ? b.menu.map(action) : null,
-  })
-  const draftBlock = (source: MessageBlock): MessageBlock => {
-    const block = { ...structuredClone(source), key: nextKey() }
-    if (block.type === "buttons") block.buttons = block.buttons.map(button)
-    if (block.type === "section") block.button = block.button ? button(block.button) : null
-    if (block.type === "select") {
-      block.options = block.options.map((o) => ({ ...o, key: nextKey(), reply: toDraft(o.reply) }))
+const cleanImage = ({ url, description, spoiler }: DraftImage): MessageImage => ({ url: url.trim(), description, spoiler })
+
+const cleanEffect = (effect: DraftEffect): MessageEffect => {
+  if (effect.type === "role") return { type: "role", mode: effect.mode, role_ids: effect.role_ids }
+  if (effect.type === "message") return { type: "message", channel_id: effect.channel_id ?? "", content: effect.content }
+  return { type: "ticket", category: effect.category ?? "" }
+}
+
+/** Seul le mode choisi part : ce qu'on avait écrit dans l'autre reste dans l'éditeur. */
+const cleanClick = (c: Clickable) =>
+  c.mode === "link"
+    ? { url: c.url.trim() }
+    : { url: null, reply: c.reply ? toContent(c.reply) : null, effects: c.effects.map(cleanEffect) }
+
+const cleanButton = (b: DraftButton): MessageButton => {
+  if (b.mode === "menu") {
+    return {
+      label: "",
+      emoji: null,
+      url: null,
+      disabled: b.disabled,
+      menu: b.menu.map((a) => ({
+        label: a.label,
+        description: a.description,
+        emoji: a.emoji,
+        danger: a.mode === "act" && a.danger,
+        ...cleanClick(a),
+      })),
     }
-    if (block.type === "collapsible") {
-      block.items = block.items.map((i) => ({ ...i, key: nextKey(), blocks: i.blocks.map(draftBlock) }))
-    }
-    return block
   }
-  return {
-    accent_color: message.accent_color ?? null,
-    spoiler: message.spoiler ?? false,
-    blocks: message.blocks.map(draftBlock),
+  const style = b.mode === "act" ? { style: b.style } : {}
+  return { label: b.label, emoji: b.emoji, disabled: b.disabled, ...style, ...cleanClick(b) }
+}
+
+function cleanBlock(block: DraftBlock): MessageBlock {
+  switch (block.type) {
+    case "text":
+      return { type: "text", content: block.content }
+    case "separator":
+      return { type: "separator", line: block.line, large: block.large }
+    case "gallery":
+      return { type: "gallery", images: block.images.map(cleanImage) }
+    case "section":
+      return {
+        type: "section",
+        texts: block.texts.map((t) => t.content),
+        ...(block.accessory === "image" ? { thumbnail: cleanImage(block.thumbnail) } : { button: cleanButton(block.button) }),
+      }
+    case "buttons":
+      return { type: "buttons", buttons: block.buttons.map(cleanButton) }
+    case "select":
+      return {
+        type: "select",
+        placeholder: block.placeholder,
+        options: block.options.map((o) => ({
+          label: o.label,
+          description: o.description,
+          emoji: o.emoji,
+          reply: o.reply ? toContent(o.reply) : null,
+          effects: o.effects.map(cleanEffect),
+        })),
+      }
+    case "collapsible":
+      return {
+        type: "collapsible",
+        items: block.items.map((i) => ({
+          label: i.label,
+          description: i.description,
+          expanded: i.expanded,
+          blocks: i.blocks.map(cleanBlock),
+        })),
+      }
+    case "container":
+      return {
+        type: "container",
+        accent_color: block.accent_color,
+        spoiler: block.spoiler,
+        blocks: block.blocks.map(cleanBlock),
+      }
   }
 }
 
-/** Ce qui part à l'API : sans les clés, et un bouton avec son seul mode. */
+function toContent(doc: Doc): MessageContent {
+  const only = doc.blocks.length === 1 ? doc.blocks[0] : null
+  if (only?.type === "container") {
+    return { framed: true, accent_color: only.accent_color, spoiler: only.spoiler, blocks: only.blocks.map(cleanBlock) }
+  }
+  return { framed: false, accent_color: null, spoiler: false, blocks: doc.blocks.map(cleanBlock) }
+}
+
+/** Ce qui part à l'API. */
 export function toMessage(draft: Draft): CustomMessage {
-  const action = (a: MenuAction): MenuAction => {
-    const base = { label: a.label, description: a.description, emoji: a.emoji }
-    return a.url !== null
-      ? { ...base, danger: false, url: a.url.trim() }
-      : { ...base, danger: a.danger, url: null, reply: toMessage(a.reply ?? newReply()) }
-  }
-  const button = (b: MessageButton): MessageButton => {
-    if (b.menu) return { label: "", emoji: null, url: null, menu: b.menu.map(action) }
-    return b.url !== null
-      ? { label: b.label, emoji: b.emoji, url: b.url.trim() }
-      : {
-          label: b.label,
-          emoji: b.emoji,
-          url: null,
-          style: b.style ?? "secondary",
-          reply: toMessage(b.reply ?? newReply()),
-        }
-  }
-  const clean = (source: MessageBlock): MessageBlock => {
-    const block = { ...source }
-    delete block.key
-    if (block.type === "buttons") block.buttons = block.buttons.map(button)
-    if (block.type === "section") block.button = block.button ? button(block.button) : null
-    if (block.type === "select") {
-      block.options = block.options.map((o) => ({
-        label: o.label,
-        description: o.description,
-        emoji: o.emoji,
-        reply: toMessage(o.reply),
-      }))
-    }
-    if (block.type === "collapsible") {
-      block.items = block.items.map((i) => ({
-        label: i.label,
-        description: i.description,
-        expanded: i.expanded,
-        blocks: i.blocks.map(clean),
-      }))
-    }
-    return block
-  }
-  return {
-    accent_color: draft.accent_color,
-    spoiler: draft.spoiler,
-    blocks: draft.blocks.map(clean),
-  }
+  const name = draft.sender.name.trim()
+  const avatar_url = draft.sender.avatar_url.trim() || null
+  return { sender: name || avatar_url ? { name, avatar_url } : null, ...toContent(draft) }
 }
+
+/* ------------------------------------------------ retrouver un élément */
+
+export type PlaceKind = "block" | "text" | "image" | "button" | "action" | "option" | "entry"
+
+export type PlaceNode = DraftBlock | DraftText | DraftImage | DraftButton | DraftAction | DraftOption | DraftEntry
+
+/** Où se trouve un élément : ses voisins, ce qui le contient, et le message ou la réponse. */
+export interface Place {
+  kind: PlaceKind
+  node: PlaceNode
+  /** Ses voisins ; `null` pour un élément unique (l'accessoire d'une section). */
+  list: PlaceNode[] | null
+  index: number
+  /** L'élément qui le contient, ou la clé du message / de la réponse. */
+  parent: string
+  /** Message (`ROOT`) ou réponse où il est écrit. */
+  doc: string
+}
+
+export interface DocPlace {
+  doc: Doc
+  /** Le bouton, l'option ou l'action qui l'affiche ; `null` pour le message. */
+  owner: string | null
+}
+
+export interface DraftIndex {
+  places: Map<string, Place>
+  docs: Map<string, DocPlace>
+}
+
+export function indexDraft(draft: Draft): DraftIndex {
+  const places = new Map<string, Place>()
+  const docs = new Map<string, DocPlace>()
+
+  const list = <T extends PlaceNode>(kind: PlaceKind, nodes: T[], parent: string, doc: string, inside?: (node: T) => void) =>
+    nodes.forEach((node, index) => {
+      places.set(node.key, { kind, node, list: nodes, index, parent, doc })
+      inside?.(node)
+    })
+  const clickable = (node: Clickable) => {
+    if (node.reply) walkDoc(node.reply, node.key)
+  }
+  const button = (b: DraftButton, doc: string) => {
+    clickable(b)
+    list("action", b.menu, b.key, doc, clickable)
+  }
+  const blocks = (nodes: DraftBlock[], parent: string, doc: string) =>
+    list("block", nodes, parent, doc, (block) => {
+      if (block.type === "gallery") list("image", block.images, block.key, doc)
+      if (block.type === "section") {
+        list("text", block.texts, block.key, doc)
+        const single = { list: null, index: 0, parent: block.key, doc }
+        places.set(block.thumbnail.key, { kind: "image", node: block.thumbnail, ...single })
+        places.set(block.button.key, { kind: "button", node: block.button, ...single })
+        button(block.button, doc)
+      }
+      if (block.type === "buttons") list("button", block.buttons, block.key, doc, (b) => button(b, doc))
+      if (block.type === "select") list("option", block.options, block.key, doc, clickable)
+      if (block.type === "collapsible") list("entry", block.items, block.key, doc, (e) => blocks(e.blocks, e.key, doc))
+      if (block.type === "container") blocks(block.blocks, block.key, doc)
+    })
+  const walkDoc = (doc: Doc, owner: string | null) => {
+    docs.set(doc.key, { doc, owner })
+    blocks(doc.blocks, doc.key, doc.key)
+  }
+
+  walkDoc(draft, null)
+  return { places, docs }
+}
+
+/** La liste de blocs d'un message, d'une réponse, d'un cadre ou d'une partie repliable. */
+export function blocksIn(index: DraftIndex, key: string): DraftBlock[] | null {
+  const doc = index.docs.get(key)
+  if (doc) return doc.doc.blocks
+  const node = index.places.get(key)?.node
+  return node && "blocks" in node ? node.blocks : null
+}
+
+/** Ce qu'on peut ajouter dans cette liste. */
+export function allowedBlocks(index: DraftIndex, key: string): BlockType[] {
+  const place = index.places.get(key)
+  const doc = place?.doc ?? key
+  const all: BlockType[] = ["text", "section", "buttons", "select", "gallery", "separator", "collapsible", "container"]
+  return all.filter((type) => {
+    if (type === "container") return !place
+    if (type === "collapsible") return place?.kind !== "entry"
+    // Une réponse ne répond pas à son tour.
+    if (type === "select") return doc === ROOT
+    return true
+  })
+}
+
+/** Copie avec de nouvelles clés, à tous les niveaux. */
+export function cloneNode<T>(node: T): T {
+  const copy = structuredClone(node)
+  const renew = (value: unknown) => {
+    if (Array.isArray(value)) value.forEach(renew)
+    else if (value && typeof value === "object") {
+      if ("key" in value) (value as Keyed).key = nextKey()
+      Object.values(value).forEach(renew)
+    }
+  }
+  renew(copy)
+  return copy
+}
+
+/** L'élément visé par un chemin du bot (`blocks.0.buttons.1.effects.0`). */
+export function keyAtField(draft: Draft, field: string): string | null {
+  // Un cadre seul part comme un message encadré : il disparaît du chemin.
+  let node: unknown = draft
+  let found: string | null = null
+  for (const step of field.split(".")) {
+    if (step === "blocks" && node && typeof node === "object" && "blocks" in node) {
+      const { blocks } = node as Doc
+      const isDoc = node === draft || !("type" in node || "label" in node)
+      if (isDoc && blocks.length === 1 && blocks[0].type === "container") node = blocks[0]
+    }
+    if (!node || typeof node !== "object" || !(step in node)) break
+    node = (node as Record<string, unknown>)[step]
+    if (node && typeof node === "object" && "key" in node && !("type" in node && "role_ids" in node)) found = String(node.key)
+  }
+  return found
+}
+
+/* ----------------------------------------------------------- validation */
 
 export type IssueCode =
   | "url"
@@ -275,258 +631,173 @@ export type IssueCode =
   | "too_many_components"
   | "too_many_replies"
   | "block_count"
+  | "button_action"
+  | "effect_incomplete"
+  | "effect_text"
+  | "sender_name"
+  | "reply_interactive"
 
-/**
- * Où est le problème : `""` le message entier, `"2"` un bloc, `"2.0.1"` un bloc
- * d'une partie repliable, `"2:1/0"` le premier bloc de la réponse du deuxième
- * bouton (ou option) du troisième bloc, `"2:1/"` cette réponse entière.
- */
 export interface Issue {
   code: IssueCode
-  path: string
+  /** L'élément à corriger ; une clé de message ou de réponse, ou `SENDER`. */
+  key: string
+  /** L'effet fautif d'un bouton. */
+  effect?: string
 }
 
-const validUrl = (url: string, limit: number) =>
-  url.length <= limit && /^https?:\/\/[^\s/]+\S*$/i.test(url.trim())
+export const validUrl = (url: string, limit: number) => url.trim().length <= limit && /^https?:\/\/[^\s/]+\S*$/i.test(url.trim())
 
-/** Chaque bloc avec son adresse, comme le bot : `"2"`, ou `"2.0.1"` dans un repliable. */
-function walk(blocks: MessageBlock[]): [string, MessageBlock][] {
-  return blocks.flatMap((block, index): [string, MessageBlock][] => [
-    [`${index}`, block],
-    ...(block.type === "collapsible"
-      ? block.items.flatMap((item, part) =>
-          item.blocks.map((child, inner): [string, MessageBlock] => [`${index}.${part}.${inner}`, child])
-        )
-      : []),
-  ])
-}
+/** Discord refuse ces deux mots dans le nom d'un webhook. */
+export const validSenderName = (name: string) => !/discord|clyde/i.test(name)
 
-function buttonsOf(block: MessageBlock): MessageButton[] {
-  if (block.type === "buttons") return block.buttons
-  if (block.type === "section") return block.button ? [block.button] : []
-  return []
-}
-
-/** Ce qui répond dans un bloc, par son adresse à l'intérieur. */
-function partsOf(block: MessageBlock): [string, Reply][] {
-  if (block.type === "select") return block.options.map((o, i): [string, Reply] => [`${i}`, o.reply])
-  return buttonsOf(block).flatMap((button, item): [string, Reply][] => {
-    if (button.menu) {
-      return button.menu.flatMap((a, n): [string, Reply][] =>
-        a.url === null && a.reply ? [[`${item}:${n}`, a.reply]] : []
-      )
-    }
-    return button.url === null && button.reply ? [[`${item}`, button.reply]] : []
-  })
-}
-
-/** Les réponses du message, par `"<bloc>:<élément>"` comme le bot. */
-export function repliesOf(draft: Draft): Map<string, Reply> {
-  const replies = new Map<string, Reply>()
-  for (const [path, block] of walk(draft.blocks)) {
-    for (const [item, reply] of partsOf(block)) replies.set(`${path}:${item}`, reply)
+function walkBlocks(blocks: DraftBlock[], visit: (block: DraftBlock) => void) {
+  for (const block of blocks) {
+    visit(block)
+    if (block.type === "container") walkBlocks(block.blocks, visit)
+    if (block.type === "collapsible") block.items.forEach((item) => walkBlocks(item.blocks, visit))
   }
-  return replies
 }
 
-export function componentCount(draft: Draft): number {
-  return walk(draft.blocks).reduce((total, [, block]) => {
-    let count = 1
-    if (block.type === "section") count += block.texts.length
-    if (block.type === "select") count += 1
+const buttonsOf = (block: DraftBlock): DraftButton[] =>
+  block.type === "buttons" ? block.buttons : block.type === "section" && block.accessory === "button" ? [block.button] : []
+
+export function componentCount(doc: Doc): number {
+  let total = 0
+  walkBlocks(doc.blocks, (block) => {
+    total += 1
+    if (block.type === "section") total += block.texts.length
+    if (block.type === "select") total += 1
     // Un menu « … » compte, chacune de ses actions aussi.
-    for (const button of buttonsOf(block)) count += 1 + (button.menu?.length ?? 0)
-    return total + count
-  }, 1)
+    for (const b of buttonsOf(block)) total += 1 + (b.mode === "menu" ? b.menu.length : 0)
+  })
+  return total
 }
 
-export function textLength(draft: Draft): number {
-  return walk(draft.blocks).reduce((total, [, block]) => {
-    if (block.type === "text") return total + block.content.trim().length
-    if (block.type === "section") return total + block.texts.reduce((n, t) => n + t.trim().length, 0)
-    return total
-  }, 0)
+export function textLength(doc: Doc): number {
+  let total = 0
+  walkBlocks(doc.blocks, (block) => {
+    if (block.type === "text") total += block.content.trim().length
+    if (block.type === "section") total += block.texts.reduce((n, t) => n + t.content.trim().length, 0)
+  })
+  return total
 }
 
-/** Ce que le backend refuserait, dit avant l'envoi. */
+/** Tout ce que le backend refuserait, dit avant l'envoi. */
 export function validate(draft: Draft): Issue[] {
   const issues: Issue[] = []
-  const add = (code: IssueCode, path: string) => {
-    if (!issues.some((i) => i.code === code && i.path === path)) issues.push({ code, path })
+  let answering = 0
+  const add = (code: IssueCode, key: string, effect?: string) => issues.push({ code, key, effect })
+
+  const checkClick = (c: Clickable, inReply: boolean) => {
+    if (c.mode === "link") {
+      if (!validUrl(c.url, LIMITS.buttonUrl)) add("url", c.key)
+      return
+    }
+    if (inReply) return add("reply_interactive", c.key)
+    if (!c.reply && c.effects.length === 0) return add("button_action", c.key)
+    answering += 1
+    for (const effect of c.effects) {
+      if (effect.type === "role" && effect.role_ids.length === 0) add("effect_incomplete", c.key, effect.key)
+      if (effect.type === "ticket" && !effect.category) add("effect_incomplete", c.key, effect.key)
+      if (effect.type === "message") {
+        if (!effect.channel_id) add("effect_incomplete", c.key, effect.key)
+        if (!effect.content.trim()) add("effect_text", c.key, effect.key)
+      }
+    }
+    if (c.reply) checkDoc(c.reply, true)
   }
 
-  const checkBlocks = (blocks: MessageBlock[], prefix: string) => {
-    if (blocks.length === 0 || blocks.length > LIMITS.blocks) add("block_count", prefix)
-    blocks.forEach((block, index) => {
-      const path = `${prefix}${index}`
-      const button = (b: MessageButton, item: number) => {
-        if (b.menu) {
-          b.menu.forEach((action, n) => {
-            if (!action.label.trim()) add("option_empty", path)
-            if (action.url !== null) {
-              if (!validUrl(action.url, LIMITS.buttonUrl)) add("url", path)
-            } else if (action.reply) {
-              check(action.reply, `${path}:${item}:${n}/`)
-            }
-          })
-          return
-        }
-        if (!b.label.trim() && !b.emoji) add("button_empty", path)
-        if (b.url !== null) {
-          if (!validUrl(b.url, LIMITS.buttonUrl)) add("url", path)
-        } else if (b.reply) {
-          check(b.reply, `${path}:${item}/`)
-        }
+  const checkButton = (b: DraftButton, inReply: boolean) => {
+    if (b.mode === "menu") {
+      if (b.menu.length === 0) add("option_empty", b.key)
+      for (const action of b.menu) {
+        if (!action.label.trim()) add("option_empty", action.key)
+        checkClick(action, inReply)
       }
-      if (block.type === "text" && !block.content.trim()) add("text_empty", path)
-      if (block.type === "gallery" && block.images.some((i) => !validUrl(i.url, LIMITS.imageUrl))) add("url", path)
+      return
+    }
+    if (!b.label.trim() && !b.emoji) add("button_empty", b.key)
+    checkClick(b, inReply)
+  }
+
+  const checkList = (blocks: DraftBlock[], key: string, inReply: boolean) => {
+    if (blocks.length === 0 || blocks.length > LIMITS.blocks) add("block_count", key)
+    for (const block of blocks) {
+      if (block.type === "text" && !block.content.trim()) add("text_empty", block.key)
+      if (block.type === "gallery") {
+        for (const image of block.images) if (!validUrl(image.url, LIMITS.imageUrl)) add("url", image.key)
+      }
       if (block.type === "section") {
-        if (block.texts.some((t) => !t.trim())) add("text_empty", path)
-        if (block.thumbnail && !validUrl(block.thumbnail.url, LIMITS.imageUrl)) add("url", path)
-        if (block.button) button(block.button, 0)
+        for (const text of block.texts) if (!text.content.trim()) add("text_empty", text.key)
+        if (block.accessory === "image" && !validUrl(block.thumbnail.url, LIMITS.imageUrl)) add("url", block.thumbnail.key)
       }
-      if (block.type === "buttons") block.buttons.forEach(button)
+      for (const b of buttonsOf(block)) checkButton(b, inReply)
       if (block.type === "select") {
-        block.options.forEach((option, item) => {
-          if (!option.label.trim()) add("option_empty", path)
-          check(option.reply, `${path}:${item}/`)
-        })
+        if (inReply) add("reply_interactive", block.key)
+        for (const option of block.options) {
+          if (!option.label.trim()) add("option_empty", option.key)
+          if (!inReply) checkClick(option, false)
+        }
       }
       if (block.type === "collapsible") {
-        block.items.forEach((item, part) => {
-          if (!item.label.trim()) add("title_empty", path)
-          checkBlocks(item.blocks, `${path}.${part}.`)
-        })
+        for (const item of block.items) {
+          if (!item.label.trim()) add("title_empty", item.key)
+          checkList(item.blocks, item.key, inReply)
+        }
       }
-    })
+      if (block.type === "container") checkList(block.blocks, block.key, inReply)
+    }
   }
 
-  /** Un message ou une réponse : ses blocs, puis ce que tient un message Discord. */
-  const check = (message: Draft, prefix: string) => {
-    checkBlocks(message.blocks, prefix)
-    if (textLength(message) > LIMITS.text) add("text_too_long", prefix)
-    if (componentCount(message) > LIMITS.components) add("too_many_components", prefix)
+  const checkDoc = (doc: Doc, inReply: boolean) => {
+    checkList(doc.blocks, doc.key, inReply)
+    if (textLength(doc) > LIMITS.text) add("text_too_long", doc.key)
+    if (componentCount(doc) > (inReply ? LIMITS.replyComponents : LIMITS.components)) add("too_many_components", doc.key)
   }
 
-  check(draft, "")
-  if (repliesOf(draft).size > LIMITS.replies) add("too_many_replies", "")
+  if (!validSenderName(draft.sender.name)) add("sender_name", SENDER)
+  if (draft.sender.avatar_url.trim() && !validUrl(draft.sender.avatar_url, LIMITS.imageUrl)) add("url", SENDER)
+  checkDoc(draft, false)
+  if (answering > LIMITS.replies) add("too_many_replies", ROOT)
   return issues
 }
 
-const withEmoji = (emoji: string | null, label: string) => [emoji, label.trim()].filter(Boolean).join(" ")
+/* -------------------------------------------------------------- résumés */
 
-/** Une adresse incomplète ne doit pas devenir un lien cliquable. */
-const link = (url: string) => (validUrl(url, LIMITS.buttonUrl) ? url.trim() : null)
-
-const previewButton = (b: MessageButton, key: string): TranscriptComponent => {
-  if (b.menu) {
-    return {
-      kind: "menu",
-      actions: b.menu.map((a, n) => {
-        const isLink = a.url !== null
-        return {
-          label: withEmoji(a.emoji, a.label) || "…",
-          description: a.description.trim() || null,
-          danger: !isLink && a.danger,
-          url: isLink ? link(a.url as string) : null,
-          ...(isLink ? {} : { action: `${key}:${n}` }),
-        }
-      }),
-    }
+/** Le premier texte lisible, sans sa mise en forme. */
+function firstLine(texts: string[]): string {
+  for (const line of texts.join("\n").split("\n")) {
+    const plain = line
+      .replace(/^\s*(#{1,3}|-#|>{1,3}|[-*])\s+/, "")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/<a?:\w+:\d+>/g, "")
+      .replace(/[*_~`|]+/g, "")
+      .trim()
+    if (plain) return plain.length > 90 ? `${plain.slice(0, 89)}…` : plain
   }
-  const isLink = b.url !== null && b.url !== undefined
-  return {
-    kind: "button",
-    label: withEmoji(b.emoji, b.label) || null,
-    style: isLink ? "link" : (b.style ?? "secondary"),
-    url: isLink ? link(b.url as string) : null,
-    emoji: null,
-    disabled: false,
-    ...(isLink ? {} : { action: key }),
-  }
-}
-
-const picture = (url: string) => (validUrl(url, LIMITS.imageUrl) ? url.trim() : null)
-
-function previewBlocks(blocks: MessageBlock[], prefix: string): TranscriptComponent[] {
-  return blocks.flatMap((block, index): TranscriptComponent[] => {
-    const path = `${prefix}${index}`
-    switch (block.type) {
-      case "text":
-        return block.content.trim() ? [{ kind: "text", content: block.content }] : []
-      case "separator": {
-        // Discord trace son trait autour d'un repliable : le bot retire le nôtre.
-        const beside = [blocks[index - 1], blocks[index + 1]].some((b) => b?.type === "collapsible")
-        return [{ kind: "separator", divider: block.line && !beside, spacing: block.large ? "large" : "small" }]
-      }
-      case "gallery": {
-        const items = block.images
-          .map((i) => ({ url: picture(i.url), description: i.description ?? null, spoiler: i.spoiler ?? false }))
-          .filter((i) => i.url)
-        return items.length ? [{ kind: "gallery", items }] : []
-      }
-      case "section": {
-        const url = block.thumbnail ? picture(block.thumbnail.url) : null
-        return [
-          {
-            kind: "section",
-            content: block.texts.filter((t) => t.trim()).map((content) => ({ kind: "text", content })),
-            accessory: block.button
-              ? previewButton(block.button, `${path}:0`)
-              : url
-                ? { kind: "thumbnail", url, description: null, spoiler: block.thumbnail?.spoiler ?? false }
-                : null,
-          },
-        ]
-      }
-      case "buttons":
-        return [{ kind: "row", components: block.buttons.map((b, i) => previewButton(b, `${path}:${i}`)) }]
-      case "select":
-        return [
-          {
-            kind: "select",
-            placeholder: block.placeholder.trim() || null,
-            options: block.options.map((o, i) => ({
-              label: withEmoji(o.emoji, o.label) || "…",
-              description: o.description.trim() || null,
-              action: `${path}:${i}`,
-            })),
-          },
-        ]
-      case "collapsible":
-        return [
-          {
-            kind: "collapsible",
-            items: block.items.map((item, part) => ({
-              label: item.label.trim() || "…",
-              description: item.description.trim() || null,
-              expanded: item.expanded,
-              components: previewBlocks(item.blocks, `${path}.${part}.`),
-            })),
-          },
-        ]
-    }
-  })
-}
-
-/** Le message tel que le rendu des transcripts sait le dessiner. */
-export function toPreview(draft: Draft): TranscriptComponent {
-  return {
-    kind: "container",
-    accent_color: draft.accent_color,
-    spoiler: draft.spoiler,
-    components: previewBlocks(draft.blocks, ""),
-  }
+  return ""
 }
 
 /** Première ligne lisible d'un message, pour les listes. */
-export function summary(message: CustomMessage): string {
-  for (const [, block] of walk(message.blocks)) {
-    const texts = block.type === "text" ? [block.content] : block.type === "section" ? block.texts : []
-    for (const line of texts.join("\n").split("\n")) {
-      const plain = line.replace(/^\s*(#{1,3}|-#|>{1,3}|[-*])\s+/, "").replace(/[*_~`|]+/g, "").trim()
-      if (plain) return plain.length > 90 ? `${plain.slice(0, 89)}…` : plain
+export function summary(message: MessageContent): string {
+  const texts: string[] = []
+  const visit = (blocks: MessageBlock[]) => {
+    for (const block of blocks) {
+      if (block.type === "text") texts.push(block.content)
+      if (block.type === "section") texts.push(...block.texts)
+      if (block.type === "container") visit(block.blocks)
+      if (block.type === "collapsible") block.items.forEach((i) => (texts.push(i.label), visit(i.blocks)))
     }
   }
-  return ""
+  visit(message.blocks)
+  return firstLine(texts)
+}
+
+export function docSummary(doc: Doc): string {
+  const texts: string[] = []
+  walkBlocks(doc.blocks, (block) => {
+    if (block.type === "text") texts.push(block.content)
+    if (block.type === "section") texts.push(...block.texts.map((t) => t.content))
+  })
+  return firstLine(texts)
 }
