@@ -151,6 +151,7 @@ export type ModuleId =
   | 'member_applications'
   | 'sanction_appeals'
   | 'bump_reminder'
+  | 'temp_voice'
   | 'levels'
   | 'economy'
 
@@ -175,10 +176,29 @@ export interface WelcomeMessage {
   /** Entier décimal 0–0xFFFFFF ; `null` = couleur par défaut (0x5865F2). */
   accent_color: number | null
   enabled: boolean
+  /** Toujours servie par le backend ; absente seulement d'une réponse ancienne. */
+  image?: WelcomeImage
   /** Informatif seulement (rempli par le backend). */
   created_by: string | null
   /** Informatif seulement, ISO 8601 UTC. */
   created_at: string | null
+}
+
+export type WelcomeImageStyle = 'glow' | 'simple' | 'centered' | 'portrait'
+
+/** Image dessinée par Moddy et jointe au message : avatar, pseudo, une ligne de texte. */
+export interface WelcomeImage {
+  /** `false` garde les autres réglages. */
+  enabled: boolean
+  style: WelcomeImageStyle
+  /** `avatar` : la couleur vient de l'avatar de chaque membre. */
+  background_type: 'preset' | 'color' | 'avatar' | 'image'
+  background_preset: string
+  background_color: number | null
+  /** Empreinte sha256 rendue par l'envoi du fond, jamais l'image elle-même. */
+  background_image: string | null
+  /** ≤ 60 caractères ; vide = le texte de Moddy, dans la langue du serveur. */
+  text: string
 }
 
 export interface WelcomeChannelConfig {
@@ -194,8 +214,7 @@ export const WELCOME_DEFAULT_ACCENT = 0x5865f2
 
 /**
  * Message privé de bienvenue (welcome_dm, v2). Jumeau de {@link WelcomeMessage}
- * à une différence structurelle près : **pas de `channel_id`** (le message part
- * en DM). Préfixe d'id `wdm_`, plafond {@link MAX_WELCOME_DMS} — à ne jamais
+ * sans `channel_id` (le message part en DM) ni image. Préfixe d'id `wdm_`, plafond {@link MAX_WELCOME_DMS} — à ne jamais
  * croiser avec ceux de `welcome_channel`.
  */
 export interface WelcomeDmMessage {
@@ -218,10 +237,7 @@ export interface WelcomeDmConfig {
 }
 
 /** Plafond serveur (MAX_WELCOME_DMS) — un dépassement renvoie 422. */
-export const MAX_WELCOME_DMS = 3
-
-/** Couleur d'accent appliquée par le bot quand `accent_color` vaut `null`. */
-export const WELCOME_DM_DEFAULT_ACCENT = 0x5865f2
+export const MAX_WELCOME_DMS = 1
 
 export interface AutoRoleConfig {
   /** Rôles donnés aux membres (≤ 25). */
@@ -896,6 +912,7 @@ export interface LogsChannelDiagnostic {
   channel_id: string
   exists: boolean
   is_thread: boolean
+  is_forum: boolean
   unsupported_type: boolean
   ok: boolean
   /** Bloquant : rien ne sera logué dans ce salon. */
@@ -996,11 +1013,32 @@ export interface BlacklistEntry {
   created_at: string
 }
 
-export interface BotStatus {
-  shards: number
+/** Un shard Discord tel que le rapporte l'API interne du bot. */
+export interface BotShardStatus {
+  id: number
+  /** Latence de la passerelle, en millisecondes. */
   latency: number
-  uptime: number
-  memory: number
+  is_closed: boolean
+}
+
+/** Réponse de `GET /staff/bot/status` (relayée telle quelle depuis `/status` du bot). */
+export interface BotStatus {
+  status: string
+  guilds: number
+  users: number
+  shards: BotShardStatus[]
+  latency_ms: number
+  uptime_seconds: number
+  memory_mb: number
+}
+
+/** Une ligne de `GET /staff/guilds` : la liste ne porte pas la config des modules. */
+export interface StaffGuildRow {
+  guild_id: string
+  attributes: Record<string, unknown>
+  created_at: string | null
+  updated_at: string | null
+  modules_count: number
 }
 
 // ─── Stripe / Abonnement ──────────────────────────────────────────────────────
@@ -1217,6 +1255,31 @@ export interface TicketPanel {
   categories: TicketCategory[]
 }
 
+/** Tickets par MP : un panneau, dont l'équipe peut répondre depuis un autre serveur. */
+export interface TicketModmail extends TicketPanel {
+  /**
+   * Serveur de l'équipe, `null` = celui-ci. Sur un autre, `discord_category_id`,
+   * `permissions` et `ping_role_ids` des catégories sont des ids **de ce serveur-là**.
+   */
+  staff_guild_id: string | null
+}
+
+/** Le serveur de l'équipe **enregistré**, vu par la personne connectée. */
+export interface TicketsStaffServer {
+  staff_guild_id: string | null
+  /** Au-dessus de zéro, le serveur ne peut pas changer. */
+  open_conversations: number
+  name: string | null
+  icon: string | null
+  /** `null` = Discord n'a pas répondu. */
+  bot_present: boolean | null
+  /** La personne gère aussi ce serveur. */
+  editable: boolean
+  /** Seulement ce que la configuration cite. */
+  roles: Pick<Role, 'id' | 'name' | 'color'>[]
+  categories: Pick<Channel, 'id' | 'name'>[]
+}
+
 /**
  * Réglages du module — ils vivent dans **la config du module**, pas derrière un
  * endpoint dédié : ils partent dans le même `PUT` que les panneaux, sous la clé
@@ -1262,8 +1325,20 @@ export const TICKET_RETENTION_RANGE = { min: 0, max: 3650 } as const
 /** Durées proposées dans l'UI. `0` = illimité, et reste le défaut. */
 export const TICKET_RETENTION_PRESETS = [0, 7, 30, 90, 180, 365, 730] as const
 
+/**
+ * Les tickets par MP : un panneau unique, à id réservé côté bot. Même forme qu'un
+ * panneau, mais éteint par défaut, `channel_id` facultatif (salon du message de
+ * contact) et `name` / `style` / `placeholder` figés.
+ */
+export const MODMAIL_PANEL_ID = 'modmail'
+
+/** Par où un ticket a été ouvert : un panneau, ou un message privé à Moddy. */
+export type TicketSource = 'panel' | 'modmail'
+
 export interface TicketsConfig {
   panels: TicketPanel[]
+  /** À renvoyer à chaque écriture, comme le reste du document. */
+  modmail: TicketModmail
   settings: TicketsSettings
   /** Calculé côté serveur : lecture seule, jamais envoyé. */
   enabled?: boolean
@@ -1319,11 +1394,14 @@ export interface Ticket {
   id: number
   guild_id: string
   channel_id: string
+  /** Serveur du salon quand ce n'est pas `guild_id` (MP suivis depuis un autre serveur). */
+  channel_guild_id: string | null
   panel_id: string | null
   category_id: string | null
   /** Le numéro que citent les humains — à afficher plutôt que le snowflake. */
   number: number
   owner_id: string
+  source: TicketSource
   status: TicketStatus
   escalated: boolean
   claimed_by: string | null
@@ -1334,6 +1412,8 @@ export interface Ticket {
   staff_thread_id: string | null
   participants: string[]
   participant_roles: string[]
+  /** Suivent la conversation en MP, sans voir le salon. */
+  dm_participants: string[]
   close_requested_by: string | null
   close_request_reason: string | null
   opened_at: string

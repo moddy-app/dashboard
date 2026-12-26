@@ -46,6 +46,8 @@ interface TicketListProps {
   guildId: string
   panels: TicketPanel[]
   settings: TicketsSettings
+  /** L'équipe des tickets par MP est sur un autre serveur. */
+  staffGuildId: string | null
   tab: TicketTab
   onTab: (tab: TicketTab) => void
 }
@@ -140,7 +142,7 @@ function StateFilter({ tab, onTab }: TicketListProps) {
   )
 }
 
-function useFilters({ guildId, panels }: TicketListProps, available: TicketFilterKey[]) {
+function useFilters({ guildId, panels, staffGuildId }: TicketListProps, available: TicketFilterKey[]) {
   const [keys, setKeys] = useState<TicketFilterKey[]>([])
   const [values, setValues] = useState<TicketFilterValues>({})
   const [pending, setPending] = useState<TicketFilterKey | null>(null)
@@ -167,6 +169,7 @@ function useFilters({ guildId, panels }: TicketListProps, available: TicketFilte
         availableKeys={available}
         pendingKey={pending}
         guildId={guildId}
+        staffGuildId={staffGuildId}
         onChange={change}
         onRemove={(key) => {
           setKeys((k) => k.filter((x) => x !== key))
@@ -249,6 +252,12 @@ export function OpenTickets(props: TicketListProps) {
   )
 }
 
+/** Ouvert en écrivant à Moddy, et non depuis un panneau. */
+function ModmailTag() {
+  const { t } = useTranslation()
+  return <Status label={t("modules.tickets.modmail.badge")} />
+}
+
 /** Un ticket ouvert se traite dans Discord : la ligne y mène. */
 function OpenRow({ ticket }: { ticket: Ticket }) {
   const { t, i18n } = useTranslation()
@@ -260,13 +269,14 @@ function OpenRow({ ticket }: { ticket: Ticket }) {
       reference={`#${ticket.number}`}
       person={{ name, image: owner?.avatar_url }}
       title={name}
+      tag={ticket.source === "modmail" && <ModmailTag />}
       cells={[
         ticket.close_requested_by && <Status tone="info" label={t("modules.tickets.list.closeRequested")} />,
         ticket.claimed_by && <Person name={claimer?.display_name ?? ticket.claimed_by} image={claimer?.avatar_url} />,
         ticket.category?.name ?? <Status tone="warning" label={t("modules.tickets.list.orphan")} />,
       ]}
       meta={relativeTime(ticket.opened_at, i18n.language)}
-      href={`https://discord.com/channels/${ticket.guild_id}/${ticket.channel_id}`}
+      href={`https://discord.com/channels/${ticket.channel_guild_id ?? ticket.guild_id}/${ticket.channel_id}`}
     />
   )
 }
@@ -374,6 +384,7 @@ function ArchiveRow({ transcript, locale }: { transcript: TranscriptSummary; loc
       reference={`#${transcript.ticket_number}`}
       person={{ name, image: owner?.avatar_url ?? profile?.avatar_url }}
       title={name}
+      tag={transcript.source === "modmail" && <ModmailTag />}
       cells={[
         transcript.truncated ? (
           <Status tone="warning" label={t("modules.tickets.transcripts.truncated")} />

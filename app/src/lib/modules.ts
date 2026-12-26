@@ -8,18 +8,17 @@ import {
   GaugeIcon,
   LevelsIcon,
   LogsIcon,
-  MailIcon,
-  MessageIcon,
   PaletteIcon,
   SocialIcon,
   StarIcon,
   TicketIcon,
   UserAddIcon,
   UsersIcon,
+  WelcomeIcon,
+  VolumeUpIcon,
 } from '@/components/kit/icons'
 import type { ModuleState } from '@/types/api'
 import { isWelcomeActive } from '@/lib/welcome'
-import { isWelcomeDmActive } from '@/lib/welcome-dm'
 import { isBotCustomizationActive } from '@/lib/bot-customization'
 import { isAltGuardActive } from '@/lib/altguard'
 import { isLogsActive } from '@/lib/logs'
@@ -27,6 +26,7 @@ import { isTicketsActive } from '@/lib/tickets'
 import { isMemberApplicationsActive } from '@/lib/member-applications'
 import { isBumpReminderActive } from '@/lib/bump-reminder'
 import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
+import { isTempVoiceActive } from '@/lib/temp-voice'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -46,6 +46,8 @@ export type ModuleStatus = 'not_configured' | 'active' | 'paused' | 'simulation'
 
 export interface ModuleDefinition {
   id: string
+  /** Configs réglées sur cette page : la sienne, et celles d'autres modules du bot. */
+  modules: readonly string[]
   group: ModuleGroupId
   path: (guildId: string) => string
   icon: IconComponent
@@ -56,7 +58,7 @@ export interface ModuleDefinition {
   /** Gère `state: 'simulation'` (Automod uniquement). */
   supportsSimulation: boolean
   /** Le module tourne-t-il réellement avec cette config (hors `state`) ? */
-  isActive: (config: unknown) => boolean
+  isActive: (config: unknown, moduleId: string) => boolean
 }
 
 type Rec = Record<string, unknown>
@@ -73,11 +75,12 @@ function def(
   id: string,
   group: ModuleGroupId,
   icon: IconComponent,
-  isActive: (config: unknown) => boolean,
-  opts: { supportsPause?: boolean; supportsSimulation?: boolean } = {}
+  isActive: (config: unknown, moduleId: string) => boolean,
+  opts: { supportsPause?: boolean; supportsSimulation?: boolean; with?: string[] } = {}
 ): ModuleDefinition {
   return {
     id,
+    modules: [id, ...(opts.with ?? [])],
     group,
     path: (guildId) => `/servers/${guildId}/modules/${id}`,
     icon,
@@ -106,8 +109,10 @@ export const MODULES: readonly ModuleDefinition[] = [
   def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
   def('sanction_appeals', 'moderation', AppealIcon, isSanctionAppealsActive),
 
-  def('welcome_channel', 'welcome', MessageIcon, (c) => isWelcomeActive(c as never)),
-  def('welcome_dm', 'welcome', MailIcon, (c) => isWelcomeDmActive(c as never)),
+  // Une seule page « Bienvenue » : les salons et le message privé.
+  def('welcome_channel', 'welcome', WelcomeIcon, (c, id) => isWelcomeActive(id === 'welcome_dm' ? 'dm' : 'channel', c), {
+    with: ['welcome_dm'],
+  }),
   // Le bot lit `member_roles` / `bot_roles` / `tag_roles` ; `role_ids` est l'ancien format.
   def('auto_role', 'welcome', UsersIcon, (c) => {
     const r = asRec(c)
@@ -128,6 +133,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   def('starboard', 'engagement', StarIcon, (c) => Boolean(asRec(c).channel_id)),
   def('bump_reminder', 'engagement', BumpIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
+  def('temp_voice', 'engagement', VolumeUpIcon, isTempVoiceActive),
 
   def('bot_customization', 'customization', PaletteIcon, (c) => isBotCustomizationActive(c as never), {
     supportsPause: false,
@@ -141,7 +147,7 @@ export const MODULE_GROUPS: readonly ModuleGroupId[] = [
   'customization',
 ]
 
-const BY_ID = new Map(MODULES.map((m) => [m.id, m]))
+const BY_ID = new Map(MODULES.flatMap((m) => m.modules.map((id) => [id, m] as const)))
 
 export function getModuleDefinition(id: string): ModuleDefinition | undefined {
   return BY_ID.get(id)
@@ -159,7 +165,23 @@ export function getModuleStatus(id: string, config: unknown): ModuleStatus {
   }
   const state = readModuleState((config as Rec).state)
   if (state === 'paused' && def?.supportsPause !== false) return 'paused'
-  if (!def?.isActive(config)) return 'incomplete'
+  if (!def?.isActive(config, id)) return 'incomplete'
   if (state === 'simulation' && def.supportsSimulation) return 'simulation'
   return 'active'
+}
+
+/**
+ * Statut d'une page qui peut régler plusieurs configs : active dès que l'une
+ * l'est, sinon la première qui a quelque chose à dire. Même règle que `/config`.
+ */
+export function getPageStatus(def: ModuleDefinition, modules: Record<string, unknown>): ModuleStatus {
+  const known = def.modules
+    .map((id) => getModuleStatus(id, modules[id]))
+    .filter((status) => status !== 'not_configured')
+  return known.includes('active') ? 'active' : (known[0] ?? 'not_configured')
+}
+
+/** Configs de la page qui existent déjà : les seules qu'une pause ou une remise à zéro touche. */
+export function configuredModules(def: ModuleDefinition, modules: Record<string, unknown>): string[] {
+  return def.modules.filter((id) => getModuleStatus(id, modules[id]) !== 'not_configured')
 }

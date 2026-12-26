@@ -39,6 +39,8 @@ interface ListRowProps {
   title: string
   /** Texte écrit par quelqu'un : il s'affiche en entier, sur plusieurs lignes. */
   wrap?: boolean
+  /** Ce qui distingue cette ligne des autres, à côté du titre : `<Status>` ou `<Tag>`. */
+  tag?: ReactNode
   /** Colonnes secondaires, dans le même ordre sur toutes les lignes. Sous le titre si la place manque. */
   cells?: ReactNode[]
   /** Date ou durée, à l'extrémité droite. */
@@ -52,7 +54,7 @@ interface ListRowProps {
   href?: string
 }
 
-export function ListRow({ reference, person, title, wrap, cells, meta, pending, onOpen, to, href }: ListRowProps) {
+export function ListRow({ reference, person, title, wrap, tag, cells, meta, pending, onOpen, to, href }: ListRowProps) {
   const body = (
     <>
       {reference && <span className="w-12 shrink-0 text-muted-foreground tabular-nums">{reference}</span>}
@@ -60,6 +62,7 @@ export function ListRow({ reference, person, title, wrap, cells, meta, pending, 
         <span className="flex min-w-0 flex-1 items-center gap-2">
           {person && <PersonAvatar {...person} />}
           <span className={cn("min-w-0 text-base leading-6", wrap ? "wrap-break-word" : "truncate")}>{title}</span>
+          {tag && <span className="flex shrink-0">{tag}</span>}
         </span>
         {cells && (
           <span className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground @[800px]/kit:contents @[800px]/kit:text-sm">

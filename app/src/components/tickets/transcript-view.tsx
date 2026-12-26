@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { HashIcon, PencilIcon, PinIcon } from "@/components/icons"
 import { Action, EmptyState, Notice, Person, Property, ReaderPage, Status } from "@/components/kit"
-import { DownloadIcon, LinkIcon, LockIcon, MessageIcon } from "@/components/kit/icons"
+import { DownloadIcon, LinkIcon, LockIcon, MessageIcon, NoteIcon } from "@/components/kit/icons"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Bubble, BubbleContent, BubbleReactions } from "@/components/ui/bubble"
@@ -47,6 +47,8 @@ import type {
 //
 // 1. **Le thread privé de l'équipe n'est jamais fusionné dans la conversation.**
 //    Il n'arrive que si `viewer.is_staff`, et il a sa propre page (`?thread=staff`).
+//    Même règle pour ce que le membre n'a pas reçu d'un ticket par MP
+//    (`?thread=internal`).
 //    Pour l'auteur du ticket, une propriété dit qu'il a existé.
 // 2. **`authors` est un instantané** pris à la fermeture — on rend ce qui est
 //    stocké, jamais un profil Discord relu en direct. C'est à ça que la
@@ -98,10 +100,14 @@ export function TranscriptView({
     [authors]
   )
 
-  // Le fil privé de l'équipe n'arrive que pour elle, et a sa propre page : il
-  // n'est jamais mêlé à la conversation avec le membre.
-  const staff = params.get("thread") === "staff" && Boolean(transcript.staff_thread)
-  const messages = staff ? transcript.staff_thread! : transcript.messages
+  // Ce qui est réservé à l'équipe n'arrive que pour elle, et a sa propre page :
+  // jamais mêlé à la conversation avec le membre.
+  const sides = [
+    { id: "staff", name: "staffThread", icon: LockIcon, messages: transcript.staff_thread },
+    { id: "internal", name: "internal", icon: NoteIcon, messages: transcript.internal },
+  ].filter((s) => s.messages && (s.id === "staff" || s.messages.length > 0))
+  const side = sides.find((s) => s.id === params.get("thread"))
+  const messages = side?.messages ?? transcript.messages
 
   const { query, index } = search
   const matches = useMemo(
@@ -124,11 +130,11 @@ export function TranscriptView({
     if (current) jumpTo(current)
   }, [current, jumpTo])
 
-  const openStaffThread = () => {
+  const openSide = (id: string) => {
     setSearch({ query: "", index: 0 })
-    setParams({ thread: "staff" }, { state: { fromTicket: true } })
+    setParams({ thread: id }, { state: { fromTicket: true } })
   }
-  const closeStaffThread = () => {
+  const closeSide = () => {
     setSearch({ query: "", index: 0 })
     // Revenir en arrière plutôt qu'empiler le ticket une seconde fois dans l'historique.
     if (location.state?.fromTicket) navigate(-1)
@@ -165,10 +171,10 @@ export function TranscriptView({
   return (
     <DiscordMentionProvider resolveUser={resolveUser} selfId={selfId}>
       <ReaderPage
-        title={staff ? t("modules.tickets.transcript.staffThread") : ticket}
+        title={side ? t(`modules.tickets.transcript.${side.name}`) : ticket}
         description={
-          staff
-            ? t("modules.tickets.transcript.staffThreadHint", { ticket })
+          side
+            ? t(`modules.tickets.transcript.${side.name}Hint`, { ticket })
             : [
                 transcript.category_name,
                 t("modules.tickets.list.messages", { count: transcript.message_count }),
@@ -177,8 +183,8 @@ export function TranscriptView({
                 .join(" · ")
         }
         back={
-          staff
-            ? { label: ticket, onClick: closeStaffThread }
+          side
+            ? { label: ticket, onClick: closeSide }
             : { label: t("modules.tickets.transcript.back"), onClick: onBack }
         }
         search={{
@@ -196,9 +202,13 @@ export function TranscriptView({
               : undefined,
         }}
         related={
-          transcript.staff_thread && !staff
-            ? { label: t("modules.tickets.transcript.staffThread"), icon: LockIcon, onClick: openStaffThread }
-            : undefined
+          side
+            ? undefined
+            : sides.map(({ id, name, icon }) => ({
+                label: t(`modules.tickets.transcript.${name}`),
+                icon,
+                onClick: () => openSide(id),
+              }))
         }
         actions={
           <>
@@ -210,7 +220,7 @@ export function TranscriptView({
         // amputée comme une conversation complète.
         notice={
           transcript.truncated &&
-          !staff && (
+          !side && (
             <Notice tone="warning" title={t("modules.tickets.transcript.truncatedTitle")}>
               {t("modules.tickets.transcript.truncatedDescription")}
             </Notice>
@@ -223,7 +233,7 @@ export function TranscriptView({
       >
         <Thread
           // Une fenêtre de messages par fil : elle repart de la fin.
-          key={staff ? "staff" : "ticket"}
+          key={side?.id ?? "ticket"}
           messages={messages}
           transcript={transcript}
           selfId={selfId}
@@ -842,6 +852,9 @@ function TranscriptProperties({
           <span className="wrap-break-word">{transcript.close_reason}</span>
         </Property>
       )}
+      {transcript.source === "modmail" && (
+        <Property label={prop("source")}>{t("modules.tickets.modmail.source")}</Property>
+      )}
       <Property label={prop("opened")}>{formatDateTime(transcript.opened_at, i18n.language)}</Property>
       <Property label={prop("closed")}>{formatDateTime(transcript.closed_at, i18n.language)}</Property>
       {duration && <Property label={prop("duration")}>{duration}</Property>}
@@ -932,6 +945,11 @@ function plainTextExport(
   if (transcript.staff_thread) {
     lines.push("", "— Staff thread —", "")
     render(transcript.staff_thread)
+  }
+
+  if (transcript.internal?.length) {
+    lines.push("", "— Internal messages —", "")
+    render(transcript.internal)
   }
 
   return lines.join("\n")

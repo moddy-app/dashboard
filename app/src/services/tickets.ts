@@ -5,13 +5,12 @@ import type {
   TicketListFilters,
   TicketListResponse,
   TicketOrphansResponse,
-  TicketPanel,
   TicketStats,
   TicketsApply,
   TicketsConfig,
   TicketsLimits,
   TicketsSaveResult,
-  TicketsSettings,
+  TicketsStaffServer,
 } from '@/types/api'
 import {
   normalizeTranscriptDetail,
@@ -74,13 +73,12 @@ export async function getTicketsConfig(guildId: string | number): Promise<Ticket
  */
 export async function saveTicketsConfig(
   guildId: string | number,
-  panels: readonly TicketPanel[],
-  settings: TicketsSettings
+  config: TicketsConfig
 ): Promise<TicketsSaveResult> {
   return splitApply(
     await api(BASE(guildId), {
       method: 'PUT',
-      body: JSON.stringify(serializeTicketsConfig(panels, settings)),
+      body: JSON.stringify(serializeTicketsConfig(config)),
     })
   )
 }
@@ -108,6 +106,15 @@ export async function getTicketsLimits(guildId: string | number): Promise<Ticket
     guild_id: String(raw.guild_id ?? guildId),
     categories: (raw.categories ?? {}) as Record<string, number>,
   }
+}
+
+/**
+ * Serveur de l'équipe **enregistré** : son nom, ce que la configuration y cite, et
+ * si la personne connectée peut le régler. Ses listes complètes se lisent comme
+ * celles de n'importe quel serveur (`getGuildDiscordData`), si elle le gère.
+ */
+export async function getTicketsStaffServer(guildId: string | number): Promise<TicketsStaffServer> {
+  return (await api(`${BASE(guildId)}/staff-server`)) as TicketsStaffServer
 }
 
 // ─── Vues sur les tickets réels (lecture seule) ───────────────────────────────
@@ -306,7 +313,9 @@ function normalizeTicket(raw: Ticket): Ticket {
     ...raw,
     guild_id: String(raw.guild_id),
     channel_id: String(raw.channel_id),
+    channel_guild_id: snowflake(raw.channel_guild_id),
     owner_id: String(raw.owner_id),
+    source: raw.source === 'modmail' ? 'modmail' : 'panel',
     claimed_by: snowflake(raw.claimed_by),
     pre_escalation_claim: snowflake(raw.pre_escalation_claim),
     staff_thread_id: snowflake(raw.staff_thread_id),
@@ -314,5 +323,6 @@ function normalizeTicket(raw: Ticket): Ticket {
     closed_by: snowflake(raw.closed_by),
     participants: (raw.participants ?? []).map(String),
     participant_roles: (raw.participant_roles ?? []).map(String),
+    dm_participants: (raw.dm_participants ?? []).map(String),
   }
 }

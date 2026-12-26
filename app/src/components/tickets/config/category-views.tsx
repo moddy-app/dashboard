@@ -16,8 +16,9 @@ import {
   SwitchRow,
   TextRow,
 } from "@/components/kit"
+import type { TicketsServer } from "@/hooks/useStaffServer"
 import type { TicketsDraft } from "@/hooks/useTicketsConfig"
-import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, type CategoryView } from "@/lib/tickets"
+import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, isModmail, type CategoryView } from "@/lib/tickets"
 import {
   TICKET_BUTTONS,
   TICKET_BUTTON_STYLES,
@@ -27,14 +28,19 @@ import {
   TICKET_PLACEHOLDERS,
   TICKET_TEXT_LIMITS,
 } from "@/types/api"
-import type { Channel, Role, TicketButtonStyle, TicketCategory, TicketPanel, TicketPermission } from "@/types/api"
+import type { Role, TicketButtonStyle, TicketCategory, TicketPanel, TicketPermission } from "@/types/api"
+
+/** Ce qui se règle sur le serveur de l'équipe, quand ce n'est pas celui-ci. */
+const STAFF_SIDE: CategoryView[] = ["team", "channel"]
 
 interface CategoryProps {
   config: TicketsDraft
   panel: TicketPanel
   category: TicketCategory
-  channels: Channel[]
+  /** Rôles de ce serveur : ceux qui ouvrent un ticket. */
   roles: Role[]
+  /** Le serveur de l'équipe : salons des tickets, permissions, mentions. */
+  staff: TicketsServer
   guildId: string
   onOpen: (target: { view?: CategoryView; role?: string }) => void
 }
@@ -48,14 +54,16 @@ function useCategory({ config, panel, category }: Pick<CategoryProps, "config" |
 
 /** Le bouton lui-même, puis une ligne par question, avec sa réponse actuelle. */
 export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
-  const { config, panel, category, channels, roles, onOpen, onRemoved } = props
+  const { config, panel, category, staff, onOpen, onRemoved } = props
   const { t } = useTranslation()
   const { err, patch } = useCategory(props)
   const open = config.openCounts[category.id] ?? 0
 
   const team = Object.keys(category.permissions)
-  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? t("modules.tickets.permissions.deletedRole")
-  const parent = channels.find((c) => c.id === category.discord_category_id)
+  const roleName = (id: string) => staff.roles.find((r) => r.id === id)?.name ?? t("modules.tickets.permissions.deletedRole")
+  const parent = staff.channels.find((c) => c.id === category.discord_category_id)
+  // Tant que les listes manquent, un nom inconnu n'est pas un rôle supprimé.
+  const unnamed = staff.loading || staff.failed || staff.gone
   const custom = (on: boolean) => t(`modules.tickets.${on ? "customized" : "byDefault"}`)
 
   const summary: Record<CategoryView, string> = {
@@ -68,17 +76,21 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
     team:
       team.length === 0
         ? t("modules.tickets.permissions.none")
-        : team.length <= 2
+        : team.length <= 2 && !unnamed
           ? team.map(roleName).join(", ")
           : t("modules.tickets.roleCount", { count: team.length }),
-    channel: parent?.name ?? t("modules.tickets.category.noParent"),
+    channel: parent?.name ?? (category.discord_category_id && unnamed ? "" : t("modules.tickets.category.noParent")),
     messages: custom(category.open_message !== null || category.close_message !== null),
     handling: custom(category.buttons !== null || !category.claim_enabled || category.claim_lock),
   }
 
   return (
     <>
-      <Section title={t(`modules.tickets.category.${panel.style === "buttons" ? "button" : "option"}`)}>
+      <Section title={t(
+          isModmail(panel)
+            ? "modules.tickets.modmail.topic"
+            : `modules.tickets.category.${panel.style === "buttons" ? "button" : "option"}`
+        )}>
         <TextRow
           label={t("modules.tickets.category.name")}
           value={category.name}
@@ -118,6 +130,11 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
           <LinkRow
             key={view}
             label={t(`modules.tickets.category.views.${view}`)}
+            description={
+              staff.remote && STAFF_SIDE.includes(view)
+                ? t(`modules.tickets.modmail.staffSide.${view}`, { server: staff.name })
+                : undefined
+            }
             value={summary[view]}
             error={CATEGORY_VIEW_FIELDS[view].some((f) => err(f)) ? t("modules.tickets.toFix") : undefined}
             onClick={() => onOpen({ view })}
@@ -149,7 +166,7 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
 
 export function CategoryAccess(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, roles } = props
+  const { panel, category, roles } = props
   const { err, patch } = useCategory(props)
   return (
     <Section>
@@ -175,21 +192,25 @@ export function CategoryAccess(props: CategoryProps) {
         placeholder={t("modules.tickets.permissions.none")}
         error={err("denied_role_ids")}
       />
-      <NumberRow
-        label={t("modules.tickets.category.maxOpenPerUser")}
-        value={category.max_open_per_user}
-        onChange={(max_open_per_user) => patch({ max_open_per_user })}
-        min={TICKET_OPEN_PER_USER.min}
-        max={TICKET_OPEN_PER_USER.max}
-        error={err("max_open_per_user")}
-      />
+      {/* Par MP, un membre n'a de toute façon qu'une conversation à la fois. */}
+      {!isModmail(panel) && (
+        <NumberRow
+          label={t("modules.tickets.category.maxOpenPerUser")}
+          value={category.max_open_per_user}
+          onChange={(max_open_per_user) => patch({ max_open_per_user })}
+          min={TICKET_OPEN_PER_USER.min}
+          max={TICKET_OPEN_PER_USER.max}
+          error={err("max_open_per_user")}
+        />
+      )}
     </Section>
   )
 }
 
 export function CategoryTeam(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, roles, onOpen } = props
+  const { category, staff, onOpen } = props
+  const { roles } = staff
   const { err, patch } = useCategory(props)
   const { permissions } = category
   const available = roles.filter((r) => !(r.id in permissions))
@@ -201,9 +222,18 @@ export function CategoryTeam(props: CategoryProps) {
         ? t("modules.tickets.permissions.none")
         : t("modules.tickets.permissions.count", { count: perms.length })
 
+  // Moddy ne peut plus lire ces rôles : sans leurs noms, il n'y a rien à montrer.
+  if (staff.gone) return null
   return (
     <>
-      <Section title={t("modules.tickets.permissions.title")} description={t("modules.tickets.permissions.description")}>
+      <Section
+        title={t("modules.tickets.permissions.title")}
+        description={
+          staff.remote
+            ? t("modules.tickets.permissions.descriptionRemote", { server: staff.name })
+            : t("modules.tickets.permissions.description")
+        }
+      >
         {Object.entries(permissions).map(([id, perms]) => (
           <LinkRow
             key={id}
@@ -231,6 +261,7 @@ export function CategoryTeam(props: CategoryProps) {
           label={t("modules.tickets.category.pingStaffRoles")}
           value={category.ping_staff_roles}
           onChange={(ping_staff_roles) => patch({ ping_staff_roles })}
+          disabled={!staff.editable}
         />
         <RolesRow
           label={t("modules.tickets.category.pingRoles")}
@@ -239,6 +270,7 @@ export function CategoryTeam(props: CategoryProps) {
           roles={roles}
           includeManaged
           placeholder={t("modules.tickets.permissions.none")}
+          disabled={!staff.editable}
           error={err("ping_role_ids")}
         />
       </Section>
@@ -300,16 +332,23 @@ export function CategoryRole(props: CategoryProps & { roleId: string; onRemoved:
 
 export function CategoryChannel(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, channels } = props
+  const { category, staff } = props
   const { err, patch } = useCategory(props)
   return (
     <Section>
       <ChannelRow
         label={t("modules.tickets.category.discordCategory")}
-        description={t("modules.tickets.category.discordCategoryDescription")}
-        value={category.discord_category_id}
+        description={
+          !staff.remote
+            ? t("modules.tickets.category.discordCategoryDescription")
+            : staff.editable
+              ? t("modules.tickets.modmail.staffSide.parent", { server: staff.name })
+              : t(`modules.tickets.modmail.${staff.gone ? "goneTitle" : "lockedTitle"}`, { server: staff.name })
+        }
+        value={staff.gone ? null : category.discord_category_id}
         onChange={(discord_category_id) => patch({ discord_category_id })}
-        channels={discordCategories(channels)}
+        channels={discordCategories(staff.channels)}
+        disabled={!staff.editable}
         types={["category"]}
         placeholder={t("modules.tickets.category.noParent")}
         optional
@@ -329,7 +368,7 @@ export function CategoryChannel(props: CategoryProps) {
 
 export function CategoryMessages(props: CategoryProps) {
   const { t } = useTranslation()
-  const { category, guildId } = props
+  const { panel, category, guildId } = props
   const { err, patch } = useCategory(props)
   return (
     <>
@@ -339,11 +378,11 @@ export function CategoryMessages(props: CategoryProps) {
           value={category.open_message ?? ""}
           // Champ vidé : `null`, pour que Moddy garde son texte traduit.
           onChange={(v) => patch({ open_message: v || null })}
-          placeholder={t("modules.tickets.channel.default_open_message")}
+          placeholder={t(`modules.tickets.${isModmail(panel) ? "modmail" : "channel"}.default_open_message`)}
           variables={[...TICKET_PLACEHOLDERS]}
           maxLength={TICKET_TEXT_LIMITS.message}
           guildId={guildId}
-          description={t("modules.tickets.category.separatorHint")}
+          description={t(`modules.tickets.${isModmail(panel) ? "modmail.openMessageHint" : "category.separatorHint"}`)}
           error={err("open_message")}
         />
       </Section>

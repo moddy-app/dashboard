@@ -23,7 +23,7 @@ import { PANEL_LOOK_FIELDS, accentToHex, categoryFieldKey, panelCategoryCap, pan
 import { TICKET_PANEL_STYLES, TICKET_TEXT_LIMITS } from "@/types/api"
 import type { Channel, TicketPanel } from "@/types/api"
 
-interface PanelViewProps {
+export interface PanelViewProps {
   config: TicketsDraft
   panel: TicketPanel
   channels: Channel[]
@@ -36,14 +36,10 @@ interface PanelViewProps {
 /** Où il est publié, et ce qu'il propose. */
 export function PanelView({ config, panel, channels, onOpen, onRemoved }: PanelViewProps) {
   const { t } = useTranslation()
-  const { errors, limits, openCounts } = config
+  const { errors, openCounts } = config
   const err = (field: string) => errors[panelFieldKey(panel.id, field)]
-  const cap = panelCategoryCap(limits, panel.style)
-  const full = panel.categories.length >= cap
   const customized = panel.title !== null || panel.description !== null || panel.accent_color !== null
   const hasOpen = panel.categories.reduce((n, c) => n + (openCounts[c.id] ?? 0), 0)
-
-  const add = () => onOpen({ category: config.addCategory(panel) })
 
   return (
     <>
@@ -73,51 +69,13 @@ export function PanelView({ config, panel, channels, onOpen, onRemoved }: PanelV
         />
       </Section>
 
-      <Section
-        title={t("modules.tickets.panel.categories")}
-        description={
-          err("categories") ??
-          (full
-            ? t("modules.tickets.panel.categoryCapReached", { max: cap })
-            : t("modules.tickets.panel.categoriesDescription"))
-        }
-        action={
-          panel.categories.length > 0 && (
-            <Action label={t("modules.tickets.add")} icon={AddIcon} onClick={add} disabled={full} />
-          )
-        }
-      >
-        {panel.categories.length === 0 ? (
-          <EmptyState
-            icon={TicketIcon}
-            title={t("modules.tickets.panel.noCategoriesTitle")}
-            description={t("modules.tickets.panel.noCategories")}
-            action={<Action label={t("modules.tickets.panel.addCategory")} icon={AddIcon} onClick={add} />}
-          />
-        ) : (
-          panel.categories.map((c) => {
-            const prefix = categoryFieldKey(panel.id, c.id, "")
-            const open = openCounts[c.id] ?? 0
-            return (
-              <ItemRow
-                key={c.id}
-                icon={TicketIcon}
-                emoji={c.emoji}
-                title={c.name || t("modules.tickets.category.untitled")}
-                description={open > 0 ? t("modules.tickets.category.openTickets", { count: open }) : undefined}
-                tag={
-                  Object.keys(errors).some((k) => k.startsWith(prefix)) && (
-                    <Status tone="danger" label={t("modules.tickets.toFix")} />
-                  )
-                }
-                enabled={c.enabled}
-                onEnabledChange={(enabled) => config.patchCategory(panel.id, c.id, { enabled })}
-                onOpen={() => onOpen({ category: c.id })}
-              />
-            )
-          })
-        )}
-      </Section>
+      <CategoryListSection
+        config={config}
+        panel={panel}
+        description={t("modules.tickets.panel.categoriesDescription")}
+        empty={t("modules.tickets.panel.noCategories")}
+        onOpen={onOpen}
+      />
 
       <Section>
         <DangerRow
@@ -137,6 +95,67 @@ export function PanelView({ config, panel, channels, onOpen, onRemoved }: PanelV
         />
       </Section>
     </>
+  )
+}
+
+interface CategoryListSectionProps extends Pick<PanelViewProps, "config" | "panel" | "onOpen"> {
+  description: string
+  /** Ce qu'une première catégorie débloque. */
+  empty: string
+}
+
+/** Les catégories d'un panneau, ou des tickets par MP. */
+export function CategoryListSection({ config, panel, description, empty, onOpen }: CategoryListSectionProps) {
+  const { t } = useTranslation()
+  const { errors, limits, openCounts } = config
+  const cap = panelCategoryCap(limits, panel.style)
+  const full = panel.categories.length >= cap
+  const add = () => onOpen({ category: config.addCategory(panel) })
+
+  return (
+    <Section
+      title={t("modules.tickets.panel.categories")}
+      description={
+        errors[panelFieldKey(panel.id, "categories")] ??
+        (full ? t("modules.tickets.panel.categoryCapReached", { max: cap }) : description)
+      }
+      action={
+        panel.categories.length > 0 && (
+          <Action label={t("modules.tickets.add")} icon={AddIcon} onClick={add} disabled={full} />
+        )
+      }
+    >
+      {panel.categories.length === 0 ? (
+        <EmptyState
+          icon={TicketIcon}
+          title={t("modules.tickets.panel.noCategoriesTitle")}
+          description={empty}
+          action={<Action label={t("modules.tickets.panel.addCategory")} icon={AddIcon} onClick={add} />}
+        />
+      ) : (
+        panel.categories.map((c) => {
+          const prefix = categoryFieldKey(panel.id, c.id, "")
+          const open = openCounts[c.id] ?? 0
+          return (
+            <ItemRow
+              key={c.id}
+              icon={TicketIcon}
+              emoji={c.emoji}
+              title={c.name || t("modules.tickets.category.untitled")}
+              description={open > 0 ? t("modules.tickets.category.openTickets", { count: open }) : undefined}
+              tag={
+                Object.keys(errors).some((k) => k.startsWith(prefix)) && (
+                  <Status tone="danger" label={t("modules.tickets.toFix")} />
+                )
+              }
+              enabled={c.enabled}
+              onEnabledChange={(enabled) => config.patchCategory(panel.id, c.id, { enabled })}
+              onOpen={() => onOpen({ category: c.id })}
+            />
+          )
+        })
+      )}
+    </Section>
   )
 }
 

@@ -286,13 +286,13 @@
       "countRange": "Entrez un nombre entre 1 et 100."
     },
     "welcome_channel": {
-      "name": "Messages de bienvenue",
-      "description": "Accueillez les nouveaux membres avec jusqu'à 5 messages, un par salon.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} sur {{max}}, un par salon.",
+      "name": "Bienvenue",
+      "description": "Accueillez les nouveaux membres dans un salon, en privé, ou les deux.",
       "addMessage": "Ajouter un message",
-      "empty": "Aucun message de bienvenue",
-      "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres.",
+      "empty": {
+        "channel": "Aucun message dans un salon",
+        "dm": "Aucun message privé"
+      },
       "addTitle": "Nouveau message de bienvenue",
       "channel": "Salon",
       "duplicateChannelHint": "Un autre message de bienvenue vise déjà ce salon : les deux seront envoyés.",
@@ -311,43 +311,58 @@
       "errorChannelRequired": "Choisissez un salon.",
       "errorMessageRequired": "Le message ne peut pas être vide.",
       "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages de bienvenue.",
       "preview": "Aperçu",
       "deleteTitle": "Supprimer ce message",
-      "content": "Contenu",
-      "add": "Ajouter"
+      "add": "Ajouter",
+      "sections": {
+        "channel": "Dans un salon",
+        "channelHint": "{{used}} sur {{max}}, visibles par tout le serveur.",
+        "dm": "En message privé",
+        "dmHint": "Envoyé directement au nouveau membre."
+      },
+      "withImage": "Avec image",
+      "dmTitle": "Message privé",
+      "defaultDm": "Bienvenue sur **{server}**, {display_name} !\n-# Vous êtes le **{member_count}**ᵉ membre à nous rejoindre.",
+      "previewServer": "Votre serveur",
+      "image": {
+        "title": "Image de bienvenue",
+        "description": "Avatar, pseudo et une ligne de texte, sous le message.",
+        "none": "Aucune",
+        "preview": "Aperçu de l'image de bienvenue",
+        "enabled": "Joindre une image",
+        "enabledHint": "Moddy la dessine pour chaque nouveau membre.",
+        "style": "Style",
+        "styles": {
+          "glow": "Lumineux",
+          "simple": "Simple",
+          "centered": "Centré",
+          "portrait": "Portrait"
+        },
+        "background": "Fond",
+        "backgrounds": {
+          "color": "Couleur",
+          "avatar": "Avatar",
+          "image": "Image"
+        },
+        "avatarHint": "La couleur vient de l'avatar de chaque membre.",
+        "color": "Couleur du fond",
+        "picture": "Image de fond",
+        "text": "Texte sous le pseudo",
+        "textHint": "Laissez vide pour garder ce texte, traduit dans la langue du serveur. Variables : {server}, {display_name}, {username}, {member_count}.",
+        "defaultText": "Bienvenue sur {server}",
+        "badge": "Bienvenue",
+        "addedWithout": "Message ajouté, mais sans son image",
+        "errors": {
+          "required": "Choisissez une image.",
+          "tooLarge": "Cette image est trop lourde.",
+          "unreadable": "Cette image n'a pas pu être lue. Essayez en PNG ou en JPEG.",
+          "unavailable": "L'image n'a pas pu être envoyée. Réessayez dans quelques instants.",
+          "missing": "L'image de fond est introuvable. Choisissez-la de nouveau."
+        }
+      }
     },
     "welcome_dm": {
-      "name": "Message privé de bienvenue",
-      "description": "Accueille les nouveaux membres avec jusqu'à 3 messages privés.",
-      "messagesTitle": "Messages",
-      "messagesDescription": "{{used}} sur {{max}}, envoyés dans l'ordre.",
-      "addMessage": "Ajouter un message",
-      "empty": "Aucun message privé de bienvenue",
-      "emptyDescription": "Ajoutez-en un pour accueillir les nouveaux membres en privé.",
-      "addTitle": "Nouveau message privé de bienvenue",
-      "messageNumber": "Message {{index}}",
-      "message": "Message",
-      "messagePlaceholder": "Bienvenue sur {server}, {display_name} !",
-      "placeholdersHint": "Les variables sont remplacées à l'envoi du message. Utilisez <t:{timestamp}:R> pour afficher l'heure d'arrivée en date relative.",
-      "defaultMessage": "Bienvenue sur **{server}**, {display_name} !\n-# Vous êtes le **{member_count}**ᵉ membre à nous rejoindre.",
-      "previewServer": "Votre serveur",
-      "accentColor": "Couleur d'accent",
-      "add": "Ajouter",
-      "delete": "Supprimer",
-      "confirmDeleteTitle": "Supprimer ce message privé de bienvenue ?",
-      "confirmDeleteDescription": "Il ne sera plus envoyé quand un membre rejoint. Cette action est irréversible.",
-      "addedSuccess": "Message privé de bienvenue ajouté.",
-      "removedSuccess": "Message privé de bienvenue supprimé.",
-      "pausedSuccess": "Message privé de bienvenue mis en pause.",
-      "resumedSuccess": "Message privé de bienvenue réactivé.",
-      "errorMessageRequired": "Le message ne peut pas être vide.",
-      "errorMessageTooLong": "Le message ne peut pas dépasser {{max}} caractères.",
-      "errorColorInvalid": "Couleur invalide. Utilisez le format #RRGGBB.",
-      "errorLimit": "Vous ne pouvez pas configurer plus de {{max}} messages privés de bienvenue.",
-      "content": "Contenu",
-      "preview": "Aperçu",
-      "deleteTitle": "Supprimer ce message"
+      "name": "Message privé de bienvenue"
     },
     "auto_role": {
       "name": "Rôle automatique",
@@ -405,7 +420,13 @@
       "add": "Ajouter",
       "listTitle": "Salons surveillés",
       "summary": "{{min}} → {{max}} · réactivité {{sensitivity}}",
-      "removeTitle": "Retirer ce salon"
+      "removeTitle": "Retirer ce salon",
+      "sensitivity_low": "Faible",
+      "sensitivity_low_desc": "Réagit lentement aux pics d'activité",
+      "sensitivity_medium": "Moyenne",
+      "sensitivity_medium_desc": "Comportement équilibré",
+      "sensitivity_high": "Élevée",
+      "sensitivity_high_desc": "Réagit immédiatement aux pics"
     },
     "automod_ai": {
       "name": "Automod",
@@ -805,6 +826,7 @@
       "permissions": {
         "view_channel": "Voir le salon",
         "send_messages": "Envoyer des messages",
+        "create_posts": "Créer des posts",
         "send_messages_in_threads": "Envoyer des messages dans les fils",
         "embed_links": "Intégrer des liens",
         "manage_webhooks": "Gérer les webhooks"
@@ -835,7 +857,7 @@
       },
       "diagnostics": {
         "deleted": "{{channel}} n'existe plus. Choisissez un autre salon : ses logs ne sont envoyés nulle part.",
-        "unsupportedType": "{{channel}} n'est ni un salon texte, ni un salon d'annonces, ni un fil. Rien ne peut y être logué.",
+        "unsupportedType": "{{channel}} n'est ni un salon texte, ni un salon d'annonces, ni un forum, ni un fil. Rien ne peut y être logué.",
         "missingPermissions": "Manque dans {{channel}} : {{permissions}}. Rien n'y sera logué tant que ce n'est pas accordé.",
         "manageWebhooks": "Moddy n'a pas la permission Gérer les webhooks dans {{channel}}. Les logs seront envoyés, mais plus lentement pendant les pics d'activité (raid, purge de messages).",
         "title": "Des logs ne partent pas comme prévu"
@@ -1321,12 +1343,13 @@
       "channelCount_other": "{{count}} salons",
       "noChannel": "Aucun salon",
       "sendTo": "Envoyer dans",
+      "forumHint": "Dans un forum, Moddy crée le post « {{post}} » et y envoie ces logs",
       "settingsTab": "Réglages",
       "toFix": "À corriger",
       "oneByOne": "Ou une catégorie à la fois",
       "quickTitle": "Pour commencer",
-      "quickHint": "Vous pourrez ensuite séparer les catégories ou décocher des événements.",
-      "quickLabel": "Tout envoyer dans un salon",
+      "quickHint": "Vous pourrez ensuite séparer les catégories ou décocher des événements. Dans un forum, Moddy crée un post par catégorie.",
+      "quickLabel": "Tout envoyer au même endroit",
       "addCategory": "Ajouter une catégorie",
       "choose": "Choisissez",
       "noRole": "Aucun rôle",
@@ -1384,7 +1407,12 @@
         "notADiscordCategory": "Cette destination n'est pas une catégorie Discord.",
         "tooManyCategories": "« {{name}} » a trop de catégories ({{count}}/{{max}}).",
         "maxOpenRange": "Entre {{min}} et {{max}}.",
-        "retentionRange": "Entre {{min}} et {{max}} jours."
+        "retentionRange": "Entre {{min}} et {{max}} jours.",
+        "modmailNoCategory": "Ajoutez une catégorie active avant de les activer.",
+        "modmailNoDestination": "Choisissez où créer les salons pour activer les tickets par MP.",
+        "staffServerForbidden": "Il faut aussi la permission Gérer le serveur sur ce serveur.",
+        "staffServerUnavailable": "Moddy n'est pas sur ce serveur, ou Discord ne répond pas.",
+        "staffServerBusy": "Fermez les conversations ouvertes avant de changer de serveur."
       },
       "apply": {
         "savedOnly": "Configuration enregistrée.",
@@ -1488,7 +1516,7 @@
         "separatorHint": "Une ligne avec seulement --- trace un trait.",
         "customizeButtons": "Boutons affichés",
         "customizeButtonsDescription": "Désactivé, Moddy utilise ses boutons par défaut. Activé, vous choisissez les boutons affichés.",
-        "noButtonsWarning": "Aucun bouton : il faudra utiliser les commandes /ticket.",
+        "noButtonsWarning": "Aucun bouton : toutes les actions seront dans le menu « … » du ticket.",
         "buttonsOrderHint": "L'ordre des boutons ne peut pas être modifié.",
         "done": "Terminé",
         "openTickets_one": "{{count}} ticket ouvert",
@@ -1496,7 +1524,7 @@
         "noOpenTickets": "Aucun ticket ouvert",
         "delete": "Supprimer",
         "confirmDeleteTitle": "Supprimer « {{name}} » ?",
-        "confirmDeleteDescription": "Elle disparaîtra du panneau à l'enregistrement.",
+        "confirmDeleteDescription": "Vos membres ne pourront plus la choisir après l'enregistrement.",
         "confirmDeleteOpen_one": "{{count}} ticket ouvert utilise cette catégorie. Il restera ouvert mais deviendra inutilisable. Déplacez-le d'abord avec /ticket move dans son salon.",
         "confirmDeleteOpen_other": "{{count}} tickets ouverts utilisent cette catégorie. Ils resteront ouverts mais deviendront inutilisables. Déplacez-les d'abord avec /ticket move dans leurs salons.",
         "button": "Bouton",
@@ -1606,7 +1634,8 @@
         "deletedRole": "Rôle supprimé",
         "remove": "Retirer",
         "confirmRemoveTitle": "Retirer ce rôle ?",
-        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement."
+        "confirmRemove": "Ses droits sur cette catégorie seront perdus à l'enregistrement.",
+        "descriptionRemote": "Rôles de « {{server}} ». Ils voient les tickets de cette catégorie et y répondent."
       },
       "states": {
         "open": "Ouvert",
@@ -1659,7 +1688,7 @@
         "messages_one": "{{count}} message",
         "messages_other": "{{count}} messages",
         "notConfiguredTitle": "Les tickets ne sont pas configurés",
-        "notConfiguredDescription": "Créez un panneau pour que vos membres puissent en ouvrir.",
+        "notConfiguredDescription": "Choisissez d'abord comment vos membres peuvent en ouvrir.",
         "state": "État",
         "openOnly": "Tickets ouverts",
         "closedOnly": "Tickets fermés"
@@ -1753,7 +1782,8 @@
           "opened": "Ouvert le",
           "closed": "Fermé le",
           "duration": "Durée",
-          "others": "Ont aussi participé"
+          "others": "Ont aussi participé",
+          "source": "Origine"
         },
         "system": {
           "unknown": "{{user}} : événement système ({{type}})",
@@ -1789,7 +1819,9 @@
         "loadingEarlier_one": "Chargement du bloc précédent…",
         "loadingEarlier_other": "Chargement de {{count}} blocs précédents…",
         "linkCopied": "Lien copié",
-        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement"
+        "staffThreadHint": "{{ticket}} · visible par l'équipe seulement",
+        "internal": "Messages internes",
+        "internalHint": "{{ticket}} · notes de l'équipe et messages de Moddy que le membre n'a pas reçus"
       },
       "ratings": {
         "title": "Avis",
@@ -1866,7 +1898,279 @@
       "panelQuota_one": "{{count}} panneau sur {{max}}",
       "panelQuota_other": "{{count}} panneaux sur {{max}}",
       "closingTitle": "Réglages",
-      "configCrumb": "Tickets (réglages)"
+      "configCrumb": "Tickets (réglages)",
+      "modmail": {
+        "name": "Tickets par MP",
+        "description": "Un membre écrit à Moddy en message privé, votre équipe lui répond depuis un salon.",
+        "linkDescription": "Vos membres écrivent à Moddy en message privé",
+        "off": "Désactivés",
+        "enable": "Activer les tickets par MP",
+        "turningOff": "Les conversations déjà ouvertes continuent",
+        "contact": "Message de contact",
+        "contactDescription": "Un bouton dans un salon pour écrire à l'équipe",
+        "noContact": "Aucun",
+        "channelDescription": "Choisissez un salon pour y publier un bouton qui ouvre la conversation",
+        "categoriesDescription": "Le sujet que le membre choisit avant d'écrire à l'équipe.",
+        "noCategories": "Ajoutez-en une pour que vos membres puissent écrire à l'équipe.",
+        "topic": "Sujet",
+        "openMessageHint": "Le membre le reçoit en message privé",
+        "default_open_message": "Expliquez votre demande ici, avec des captures d'écran si besoin. L'équipe vous répond dans cette conversation.",
+        "default_title": "Contacter l'équipe",
+        "default_description": "Écrivez à l'équipe en message privé, par l'intermédiaire de Moddy. Vous pouvez aussi écrire directement à Moddy.",
+        "default_button": "Écrire à l'équipe",
+        "badge": "MP",
+        "source": "Message privé",
+        "staffServer": "Serveur de l'équipe",
+        "staffServerDescription": "D'où l'équipe répond aux membres",
+        "thisServer": "Ce serveur",
+        "staffServerLocked_one": "Fermez la conversation ouverte pour changer de serveur",
+        "staffServerLocked_other": "Fermez les {{count}} conversations ouvertes pour changer de serveur",
+        "staffServerGone": "Moddy n'est plus sur ce serveur : l'équipe ne peut plus répondre. Réinvitez Moddy ou changez de serveur.",
+        "staffServerFailed": "Les rôles et salons de « {{server}} » n'ont pas pu être chargés.",
+        "membersSide": "Les rôles de vos membres, sur ce serveur.",
+        "lockedTitle": "Vous ne gérez pas « {{server}} »",
+        "lockedDescription": "Pour modifier ces réglages ici, il faut la permission Gérer le serveur sur les deux serveurs.",
+        "confirmServerTitle": "Changer le serveur de l'équipe ?",
+        "confirmServer": "Les rôles de l'équipe et la catégorie Discord de chaque catégorie seront à choisir de nouveau ici, parmi ceux de l'autre serveur.",
+        "confirmServerAction": "Changer de serveur",
+        "delete": "Supprimer les tickets par MP",
+        "confirmDeleteTitle": "Supprimer les tickets par MP ?",
+        "confirmDelete": "Les catégories, leurs réglages et le message de contact seront perdus à l'enregistrement.",
+        "confirmDeleteOpen_one": "{{count}} conversation est ouverte et deviendra inutilisable. Fermez-la d'abord dans son salon.",
+        "confirmDeleteOpen_other": "{{count}} conversations sont ouvertes et deviendront inutilisables. Fermez-les d'abord dans leurs salons.",
+        "staffSide": {
+          "team": "Rôles de « {{server}} »",
+          "channel": "Créé sur « {{server}} »",
+          "parent": "Celle de « {{server}} » qui contiendra les salons"
+        },
+        "goneTitle": "Moddy n'est plus sur « {{server}} »",
+        "goneDescription": "Réinvitez Moddy ou changez le serveur de l'équipe."
+      }
+    },
+    "temp_voice": {
+      "name": "Vocaux temporaires",
+      "description": "Chaque membre qui rejoint un salon créateur obtient son propre vocal, qui disparaît quand il est vide.",
+      "unlimited": "illimité",
+      "saved": "Réglages des vocaux temporaires enregistrés.",
+      "savedHint": "Les prochains vocaux les utiliseront. Les rôles modérateurs s'appliquent aussi aux vocaux ouverts.",
+      "creation": {
+        "title": "Création des vocaux",
+        "description": "Les membres qui rejoignent un salon créateur sont déplacés dans un vocal qui leur appartient."
+      },
+      "creators": "Salons créateurs",
+      "addCreator": "Ajouter un salon vocal…",
+      "creatorsDescription": "Rejoindre l'un de ces vocaux crée un salon pour le membre. {{max}} salons au maximum.",
+      "category": "Catégorie",
+      "categoryPlaceholder": "Choisir une catégorie",
+      "noCategory": "Sous le salon créateur",
+      "categoryDescription": "Les vocaux y sont créés. Sans catégorie, ils apparaissent sous le salon créateur.",
+      "template": "Nom des vocaux",
+      "preview": "Aperçu",
+      "defaultLimit": "Limite de départ",
+      "defaultLimitDescription": "Nombre de places à la création ; 0 = {{unlimited}}.",
+      "maxLimit": "Limite maximale",
+      "maxLimitDescription": "Le plafond que le propriétaire peut choisir.",
+      "defaultLocked": "Vocaux verrouillés au départ",
+      "defaultLockedDescription": "Personne ne peut les rejoindre tant que le propriétaire ne les ouvre pas ou n'invite pas.",
+      "management": {
+        "title": "Gestion des vocaux",
+        "description": "Chacun gère son vocal depuis le panneau posté dans son chat."
+      },
+      "panelActions": {
+        "rename": "Renommer",
+        "renameDescription": "Changer le nom du vocal.",
+        "limit": "Limite de places",
+        "limitDescription": "Choisir le nombre de places.",
+        "lock": "Verrouiller",
+        "lockDescription": "Empêcher de nouveaux membres de rejoindre.",
+        "hide": "Masquer",
+        "hideDescription": "Cacher le vocal aux membres non invités.",
+        "settings": "Réglages",
+        "settingsDescription": "Caméra, activités et soundboard.",
+        "invite": "Inviter",
+        "inviteDescription": "Donner l'accès à un membre.",
+        "kick": "Expulser",
+        "kickDescription": "Retirer un membre du vocal.",
+        "block": "Bloquer",
+        "blockDescription": "Interdire le vocal à un membre.",
+        "access": "Liste d'accès",
+        "accessDescription": "Voir et retirer les membres invités ou bloqués.",
+        "transfer": "Transférer",
+        "transferDescription": "Donner le vocal à un autre membre.",
+        "waiting_room": "Salle d'attente",
+        "waiting_roomDescription": "Ouvrir ou fermer la salle d'attente.",
+        "delete": "Supprimer",
+        "deleteDescription": "Supprimer le vocal tout de suite."
+      },
+      "managers": "Rôles modérateurs",
+      "managersDescription": "Ils utilisent le panneau de tous les vocaux et rejoignent ceux qui sont verrouillés ou masqués.",
+      "addRole": "Ajouter un rôle…",
+      "ownerLeft": "Quand le propriétaire part",
+      "ownerLeftChoices": {
+        "claim": "Réclamer",
+        "claimDescription": "Un membre resté dans le vocal peut le réclamer.",
+        "transfer": "Transférer",
+        "transferDescription": "Le vocal passe automatiquement à un membre présent.",
+        "keep": "Conserver",
+        "keepDescription": "Le vocal garde son propriétaire, même absent."
+      },
+      "waitingRoom": "Salle d'attente",
+      "waitingRoomChoices": {
+        "off": "Désactivée",
+        "offDescription": "Aucun vocal n'a de salle d'attente.",
+        "optional": "Au choix",
+        "optionalDescription": "Le propriétaire ouvre une salle d'attente quand il le souhaite.",
+        "auto": "Toujours",
+        "autoDescription": "Chaque vocal est créé avec sa salle d'attente."
+      },
+      "maxPerUser": "Vocaux par membre",
+      "maxPerUserDescription": "Au maximum, rejoindre un salon créateur ramène le membre dans son vocal le plus récent.",
+      "emptyDelay": "Suppression d'un vocal vide",
+      "emptyDelayDescription": "Délai avant qu'un vocal sans personne soit supprimé. Il n'existe pas de vocal permanent.",
+      "delay": {
+        "now": "Tout de suite",
+        "seconds_one": "{{count}} seconde",
+        "seconds_other": "{{count}} secondes",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} heure",
+        "hours_other": "{{count}} heures"
+      },
+      "logs": {
+        "channel": "Salon du journal",
+        "noChannel": "Aucun journal",
+        "channelDescription": "Salon où Moddy publie les événements. Sans salon, seule la page Activité les garde, 30 jours.",
+        "lifecycle": "Création et suppression",
+        "lifecycleDescription": "Un vocal est créé, vidé ou supprimé.",
+        "settings": "Réglages",
+        "settingsDescription": "Nom, limite, verrouillage, visibilité, salle d'attente.",
+        "members": "Membres",
+        "membersDescription": "Invitations, expulsions, blocages, transferts, demandes d'accès."
+      },
+      "diagnostics": {
+        "missingGuildPermissionsTitle": "Permissions manquantes",
+        "missingGuildPermissions": "Moddy a besoin de ces permissions sur le serveur : {{permissions}}.",
+        "creatorDeletedTitle": "Salon créateur supprimé",
+        "creatorDeleted": "Un salon créateur n'existe plus. Retirez-le de la liste.",
+        "categoryDeletedTitle": "Catégorie supprimée",
+        "categoryDeleted": "La catégorie choisie n'existe plus. Choisissez-en une autre.",
+        "logsDeletedTitle": "Salon du journal supprimé",
+        "logsDeleted": "Le salon du journal n'existe plus. Choisissez-en un autre.",
+        "channelUnsupportedTitle": "Salon non pris en charge",
+        "channelUnsupported": "Un des salons choisis n'est pas du bon type.",
+        "creatorMissingPermissionsTitle": "Moddy ne peut pas utiliser un salon créateur",
+        "creatorMissingPermissions": "Permissions manquantes sur un salon créateur : {{permissions}}.",
+        "categoryMissingPermissionsTitle": "Moddy ne peut pas créer de vocal dans cette catégorie",
+        "categoryMissingPermissions": "Permissions manquantes sur la catégorie : {{permissions}}.",
+        "logsMissingPermissionsTitle": "Moddy ne peut pas écrire dans le salon du journal",
+        "logsMissingPermissions": "Permissions manquantes : {{permissions}}."
+      },
+      "errors": {
+        "fixFields": "Corrigez les champs signalés.",
+        "discordCheckTitle": "Discord a refusé cette configuration",
+        "creatorRequired": "Choisissez au moins un salon créateur.",
+        "tooManyCreators": "{{max}} salons créateurs au maximum.",
+        "tooManyRoles": "{{max}} rôles au maximum.",
+        "everyoneRole": "@everyone ne peut pas être utilisé ici.",
+        "templateTooLong": "{{max}} caractères au maximum.",
+        "maxLimitRange": "Choisissez un nombre entre {{min}} et {{max}}.",
+        "defaultLimitRange": "La limite de départ ne peut pas dépasser {{max}}."
+      },
+      "active": {
+        "statTotal": "Vocaux actifs",
+        "statEmpty": "Bientôt supprimés",
+        "statLocked": "Verrouillés",
+        "statHidden": "Masqués",
+        "readOnlyHint": "Chaque propriétaire gère son vocal depuis le panneau de son chat.",
+        "refresh": "Actualiser",
+        "emptyTitle": "Aucun vocal temporaire",
+        "emptyDescription": "Les vocaux apparaissent ici dès qu'un membre rejoint un salon créateur.",
+        "errorTitle": "Impossible de charger les vocaux",
+        "errorDescription": "Réessayez dans un instant.",
+        "limit_one": "{{count}} place",
+        "limit_other": "{{count}} places",
+        "unlimited": "Places illimitées",
+        "locked": "Verrouillé",
+        "hidden": "Masqué",
+        "waitingRoom": "Salle d'attente",
+        "emptySince": "Vide depuis {{when}}",
+        "invited_one": "{{count}} invité",
+        "invited_other": "{{count}} invités",
+        "blocked_one": "{{count}} bloqué",
+        "blocked_other": "{{count}} bloqués",
+        "title": "Vocaux actifs"
+      },
+      "activity": {
+        "hint": "Les 30 derniers jours d'activité.",
+        "emptyTitle": "Aucune activité",
+        "emptyDescription": "Les créations et les actions des propriétaires apparaîtront ici.",
+        "errorTitle": "Impossible de charger l'activité",
+        "errorDescription": "Réessayez dans un instant.",
+        "groups": {
+          "lifecycle": "Cycle de vie",
+          "settings": "Réglages",
+          "members": "Membres"
+        },
+        "actions": {
+          "created": "Vocal créé",
+          "deleted": "Vocal supprimé",
+          "emptied": "Vocal vidé",
+          "renamed": "Vocal renommé",
+          "limit": "Limite modifiée",
+          "locked": "Vocal verrouillé",
+          "unlocked": "Vocal déverrouillé",
+          "hidden": "Vocal masqué",
+          "shown": "Vocal affiché",
+          "feature": "Réglage modifié",
+          "waiting_open": "Salle d'attente ouverte",
+          "waiting_close": "Salle d'attente fermée",
+          "invited": "Membre invité",
+          "access_removed": "Accès retiré",
+          "kicked": "Membre expulsé",
+          "blocked": "Membre bloqué",
+          "unblocked": "Membre débloqué",
+          "transferred": "Vocal transféré",
+          "claimed": "Vocal réclamé",
+          "waiting_accepted": "Accès accordé",
+          "waiting_denied": "Accès refusé"
+        },
+        "title": "Activité",
+        "targetName": "Concerne {{name}}"
+      },
+      "follow": "Suivi",
+      "templateVariables": "Variables : {{variables}}",
+      "views": {
+        "name": {
+          "title": "Nom des vocaux",
+          "description": "Modèle du nom de chaque vocal. Le propriétaire peut ensuite le renommer."
+        },
+        "limits": {
+          "title": "Places et accès",
+          "description": "Ce qu'un vocal reçoit à sa création."
+        },
+        "actions": {
+          "title": "Actions du panneau",
+          "description": "Décochez ce que vos membres ne doivent pas pouvoir faire."
+        },
+        "behaviour": {
+          "title": "Fonctionnement",
+          "description": "Salle d'attente, départ du propriétaire et suppression des vocaux vides."
+        },
+        "logs": {
+          "title": "Journal",
+          "description": "Un message dans un salon à chaque événement important."
+        }
+      },
+      "summary": {
+        "limits": "{{start}} au départ, {{max}} au plus",
+        "limitsLocked": "{{start}} au départ, {{max}} au plus, verrouillés",
+        "actions": "{{count}} sur {{total}}",
+        "waitingRoom": "Salle d'attente : {{choice}}",
+        "active_one": "{{count}} en cours",
+        "active_other": "{{count}} en cours",
+        "activity": "30 derniers jours",
+        "unlimited": "Illimité"
+      }
     },
     "member_applications": {
       "name": "Candidatures",
@@ -1891,7 +2195,12 @@
         "missingKickMembers": "Moddy a besoin de la permission Expulser des membres pour accepter ou refuser les candidatures.",
         "channelDeleted": "Le salon choisi n'existe plus. Choisissez-en un autre.",
         "channelUnsupported": "Ce salon n'est pas un salon texte.",
-        "channelMissingPermissions": "Permissions manquantes : {{permissions}}."
+        "channelMissingPermissions": "Permissions manquantes : {{permissions}}.",
+        "manualApprovalDisabledTitle": "Les candidatures ne sont pas activées dans Discord",
+        "missingKickMembersTitle": "Permission manquante",
+        "channelDeletedTitle": "Salon d'examen supprimé",
+        "channelUnsupportedTitle": "Salon non pris en charge",
+        "channelMissingPermissionsTitle": "Moddy ne peut pas écrire dans ce salon"
       },
       "errors": {
         "fixFields": "Corrigez les champs signalés.",
@@ -2400,7 +2709,7 @@
       "users": "Utilisateurs",
       "guilds": "Serveurs",
       "cases": "Sanctions",
-      "forms": "Applications",
+      "forms": "Candidatures",
       "automodBudget": "Budget IA",
       "analytics": "Statistiques internes"
     },
@@ -2408,28 +2717,44 @@
       "totalUsers": "Utilisateurs totaux",
       "premiumUsers": "Utilisateurs Premium",
       "totalGuilds": "Serveurs totaux",
-      "openCases": "Sanctions ouvertes"
+      "openCases": "Sanctions ouvertes",
+      "loadError": "Impossible de charger les statistiques."
     },
     "bot": {
       "title": "Statut du bot",
       "shards": "Shards",
       "latency": "Latence",
-      "uptime": "Uptime",
-      "memory": "Mémoire"
+      "uptime": "Disponibilité",
+      "memory": "Mémoire",
+      "guilds": "Serveurs",
+      "users": "Utilisateurs",
+      "unreachable": "Le bot est injoignable pour le moment.",
+      "uptimeDays": "{{d}} j {{h}} h {{m}} min",
+      "uptimeHours": "{{h}} h {{m}} min",
+      "state": {
+        "online": "En ligne",
+        "offline": "Hors ligne"
+      }
     },
     "users": {
-      "searchPlaceholder": "Rechercher par pseudo ou ID...",
+      "searchPlaceholder": "Rechercher par ID ou e-mail...",
       "id": "ID Utilisateur",
       "email": "E-mail",
       "roles": "Rôles Staff",
       "cases": "Sanctions (ouvertes/total)",
-      "attributes": "Attributs"
+      "attributes": "Attributs",
+      "empty": "Aucun utilisateur pour « {{query}} ».",
+      "searchError": "Impossible de rechercher les utilisateurs.",
+      "created": "Inscrit le"
     },
     "guilds": {
-      "searchPlaceholder": "Rechercher par nom ou ID...",
+      "searchPlaceholder": "Rechercher par ID...",
       "id": "ID Serveur",
-      "name": "Nom",
-      "attributes": "Attributs"
+      "attributes": "Attributs",
+      "createdAt": "Ajouté le",
+      "modules": "Modules",
+      "empty": "Aucun serveur trouvé.",
+      "loadError": "Impossible de charger les serveurs."
     },
     "cases": {
       "id": "ID Sanction",
@@ -2457,46 +2782,56 @@
       "degradeHint": "Plafond par défaut : {{default}} unités/jour. Au-delà, l'IA est réservée aux cas flagrants."
     },
     "forms": {
-      "empty": "No forms found.",
-      "emptyTitle": "No forms yet",
-      "emptyDescription": "Register a Tally form to start receiving applications.",
-      "createForm": "New form",
-      "createSuccess": "Form registered.",
+      "empty": "Aucun formulaire trouvé.",
+      "emptyTitle": "Aucun formulaire pour l'instant",
+      "emptyDescription": "Enregistre un formulaire Tally pour commencer à recevoir des candidatures.",
+      "createForm": "Nouveau formulaire",
+      "createSuccess": "Formulaire enregistré.",
       "createDialog": {
-        "title": "Register a form",
-        "description": "Link a Tally form to the staff panel.",
-        "formId": "Form ID",
-        "formIdDescription": "Tally form ID found in the form URL.",
-        "formTitle": "Title",
-        "signingSecret": "Signing secret",
-        "signingSecretDescription": "Found in Tally's webhook settings for this form.",
-        "cancel": "Cancel",
-        "confirm": "Register"
+        "title": "Enregistrer un formulaire",
+        "description": "Relie un formulaire Tally au panel staff.",
+        "formId": "ID du formulaire",
+        "formIdDescription": "L'ID du formulaire Tally, visible dans son URL.",
+        "formTitle": "Titre",
+        "signingSecret": "Secret de signature",
+        "signingSecretDescription": "Disponible dans les réglages du webhook Tally de ce formulaire.",
+        "cancel": "Annuler",
+        "confirm": "Enregistrer"
       },
-      "formTitle": "Title",
-      "formId": "Form ID",
-      "createdAt": "Created",
-      "submissions": "Submissions",
-      "noSubmissions": "No submissions yet.",
-      "backToForms": "Back to forms",
-      "submissionId": "Submission ID",
-      "discordId": "Discord ID",
+      "formTitle": "Titre",
+      "formId": "ID du formulaire",
+      "createdAt": "Créé le",
+      "submissions": "Candidatures",
+      "noSubmissions": "Aucune candidature pour l'instant.",
+      "backToForms": "Retour aux formulaires",
+      "submissionId": "ID de la candidature",
+      "discordId": "ID Discord",
       "date": "Date",
-      "status": "Status",
+      "status": "Statut",
       "note": "Note",
-      "pagination": "Page {{current}}/{{total}} — {{count}} total",
-      "generalInfo": "General information",
-      "answers": "Answers",
+      "pagination": "Page {{current}}/{{total}} — {{count}} au total",
+      "generalInfo": "Informations générales",
+      "answers": "Réponses",
       "action": "Action",
-      "notePlaceholder": "Add a note...",
-      "noteDescription": "Internal note visible only to staff.",
-      "save": "Save",
-      "saved": "Changes saved.",
+      "notePlaceholder": "Ajouter une note...",
+      "noteDescription": "Note interne visible uniquement par le staff.",
+      "save": "Enregistrer",
+      "saved": "Modifications enregistrées.",
       "statusLabel": {
-        "pending": "Pending",
-        "done": "Accepted",
-        "rejected": "Rejected"
-      }
+        "pending": "En attente",
+        "done": "Acceptée",
+        "rejected": "Refusée"
+      },
+      "createError": "Impossible d'enregistrer le formulaire.",
+      "loadError": "Impossible de charger les formulaires.",
+      "submissionsError": "Impossible de charger les candidatures.",
+      "submissionError": "Impossible de charger la candidature.",
+      "saveError": "Impossible d'enregistrer les modifications.",
+      "noAnswers": "Aucune réponse enregistrée."
+    },
+    "noTabAccess": {
+      "title": "Aucune section disponible",
+      "description": "Tes rôles staff ne donnent accès à aucune section de ce panel."
     }
   },
   "navUser": {
@@ -2841,7 +3176,13 @@
     "image": {
       "choose": "Choisir",
       "replace": "Remplacer",
-      "remove": "Retirer : {{name}}"
+      "remove": "Retirer : {{name}}",
+      "cropTitle": "Cadrer l'image",
+      "cropHint": "Faites glisser l'image pour la placer.",
+      "cropDone": "Utiliser cette image",
+      "cropFrame": "Cadre de l'image, à déplacer avec les flèches",
+      "zoom": "Zoom",
+      "unreadable": "Cette image n'a pas pu être lue. Essayez en PNG ou en JPEG."
     },
     "closeSelection": "Quitter la sélection",
     "removeFilter": "Retirer le filtre : {{name}}",

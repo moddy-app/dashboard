@@ -162,6 +162,7 @@ export function normalizeLogsDiagnostics(
         is_thread: c.is_thread === true,
         unsupported_type: c.unsupported_type === true,
         ok: c.ok === true,
+        is_forum: c.is_forum === true,
         missing_permissions: asStringList(c.missing_permissions),
         degraded_permissions: asStringList(c.degraded_permissions),
         categories: asStringList(c.categories),
@@ -374,6 +375,12 @@ export interface LogsDiagnosticNotice {
   categories: string[]
 }
 
+/** Nom d'une permission tel que Discord l'affiche dans les réglages du salon. */
+function permissionLabel(permission: string, inForum: boolean): string {
+  const key = inForum && permission === 'send_messages' ? 'create_posts' : permission
+  return i18n.t(`modules.logs.permissions.${key}`, { defaultValue: permission })
+}
+
 /**
  * Traduit le diagnostic en avertissements affichables. `checked: false` ne
  * produit **rien** : Discord n'a pas pu être interrogé, ce n'est pas un
@@ -400,7 +407,11 @@ export function diagnosticNotices(diagnostics: LogsDiagnostics | null): LogsDiag
         ...base,
         level: 'error',
         key: `${P}missingPermissions`,
-        params: { permissions: channel.missing_permissions.join(', ') },
+        params: {
+          permissions: channel.missing_permissions
+            .map((p) => permissionLabel(p, channel.is_forum))
+            .join(', '),
+        },
       })
     }
     if (channel.degraded_permissions.includes('manage_webhooks')) {
@@ -482,15 +493,16 @@ export function categoryDescription(categoryId: string): string | null {
 // ─── Sélecteurs de salons ─────────────────────────────────────────────────────
 
 /**
- * Destinations proposables : texte, annonces et fils **actifs** — exactement ce
- * que le backend accepte. Vocal, catégorie, forum et scène sont filtrés plutôt
- * que laissés à un 422.
+ * Destinations proposables : texte, annonces, forums et fils **actifs** —
+ * exactement ce que le backend accepte. Vocal, catégorie, scène et salon média
+ * sont filtrés plutôt que laissés à un 422.
  */
 export function logsDestinationChannels(channels: Channel[]): Channel[] {
   return channels.filter(
     (c) =>
       c.type === CHANNEL_TYPES.TEXT ||
       c.type === CHANNEL_TYPES.ANNOUNCEMENT ||
+      c.type === CHANNEL_TYPES.FORUM ||
       THREAD_CHANNEL_TYPES.includes(c.type)
   )
 }

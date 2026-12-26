@@ -16,7 +16,7 @@ Références, à ouvrir selon le besoin :
 - `/design` (`npm run dev`, sans connexion) : toutes les briques en vrai ;
 - `app/src/components/kit/index.ts` : l'API, `kit/space.ts` : les distances ;
 - `app/src/pages/modules/AutomodAiPage.tsx` : le modèle d'un gros module découpé,
-  `WelcomeChannelPage.tsx` : une collection, `GuildOverviewPage.tsx` : un accueil ;
+  `WelcomePage.tsx` : une collection, `GuildOverviewPage.tsx` : un accueil ;
 - `app/src/components/cases/` : des dossiers en liste et détail.
 
 ## Ce qui est refusé

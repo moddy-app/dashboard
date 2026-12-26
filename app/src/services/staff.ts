@@ -3,7 +3,7 @@ import type {
   GlobalStats,
   UserFullProfile,
   BotStatus,
-  GuildDetail,
+  StaffGuildRow,
   GuildAttributes,
   BlacklistEntry,
   TallyForm,
@@ -25,12 +25,12 @@ export async function getAllGuilds(params?: {
   search?: string
   limit?: number
   offset?: number
-}): Promise<GuildDetail[]> {
+}): Promise<StaffGuildRow[]> {
   const query = new URLSearchParams()
   if (params?.search) query.set('search', params.search)
   if (params?.limit) query.set('limit', String(params.limit))
   if (params?.offset) query.set('offset', String(params.offset))
-  return (await api(`/staff/guilds?${query.toString()}`)) as GuildDetail[]
+  return (await api(`/staff/guilds?${query.toString()}`)) as StaffGuildRow[]
 }
 
 export async function getGuildStaff(guildId: string | number): Promise<{

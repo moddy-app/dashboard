@@ -3,32 +3,18 @@ import { useTranslation } from "react-i18next"
 
 import { useGuildContext } from "@/contexts/GuildContext"
 import { getAvatarUrl, getDisplayName } from "@/lib/auth"
+import { CARD_BASE, CARD_MUTED, luminance, readable } from "@/lib/card-color"
 import type { CardConfig, CardShade } from "@/types/rewards"
 
 // Reproduit la carte dessinée par Moddy (1200 × 420) : mêmes positions, mêmes
 // opacités. Ses couleurs sont celles de l'image, pas du thème du dashboard.
 
-const BASE = "#14151B"
-const MUTED = "#BABDC9"
 /** Assombrissement de l'image du serveur. */
 const SHADES: Record<CardShade, number> = { light: 0.42, medium: 0.58, strong: 0.74 }
 const CENTER = { x: 212, y: 210 }
 /** Milieu de l'anneau. */
 const RADIUS = 149
 const TURN = 2 * Math.PI * RADIUS
-
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return 0.299 * r + 0.587 * g + 0.114 * b
-}
-
-/** Éclaircie jusqu'à ressortir sur la carte sombre, comme le fait Moddy. */
-function readable(hex: string): string {
-  let rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  const toHex = () => `#${rgb.map((c) => c.toString(16).padStart(2, "0")).join("")}`
-  while (luminance(toHex()) < 150) rgb = rgb.map((c) => Math.min(255, c + Math.floor((255 - c) / 8) + 1))
-  return toHex()
-}
 
 interface RewardCardPreviewProps extends CardConfig {
   /** Couleur en hex, défaut appliqué. */
@@ -87,16 +73,16 @@ export function RewardCardPreview({
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}-shade`}>
-          <stop offset="0" stopColor={BASE} stopOpacity="0.27" />
-          <stop offset="1" stopColor={BASE} stopOpacity="0.69" />
+          <stop offset="0" stopColor={CARD_BASE} stopOpacity="0.27" />
+          <stop offset="1" stopColor={CARD_BASE} stopOpacity="0.69" />
         </linearGradient>
       </defs>
       <g clipPath={`url(#${id}-card)`}>
-        <rect width="1200" height="420" fill={BASE} />
+        <rect width="1200" height="420" fill={CARD_BASE} />
         {scenery ? (
           <>
             <image href={scenery} width="1200" height="420" preserveAspectRatio="xMidYMid slice" />
-            <rect width="1200" height="420" fill={BASE} opacity={SHADES[card_shade]} />
+            <rect width="1200" height="420" fill={CARD_BASE} opacity={SHADES[card_shade]} />
           </>
         ) : (
           <>
@@ -123,8 +109,8 @@ export function RewardCardPreview({
         <image href={avatar} x="82" y="80" width="260" height="260" clipPath={`url(#${id}-avatar)`} />
         {badge && (
           <>
-            <rect x="158" y="334" width="108" height="52" rx="26" fill={color} stroke={BASE} strokeWidth="6" />
-            <text x={CENTER.x} y="371" textAnchor="middle" fontSize="30" fill={luminance(color) > 120 ? BASE : "#fff"}>
+            <rect x="158" y="334" width="108" height="52" rx="26" fill={color} stroke={CARD_BASE} strokeWidth="6" />
+            <text x={CENTER.x} y="371" textAnchor="middle" fontSize="30" fill={luminance(color) > 120 ? CARD_BASE : "#fff"}>
               {badge}
             </text>
           </>
@@ -134,12 +120,12 @@ export function RewardCardPreview({
         </text>
         <text x="428" y="142" fontSize="32">
           {title && <tspan fill={color}>{title}</tspan>}
-          {handle && <tspan fill={MUTED}>{title ? `  ·  ${handle}` : handle}</tspan>}
+          {handle && <tspan fill={CARD_MUTED}>{title ? `  ·  ${handle}` : handle}</tspan>}
         </text>
         {stats.map((stat, i) => (
           <g key={stat.label}>
             {i > 0 && <rect x={left[i] - 39.5} y="190" width="3" height="112" rx="1.5" fill="#fff" opacity="0.28" />}
-            <text x={left[i]} y="210" fontSize="30" fill={MUTED}>
+            <text x={left[i]} y="210" fontSize="30" fill={CARD_MUTED}>
               {stat.label}
             </text>
             <text x={left[i]} y="296" fontSize={size} fill={i === 0 ? color : "#fff"}>

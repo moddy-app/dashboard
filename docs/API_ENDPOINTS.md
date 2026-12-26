@@ -2824,6 +2824,59 @@ des annuaires retirés). `DELETE` écrit `{}`. `enabled` de module calculé.
 
 ---
 
+## Module — Temp Voice (vocaux temporaires)
+
+`temp_voice` crée un vocal par membre qui rejoint un salon créateur et le
+supprime quand il est vide. Config via le endpoint **générique**
+`GET/PUT/PATCH/DELETE /guilds/{id}/modules/temp_voice` ; lecture des tables
+`temp_voice_*` (propriété du bot) en **lecture seule**. Détails complets :
+`docs/TEMP_VOICE.md` (backend).
+
+```json
+{
+  "creator_channel_ids": ["123456789012345678"],
+  "category_id": "234567890123456789",
+  "name_template": "{user}",
+  "default_limit": 0,
+  "max_limit": 99,
+  "default_locked": false,
+  "actions": ["rename", "limit", "lock", "hide", "settings", "invite", "kick", "block", "access", "transfer", "waiting_room", "delete"],
+  "empty_delay": 30,
+  "max_per_user": 1,
+  "owner_left": "claim",
+  "waiting_room": "optional",
+  "manager_role_ids": [],
+  "logs_channel_id": null,
+  "log_lifecycle": true,
+  "log_settings": true,
+  "log_members": true
+}
+```
+
+**Pas de clé `enabled`** : le module tourne dès qu'un salon créateur est
+configuré ; la pause passe par `state` (`PUT …/state`). **Validation (422) :** 1
+à 5 salons créateurs vocaux sans doublon, 5 rôles gestionnaires (pas
+`@everyone`), `name_template` ≤ 80 caractères (vide → `{user}`),
+`default_limit` ≤ `max_limit`, `max_limit` 2–99, valeurs de `empty_delay`,
+`max_per_user`, `owner_left`, `waiting_room` dans le catalogue ; si Discord est
+joignable : permissions du bot sur le serveur (Gérer les salons, Gérer les rôles,
+Déplacer des membres) et sur chaque salon, catégorie existante, salon de logs
+postable. `DELETE` écrit `{}`.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/catalog` | Bornes, valeurs permises, placeholders du modèle, actions du panneau et du journal |
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/summary` | Totaux : vocaux actifs, vides, verrouillés, masqués, avec salle d'attente |
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/channels?owner_id=&limit=50&offset=0` | Vocaux vivants (propriétaire, réglages, listes d'accès), plus récents d'abord |
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/channels/{channel_id}` | Un vocal (404 s'il a été supprimé) |
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/logs?action=&channel_id=&limit=50&offset=0` | Journal d'activité (30 jours) |
+| `GET` | `/guilds/{guild_id}/modules/temp_voice/diagnostics` | Permissions du serveur et de chaque salon pour la config stockée |
+
+Aucune route n'écrit sur un vocal : supprimer ou renommer depuis le dashboard
+serait une tâche `moddy:tasks` exécutée par le bot.
+
+---
+
 ## Cases (moderation)
 
 Schéma unifié `cases`/`case_sanctions`/`case_events`/`case_appeals`, partagé avec

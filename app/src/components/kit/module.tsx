@@ -11,7 +11,7 @@ import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionLock } from "@/hooks/useSanctionLock"
 import { handleSaveError } from "@/lib/handle-error"
-import { getModuleDefinition, getModuleStatus, readModuleState, type ModuleStatus } from "@/lib/modules"
+import { configuredModules, getModuleDefinition, getPageStatus, readModuleState, type ModuleStatus } from "@/lib/modules"
 import type { ModuleState } from "@/types/api"
 
 const TONE: Record<ModuleStatus, Tone> = {
@@ -50,14 +50,15 @@ export function ModulePage({ moduleId, link, onReset, resetNote, children, ...pa
   const def = getModuleDefinition(moduleId)
   if (!def) return null
 
-  const config = modules[moduleId]
-  const status = getModuleStatus(moduleId, config)
-  const state = readModuleState((config as { state?: unknown } | undefined)?.state)
+  const configured = configuredModules(def, modules)
+  const status = getPageStatus(def, modules)
+  const states = configured.map((id) => readModuleState((modules[id] as { state?: unknown } | undefined)?.state))
+  const state = states.includes("active") ? "active" : (states[0] ?? "active")
 
   const change = async (next: ModuleState) => {
     setBusy(true)
     try {
-      await setModuleState(moduleId, next)
+      for (const id of configured) await setModuleState(id, next)
       toast.success(t(`modules.stateControl.done.${next}`))
     } catch (e) {
       handleSaveError(e, { title: t("modules.stateControl.error") })
@@ -69,7 +70,7 @@ export function ModulePage({ moduleId, link, onReset, resetNote, children, ...pa
   const reset = async () => {
     try {
       if (onReset) await onReset()
-      else await disableModule(moduleId)
+      else for (const id of configured) await disableModule(id)
       toast.success(t("modules.stateControl.resetDone"))
     } catch (e) {
       handleSaveError(e, { title: t("modules.stateControl.resetError") })

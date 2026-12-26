@@ -1,9 +1,11 @@
-import { useId, useRef } from "react"
+import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { CloseIcon, ImageIcon } from "@/components/kit/icons"
+import { ImageCropModal } from "@/components/kit/image-crop"
 import { FieldRow, type FieldRowProps } from "@/components/kit/row"
+import type { Size } from "@/lib/image-crop"
 import { cn } from "@/lib/utils"
 
 interface ImageRowProps extends Pick<FieldRowProps, "label" | "description" | "error" | "disabled"> {
@@ -13,18 +15,32 @@ interface ImageRowProps extends Pick<FieldRowProps, "label" | "description" | "e
   accept: string[]
   /** Bannière plutôt qu'avatar rond. */
   wide?: boolean
+  /** Fait cadrer l'image choisie à cette taille : `onPick` reçoit alors un JPEG à ces dimensions. */
+  crop?: Size
   onPick: (file: File) => void
   /** Reste permis quand le champ est verrouillé : on peut toujours retirer. */
   onRemove?: () => void
 }
 
 /** Une image à choisir : vignette, bouton, croix pour la retirer. */
-export function ImageRow({ value, accept, wide, onPick, onRemove, ...row }: ImageRowProps) {
+export function ImageRow({ value, accept, wide, crop, onPick, onRemove, ...row }: ImageRowProps) {
   const { t } = useTranslation()
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
+  const [cropping, setCropping] = useState<{ image: ImageBitmap; name: string } | null>(null)
+  const [unreadable, setUnreadable] = useState(false)
+
+  const pick = async (file: File) => {
+    if (!crop) return onPick(file)
+    try {
+      setCropping({ image: await createImageBitmap(file), name: file.name })
+      setUnreadable(false)
+    } catch {
+      setUnreadable(true)
+    }
+  }
   return (
-    <FieldRow id={id} {...row}>
+    <FieldRow id={id} {...row} error={unreadable ? t("kit.image.unreadable") : row.error}>
       <div className="flex items-center gap-2">
         <span
           className={cn(
@@ -49,7 +65,7 @@ export function ImageRow({ value, accept, wide, onPick, onRemove, ...row }: Imag
             const file = e.target.files?.[0]
             // Vidé pour que choisir de nouveau le même fichier compte.
             e.target.value = ""
-            if (file) onPick(file)
+            if (file) void pick(file)
           }}
         />
         <Button id={id} type="button" variant="outline" disabled={row.disabled} onClick={() => input.current?.click()}>
@@ -61,6 +77,17 @@ export function ImageRow({ value, accept, wide, onPick, onRemove, ...row }: Imag
           </Button>
         )}
       </div>
+      {crop && cropping && (
+        <ImageCropModal
+          {...cropping}
+          size={crop}
+          onClose={() => setCropping(null)}
+          onDone={(file) => {
+            setCropping(null)
+            onPick(file)
+          }}
+        />
+      )}
     </FieldRow>
   )
 }

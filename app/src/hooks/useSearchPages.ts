@@ -6,6 +6,7 @@ import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
 import { MODULES, getModuleStatus } from "@/lib/modules"
+import { allowedStaffTabs } from "@/lib/staff-access"
 
 interface SearchPage {
   path: string
@@ -14,13 +15,11 @@ interface SearchPage {
   badge?: string
 }
 
-const STAFF_TABS = ["stats", "analytics", "guilds", "users", "cases", "forms", "automod_budget"]
-
 /** Pages qu'on peut ouvrir d'où l'on est : celles du serveur affiché, ou du panneau staff. */
 export function useSearchPages(): { heading: string; items: SearchPage[] }[] {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const { selectedGuildId, modules } = useGuildContext()
+  const { user, selectedGuildId, modules } = useGuildContext()
   // Assistant coupé : l'entrée disparaît, elle ne mène pas à une erreur.
   const { enabled: hasBrocoli } = useAiStatus()
 
@@ -28,7 +27,7 @@ export function useSearchPages(): { heading: string; items: SearchPage[] }[] {
     return [
       {
         heading: t("sidebar.staffLabel"),
-        items: STAFF_TABS.map((tab) => ({ path: `/staff?tab=${tab}`, label: t(`staff.tabs.${tab === "automod_budget" ? "automodBudget" : tab}`), icon: ShieldIcon })),
+        items: allowedStaffTabs(user.staff_roles ?? []).map((tab) => ({ path: `/staff?tab=${tab}`, label: t(`staff.tabs.${tab === "automod_budget" ? "automodBudget" : tab}`), icon: ShieldIcon })),
       },
     ]
   }

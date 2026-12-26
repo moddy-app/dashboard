@@ -8,8 +8,10 @@ import {
   DangerRow,
   DurationRow,
   EmojiRow,
+  ImageRow,
   MoreMenu,
   NumberRow,
+  GuildRow,
   RoleRow,
   RolesRow,
   Section,
@@ -25,6 +27,7 @@ const INITIAL = {
   channel: "11" as string | null,
   before: "21" as string | null,
   after: "22" as string | null,
+  guild: null as string | null,
   logs: null as string | null,
   ignored: ["12"],
   staff: ["23", "24"],
@@ -35,10 +38,16 @@ const INITIAL = {
   attempts: 3,
   wait: 300,
   emoji: "✅" as string | null,
+  picture: null as string | null,
   reasons: ["Compte trop récent", "Multi-compte confirmé"],
   onJoin: true,
   onLeave: false,
 }
+
+const GUILDS = [
+  { id: "31", name: "Serveur de l'équipe", icon: null },
+  { id: "32", name: "Serveur de test", icon: null },
+]
 
 /** Page de réglages : des sections, une ligne par réglage, le contrôle à droite. */
 export function SettingsSample() {
@@ -73,6 +82,13 @@ export function SettingsSample() {
           error={draft.before && draft.before === draft.after ? "Choisissez deux rôles différents." : undefined}
         />
         <RoleRow label="Rôle après vérification" value={draft.after} onChange={(after) => set({ after })} />
+        <GuildRow
+          label="Serveur de l'équipe"
+          value={GUILDS.find((g) => g.id === draft.guild) ?? null}
+          onChange={(guild) => set({ guild })}
+          guilds={GUILDS}
+          noneLabel="Ce serveur"
+        />
         <TextRow label="Texte du bouton" value={draft.label} onChange={(label) => set({ label })} maxLength={40} />
         <SelectRow
           label="Délai avant expulsion"
@@ -108,6 +124,15 @@ export function SettingsSample() {
         />
         <DurationRow label="Attente entre deux essais" value={draft.wait} onChange={(wait) => set({ wait })} />
         <EmojiRow label="Émoji du bouton" value={draft.emoji} onChange={(emoji) => set({ emoji })} optional />
+        <ImageRow
+          label="Image du panneau"
+          value={draft.picture}
+          accept={["image/png", "image/jpeg"]}
+          wide
+          crop={{ width: 1200, height: 420 }}
+          onPick={(file) => set({ picture: URL.createObjectURL(file) })}
+          onRemove={() => set({ picture: null })}
+        />
         <TextListRow
           label="Motifs de refus"
           description="Le membre voit le motif choisi"
