@@ -7,6 +7,7 @@ import type {
   RecruitmentApplication,
   RecruitmentApplicationList,
   RecruitmentConfig,
+  RequirementTypes,
 } from '@/types/recruitment'
 
 const BASE = (guildId: string) => `/recruitment/${guildId}`
@@ -24,7 +25,7 @@ export async function saveRecruitmentConfig(
   config: RecruitmentConfig
 ): Promise<RecruitmentConfig> {
   return normalizeRecruitmentConfig(
-    await api(`${BASE(guildId)}/config`, { method: 'PUT', body: JSON.stringify(config) })
+    await api(`${BASE(guildId)}/config`, { method: 'PUT', body: JSON.stringify(config, (k, v) => (k === 'key' ? undefined : v)) })
   )
 }
 
@@ -61,3 +62,6 @@ export async function decideApplication(
     body: JSON.stringify({ accept, reason: reason.trim() || null }),
   })) as RecruitmentApplication
 }
+
+export const getRequirementTypes = async (guildId: string) =>
+  (await api(`${BASE(guildId)}/requirement-types`)) as RequirementTypes

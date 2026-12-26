@@ -7,8 +7,9 @@ import { GuildOverviewPage } from "@/pages/GuildOverviewPage"
 import { GuildCasesPage } from "@/pages/GuildCasesPage"
 import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildAppealsPage } from "@/pages/GuildAppealsPage"
-import { GuildRecruitmentPage } from "@/pages/GuildRecruitmentPage"
-import { RecruitmentPage } from "@/pages/modules/RecruitmentPage"
+import { GuildTeamPage } from "@/pages/GuildTeamPage"
+import { TeamPage } from "@/pages/modules/TeamPage"
+import { LegacyRecruitment } from "@/pages/LegacyRecruitment"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
@@ -40,7 +41,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
   { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
   { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
-  { path: "servers/:guildId/recruitment", element: <GuildRecruitmentPage /> },
+  { path: "servers/:guildId/team", element: <GuildTeamPage /> },
+  { path: "servers/:guildId/recruitment", element: <LegacyRecruitment to="team" view="applications" /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
@@ -62,7 +64,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/levels", element: <LevelsPage /> },
   { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
-  { path: "servers/:guildId/modules/recruitment", element: <RecruitmentPage /> },
+  { path: "servers/:guildId/modules/staff", element: <TeamPage /> },
+  { path: "servers/:guildId/modules/recruitment", element: <LegacyRecruitment to="modules/staff" view="recruitment" /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },

@@ -31,6 +31,7 @@ import { useEntity } from "@/components/cases/use-entity"
 import { ApiError } from "@/lib/auth"
 import { absoluteTime, relativeTime } from "@/lib/cases"
 import { logger } from "@/lib/logger"
+import { describeRequirement } from "@/lib/requirements"
 import { RECRUITMENT_LIMITS } from "@/lib/recruitment"
 import { decideApplication, getApplication, getRecruitmentAccess, listApplications } from "@/services/recruitment"
 import type {
@@ -42,12 +43,21 @@ import type {
 
 const PAGE_SIZE = 50
 const ALL = "all"
-const STATUSES: ApplicationStatus[] = ["pending", "accepted", "refused"]
+const STATUSES: ApplicationStatus[] = ["pending", "accepted", "refused", "expired", "withdrawn"]
 
 const STATUS = {
   pending: { icon: DurationIcon, tone: "warning" as Tone },
   accepted: { icon: CheckIcon, tone: "success" as Tone },
   refused: { icon: BanIcon, tone: "danger" as Tone },
+  expired: { icon: DurationIcon, tone: "neutral" as Tone },
+  withdrawn: { icon: BanIcon, tone: "neutral" as Tone },
+}
+
+const CHECK = {
+  met: { icon: CheckIcon, tone: "success" as Tone },
+  unmet: { icon: BanIcon, tone: "danger" as Tone },
+  confirm: { icon: CheckIcon, tone: "neutral" as Tone },
+  unknown: { icon: DurationIcon, tone: "neutral" as Tone },
 }
 
 function describeStatus(status: ApplicationStatus, t: TFunction) {
@@ -129,7 +139,7 @@ function List({ guildId, access, openId, onOpen }: ApplicationsProps & { access:
 
   // Seul « Gérer le serveur » a accès à la page de réglages du dashboard.
   const settings = access.manage_guild && (
-    <Action iconOnly label={t("recruitment.configure")} icon={SettingsIcon} to={`/servers/${guildId}/modules/recruitment`} />
+    <Action iconOnly label={t("recruitment.configure")} icon={SettingsIcon} to={`/servers/${guildId}/modules/staff?view=recruitment`} />
   )
   const title = t("recruitment.title")
   const filtered = Boolean(status || positionId)
@@ -158,7 +168,7 @@ function List({ guildId, access, openId, onOpen }: ApplicationsProps & { access:
               ...STATUSES.map((s) => ({
                 value: s,
                 label: counts
-                  ? t("recruitment.withCount", { label: t(`recruitment.status.${s}`), count: counts[s] })
+                  ? t("recruitment.withCount", { label: t(`recruitment.status.${s}`), count: counts[s] ?? 0 })
                   : t(`recruitment.status.${s}`),
               })),
             ]}
@@ -277,6 +287,7 @@ function Application({ guildId, application, onDecided, onStale }: ApplicationVi
   const [reason, setReason] = useState("")
   const [pending, setPending] = useState(false)
 
+  const checks = application.requirements ?? application.form?.requirements ?? []
   const name = application.member.name ?? application.user_id
   const status = describeStatus(application.status, t)
   const at = (iso: string | null) => (iso ? absoluteTime(iso, i18n.language) : "—")
@@ -358,6 +369,21 @@ function Application({ guildId, application, onDecided, onStale }: ApplicationVi
         <DetailSection title={t("recruitment.decision")}>
           <RecordCard>
             <RecordRow {...status} note={application.decision_reason} meta={at(application.decided_at)} />
+          </RecordCard>
+        </DetailSection>
+      )}
+      {checks.length > 0 && (
+        <DetailSection title={t("recruitment.checks.title")}>
+          <RecordCard>
+            {checks.map((check) => (
+              <RecordRow
+                key={check.id}
+                {...CHECK[check.status]}
+                label={check.label || describeRequirement(check, t, (id) => check.role_names?.[check.role_ids?.indexOf(id) ?? -1] ?? t("recruitment.checks.role"))}
+                note={[check.current === null || check.current === undefined ? null : t("recruitment.checks.current", { value: check.current }), check.strict ? null : t("modules.recruitment.requirements.indicative")].filter(Boolean).join(" · ")}
+                meta={t(`recruitment.checks.${check.status}`)}
+              />
+            ))}
           </RecordCard>
         </DetailSection>
       )}
@@ -453,8 +479,8 @@ function useApplications(guildId: string, status: ApplicationStatus | undefined,
         prev.counts && before && before.status !== application.status
           ? {
               ...prev.counts,
-              [before.status]: prev.counts[before.status] - 1,
-              [application.status]: prev.counts[application.status] + 1,
+              [before.status]: (prev.counts[before.status] ?? 1) - 1,
+              [application.status]: (prev.counts[application.status] ?? 0) + 1,
             }
           : prev.counts
       return { ...prev, counts, items: prev.items.map((a) => (a.id === application.id ? application : a)) }

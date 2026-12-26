@@ -9,7 +9,7 @@ import {
   LevelsIcon,
   LogsIcon,
   PaletteIcon,
-  RecruitmentIcon,
+  TeamIcon,
   SocialIcon,
   StarIcon,
   TicketIcon,
@@ -136,7 +136,10 @@ export const MODULES: readonly ModuleDefinition[] = [
   def('bump_reminder', 'engagement', BumpIcon, isBumpReminderActive),
   def('tickets', 'engagement', TicketIcon, (c) => isTicketsActive(asRec(c))),
   def('temp_voice', 'engagement', VolumeUpIcon, isTempVoiceActive),
-  def('recruitment', 'engagement', RecruitmentIcon, isRecruitmentActive),
+  // Une seule page « Équipe » : la hiérarchie et le recrutement, deux modules du bot.
+  def('staff', 'engagement', TeamIcon, (c, id) => (id === 'recruitment' ? isRecruitmentActive(c) : nonEmptyArray(asRec(c).ladders)), {
+    with: ['recruitment'],
+  }),
 
   def('bot_customization', 'customization', PaletteIcon, (c) => isBotCustomizationActive(c as never), {
     supportsPause: false,
