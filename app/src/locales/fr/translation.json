@@ -4176,7 +4176,8 @@
       "separator": "Séparateur",
       "gallery": "Galerie d'images",
       "section": "Section",
-      "buttons": "Boutons"
+      "buttons": "Boutons",
+      "select": "Menu de sélection"
     },
     "moveUp": "Monter le bloc {{name}}",
     "moveDown": "Descendre le bloc {{name}}",
@@ -4231,7 +4232,11 @@
       "too_many_components": "Le message contient trop d'éléments.",
       "block_count": "Un message doit contenir entre 1 et 25 blocs.",
       "item_count": "Un bloc contient trop ou trop peu d'éléments.",
-      "shape": "Le message n'est pas au bon format."
+      "shape": "Le message n'est pas au bon format.",
+      "option_empty": "Chaque option du menu doit avoir un libellé.",
+      "too_many_replies": "Trop de réponses : 25 boutons et options au maximum.",
+      "button_action": "Chaque bouton doit mener à un lien ou avoir une réponse.",
+      "reply_interactive": "Une réponse ne peut pas contenir de menu ni de bouton avec réponse."
     },
     "errors": {
       "generic": "Le message n'a pas pu être traité",
@@ -4255,6 +4260,27 @@
       "template_name_taken": "Un modèle porte déjà ce nom.",
       "template_not_found": "Ce modèle n'existe plus.",
       "template_limit": "Ce serveur a atteint le nombre maximum de modèles."
+    },
+    "menuPlaceholder": "Texte affiché dans le menu",
+    "optionNumber": "Option {{number}}",
+    "optionLabel": "Libellé de l'option",
+    "optionDescription": "Description (facultative)",
+    "addOption": "Ajouter une option",
+    "removeOption": "Retirer l'option",
+    "buttonAction": "Ce que fait le bouton",
+    "actionLink": "Ouvre un lien",
+    "actionReply": "Affiche une réponse",
+    "buttonColor": "Couleur du bouton",
+    "reply": "Réponse",
+    "replyEmpty": "à écrire",
+    "replyHint": "Seule la personne qui clique la voit.",
+    "replyOnlyYou": "Réponse, visible seulement par la personne qui clique",
+    "closeReply": "Fermer la réponse",
+    "styles": {
+      "secondary": "Gris",
+      "primary": "Bleu",
+      "success": "Vert",
+      "danger": "Rouge"
     }
   }
 }

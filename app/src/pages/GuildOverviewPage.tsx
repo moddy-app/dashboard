@@ -15,7 +15,7 @@ import {
   Tag,
   type Tone,
 } from "@/components/kit"
-import { CrownIcon } from "@/components/kit/icons"
+import { CrownIcon, MessageIcon } from "@/components/kit/icons"
 import { DebugErrorOverlay } from "@/components/debug-error-overlay"
 import { ErrorPage } from "@/components/error-state"
 import { SanctionNotice } from "@/components/violations/sanction-notice"
@@ -146,8 +146,7 @@ export function GuildOverviewPage() {
         </Section>
       )}
 
-      {yours.length > 0 && (
-        <CatalogGrid title={t("guildOverview.modules.yours")}>
+      <CatalogGrid title={t("guildOverview.modules.yours")}>
           {yours.map(({ def, status }) => (
             <CatalogCard
               key={def.id}
@@ -157,8 +156,9 @@ export function GuildOverviewPage() {
               status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
             />
           ))}
-        </CatalogGrid>
-      )}
+          {/* Les messages perso : rien à activer, toujours disponibles. */}
+          <CatalogCard to={`${base}/messages`} icon={MessageIcon} title={t("messages.title")} />
+      </CatalogGrid>
 
       {others.length > 0 && (
         <CatalogGrid title={t("guildOverview.modules.discover")}>

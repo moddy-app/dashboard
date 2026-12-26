@@ -4176,7 +4176,8 @@
       "separator": "Separator",
       "gallery": "Image gallery",
       "section": "Section",
-      "buttons": "Buttons"
+      "buttons": "Buttons",
+      "select": "Select menu"
     },
     "moveUp": "Move the {{name}} block up",
     "moveDown": "Move the {{name}} block down",
@@ -4231,7 +4232,11 @@
       "too_many_components": "The message has too many elements.",
       "block_count": "A message holds between 1 and 25 blocks.",
       "item_count": "A block has too many or too few elements.",
-      "shape": "The message is not in the expected format."
+      "shape": "The message is not in the expected format.",
+      "option_empty": "Every menu option needs a label.",
+      "too_many_replies": "Too many replies: 25 buttons and options at most.",
+      "button_action": "Every button needs either a link or a reply.",
+      "reply_interactive": "A reply cannot hold a menu or a button with a reply."
     },
     "errors": {
       "generic": "The message could not be processed",
@@ -4255,6 +4260,27 @@
       "template_name_taken": "A template already has this name.",
       "template_not_found": "This template no longer exists.",
       "template_limit": "This server has reached the maximum number of templates."
+    },
+    "menuPlaceholder": "Text shown in the menu",
+    "optionNumber": "Option {{number}}",
+    "optionLabel": "Option label",
+    "optionDescription": "Description (optional)",
+    "addOption": "Add an option",
+    "removeOption": "Remove the option",
+    "buttonAction": "What the button does",
+    "actionLink": "Opens a link",
+    "actionReply": "Shows a reply",
+    "buttonColor": "Button colour",
+    "reply": "Reply",
+    "replyEmpty": "to write",
+    "replyHint": "Only the person who clicks sees it.",
+    "replyOnlyYou": "Reply, only visible to the person who clicks",
+    "closeReply": "Close the reply",
+    "styles": {
+      "secondary": "Grey",
+      "primary": "Blue",
+      "success": "Green",
+      "danger": "Red"
     }
   }
 }

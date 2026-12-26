@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useContext } from "react"
 import { useTranslation } from "react-i18next"
 import {
   DownloadIcon,
@@ -13,6 +13,14 @@ import {
 } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { CollapseIcon } from "@/components/kit/icons"
+import { ComponentActionContext } from "@/components/tickets/component-actions"
 import { Separator } from "@/components/ui/separator"
 import {
   Attachment,
@@ -249,6 +257,7 @@ function DiscordEmbed({ embed }: { embed: TranscriptEmbed }) {
 
 function DiscordComponent({ component }: { component: TranscriptComponent }) {
   const { t } = useTranslation()
+  const onAction = useContext(ComponentActionContext)
 
   switch (component.kind) {
     case "text":
@@ -365,6 +374,20 @@ function DiscordComponent({ component }: { component: TranscriptComponent }) {
           </Button>
         )
       }
+      const action = component.action
+      if (action && onAction) {
+        return (
+          <Button
+            type="button"
+            variant={component.style === "primary" ? "default" : component.style === "danger" ? "destructive" : "secondary"}
+            size="sm"
+            className={cn(component.style === "success" && "bg-emerald-700 text-white hover:bg-emerald-700/90")}
+            onClick={() => onAction(action)}
+          >
+            <EmojiText text={label} />
+          </Button>
+        )
+      }
       return (
         <Button
           variant={component.style === "danger" ? "destructive" : "secondary"}
@@ -378,6 +401,30 @@ function DiscordComponent({ component }: { component: TranscriptComponent }) {
     }
 
     case "select":
+      if (onAction && component.options.some((o) => o.action)) {
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" className="w-full justify-between font-normal text-muted-foreground">
+                <span className="truncate">{component.placeholder ?? t("modules.tickets.transcript.selectMenu")}</span>
+                <CollapseIcon data-icon="inline-end" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
+              {component.options.map((option, index) => (
+                <DropdownMenuItem key={index} onSelect={() => option.action && onAction(option.action)}>
+                  <span className="flex min-w-0 flex-col">
+                    <EmojiText text={option.label} />
+                    {option.description && (
+                      <span className="truncate text-xs text-muted-foreground">{option.description}</span>
+                    )}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      }
       return (
         <div className="min-w-0 rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground">
           <p className="truncate">

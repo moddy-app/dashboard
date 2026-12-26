@@ -5,17 +5,11 @@ import { toast } from "sonner"
 
 import { Action, EmptyState, ListPage, Modal, ModalText, MoreMenu, Notice, Section } from "@/components/kit"
 import { AddIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon, NoteIcon, SendIcon } from "@/components/kit/icons"
-import { BlockEditor } from "@/components/messages/block-editor"
+import { BlockList } from "@/components/messages/block-editor"
 import { MessagePreview } from "@/components/messages/message-preview"
 import { ChannelPicker } from "@/components/pickers/channel-picker"
 import { ColorPicker } from "@/components/pickers/color-picker"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useGuildContext } from "@/contexts/GuildContext"
@@ -23,14 +17,11 @@ import { ApiError } from "@/lib/auth"
 import {
   emptyDraft,
   LIMITS,
-  newBlock,
   summary,
   toDraft,
   toMessage,
   validate,
-  type BlockType,
   type Draft,
-  type EditorBlock,
   type MessageTemplate,
   type SentMessage,
 } from "@/lib/custom-messages"
@@ -47,7 +38,6 @@ import {
 } from "@/services/custom-messages"
 import { resolveMembers } from "@/services/members"
 
-const BLOCK_TYPES: BlockType[] = ["text", "separator", "section", "gallery", "buttons"]
 const TABS = ["compose", "sent", "templates"] as const
 type Tab = (typeof TABS)[number]
 
@@ -246,20 +236,9 @@ function GuildMessages({ guildId }: { guildId: string }) {
     }
   }
 
-  const changeBlock = (next: EditorBlock) =>
-    setDraft((d) => ({ ...d, blocks: d.blocks.map((b) => (b.key === next.key ? next : b)) }))
-  const moveBlock = (index: number, offset: -1 | 1) =>
-    setDraft((d) => {
-      const blocks = [...d.blocks]
-      const [moved] = blocks.splice(index, 1)
-      blocks.splice(index + offset, 0, moved)
-      return { ...d, blocks }
-    })
-
   const channelName = (id: string) => channels.find((c) => c.id === id)?.name ?? id
   const date = (value: string) =>
     new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
-  const general = issues.filter((i) => i.block === undefined)
 
   return (
     <ListPage
@@ -325,41 +304,13 @@ function GuildMessages({ guildId }: { guildId: string }) {
                 />
               </div>
 
-              {draft.blocks.map((block, index) => (
-                <BlockEditor
-                  key={block.key}
-                  block={block}
-                  index={index}
-                  count={draft.blocks.length}
-                  guildId={guildId}
-                  issues={showIssues ? issues.filter((i) => i.block === index) : []}
-                  onChange={changeBlock}
-                  onMove={(offset) => moveBlock(index, offset)}
-                  onRemove={() => setDraft((d) => ({ ...d, blocks: d.blocks.filter((b) => b.key !== block.key) }))}
-                />
-              ))}
-
-              {showIssues && general.length > 0 && (
-                <p role="alert" className="text-sm text-destructive">
-                  {general.map((i) => t(`messages.invalid.${i.code}`)).join(" ")}
-                </p>
-              )}
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" className="self-start" disabled={draft.blocks.length >= LIMITS.blocks}>
-                    <AddIcon data-icon="inline-start" />
-                    {t("messages.addBlock")}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-max">
-                  {BLOCK_TYPES.map((type) => (
-                    <DropdownMenuItem key={type} onSelect={() => setDraft((d) => ({ ...d, blocks: [...d.blocks, newBlock(type)] }))}>
-                      {t(`messages.blocks.${type}`)}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <BlockList
+                blocks={draft.blocks}
+                onChange={(change) => setDraft((d) => ({ ...d, blocks: change(d.blocks) }))}
+                issues={showIssues ? issues : []}
+                prefix=""
+                guildId={guildId}
+              />
             </div>
 
             <div className="min-w-0 @[900px]/kit:sticky @[900px]/kit:top-6">

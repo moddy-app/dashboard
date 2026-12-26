@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -8,33 +9,140 @@ import {
   UncollapseIcon,
 } from "@/components/kit/icons"
 import { MessageEditor } from "@/components/message-editor"
+import { ColorPicker } from "@/components/pickers/color-picker"
 import { EmojiPicker } from "@/components/pickers/emoji-picker"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { LIMITS, newButton, type EditorBlock, type Issue, type LinkButton } from "@/lib/custom-messages"
+import {
+  LIMITS,
+  newBlock,
+  newButton,
+  newOption,
+  newReply,
+  REPLY_STYLES,
+  summary,
+  type BlockType,
+  type Issue,
+  type MessageBlock,
+  type MessageButton,
+  type Reply,
+  type ReplyStyle,
+} from "@/lib/custom-messages"
 import { cn } from "@/lib/utils"
 
+const BLOCK_TYPES: BlockType[] = ["text", "separator", "section", "gallery", "buttons", "select"]
+const DOT: Record<ReplyStyle, string> = {
+  secondary: "bg-muted-foreground",
+  primary: "bg-[#5865F2]",
+  success: "bg-[#248046]",
+  danger: "bg-[#DA373C]",
+}
+
+interface ListProps {
+  blocks: MessageBlock[]
+  onChange: (update: (blocks: MessageBlock[]) => MessageBlock[]) => void
+  /** Tous les problèmes du message ; la liste prend ceux de son `prefix`. */
+  issues: Issue[]
+  prefix: string
+  guildId: string
+  /** Dans une réponse : ni menu, ni bouton qui répond à son tour. */
+  inReply?: boolean
+}
+
+/** Les blocs d'un message ou d'une réponse, et de quoi en ajouter. */
+export function BlockList({ blocks, onChange, issues, prefix, guildId, inReply }: ListProps) {
+  const { t } = useTranslation()
+  const general = issues.filter((i) => i.path === prefix)
+  const types = inReply ? BLOCK_TYPES.filter((type) => type !== "select") : BLOCK_TYPES
+
+  const move = (index: number, offset: -1 | 1) =>
+    onChange((current) => {
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(index + offset, 0, moved)
+      return next
+    })
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {blocks.map((block, index) => (
+        <BlockEditor
+          key={block.key}
+          block={block}
+          index={index}
+          count={blocks.length}
+          path={`${prefix}${index}`}
+          issues={issues}
+          guildId={guildId}
+          inReply={inReply}
+          onChange={(next) => onChange((current) => current.map((b) => (b.key === next.key ? next : b)))}
+          onMove={(offset) => move(index, offset)}
+          onRemove={() => onChange((current) => current.filter((b) => b.key !== block.key))}
+        />
+      ))}
+
+      {general.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          {general.map((i) => t(`messages.invalid.${i.code}`)).join(" ")}
+        </p>
+      )}
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline" className="self-start" disabled={blocks.length >= LIMITS.blocks}>
+            <AddIcon data-icon="inline-start" />
+            {t("messages.addBlock")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-max">
+          {types.map((type) => (
+            <DropdownMenuItem key={type} onSelect={() => onChange((current) => [...current, newBlock(type)])}>
+              {t(`messages.blocks.${type}`)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
 interface BlockEditorProps {
-  block: EditorBlock
+  block: MessageBlock
   index: number
   count: number
-  guildId: string
+  path: string
   issues: Issue[]
-  onChange: (block: EditorBlock) => void
+  guildId: string
+  inReply?: boolean
+  onChange: (block: MessageBlock) => void
   onMove: (offset: -1 | 1) => void
   onRemove: () => void
 }
 
 /** Un bloc du message : son nom, ses réglages, sa place. */
-export function BlockEditor({ block, index, count, guildId, issues, onChange, onMove, onRemove }: BlockEditorProps) {
+function BlockEditor({ block, index, count, path, issues, guildId, inReply, onChange, onMove, onRemove }: BlockEditorProps) {
   const { t } = useTranslation()
   const name = t(`messages.blocks.${block.type}`)
+  const own = issues.filter((i) => i.path === path)
+  const inside = issues.some((i) => i.path.startsWith(`${path}:`))
 
   return (
-    <Card className={cn("gap-3 p-3 shadow-xs ring-0", issues.length > 0 && "ring-1 ring-destructive/50")}>
+    <Card
+      className={cn(
+        "gap-3 p-3 shadow-xs ring-0",
+        inReply && "border bg-background",
+        (own.length > 0 || inside) && "ring-1 ring-destructive/50"
+      )}
+    >
       <div className="flex items-center gap-1">
         <h3 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{name}</h3>
         <Button
@@ -68,11 +176,11 @@ export function BlockEditor({ block, index, count, guildId, issues, onChange, on
         </Button>
       </div>
 
-      <Body block={block} guildId={guildId} onChange={onChange} />
+      <Body block={block} path={path} issues={issues} guildId={guildId} inReply={inReply} onChange={onChange} />
 
-      {issues.length > 0 && (
+      {own.length > 0 && (
         <p role="alert" className="px-1 text-sm text-destructive">
-          {issues.map((i) => t(`messages.invalid.${i.code}`)).join(" ")}
+          {own.map((i) => t(`messages.invalid.${i.code}`)).join(" ")}
         </p>
       )}
     </Card>
@@ -81,12 +189,18 @@ export function BlockEditor({ block, index, count, guildId, issues, onChange, on
 
 function Body({
   block,
+  path,
+  issues,
   guildId,
+  inReply,
   onChange,
 }: {
-  block: EditorBlock
+  block: MessageBlock
+  path: string
+  issues: Issue[]
   guildId: string
-  onChange: (block: EditorBlock) => void
+  inReply?: boolean
+  onChange: (block: MessageBlock) => void
 }) {
   const { t } = useTranslation()
 
@@ -197,7 +311,14 @@ function Body({
             <ToggleGroupItem value="button">{t("messages.button")}</ToggleGroupItem>
           </ToggleGroup>
           {block.button ? (
-            <ButtonFields button={block.button} guildId={guildId} onChange={(button) => onChange({ ...block, button })} />
+            <ButtonFields
+              button={block.button}
+              path={`${path}:0/`}
+              issues={issues}
+              guildId={guildId}
+              inReply={inReply}
+              onChange={(button) => onChange({ ...block, button })}
+            />
           ) : (
             <Input
               type="url"
@@ -215,11 +336,14 @@ function Body({
       return (
         <div className="flex flex-col gap-2">
           {block.buttons.map((button, i) => (
-            <div key={i} className="flex items-start gap-2">
+            <div key={button.key} className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <ButtonFields
                   button={button}
+                  path={`${path}:${i}/`}
+                  issues={issues}
                   guildId={guildId}
+                  inReply={inReply}
                   onChange={(next) => onChange({ ...block, buttons: block.buttons.map((v, n) => (n === i ? next : v)) })}
                 />
               </div>
@@ -241,45 +365,240 @@ function Body({
           )}
         </div>
       )
+
+    case "select":
+      return (
+        <div className="flex flex-col gap-3">
+          <Input
+            value={block.placeholder}
+            aria-label={t("messages.menuPlaceholder")}
+            placeholder={t("messages.menuPlaceholder")}
+            maxLength={LIMITS.placeholder}
+            onChange={(e) => onChange({ ...block, placeholder: e.target.value })}
+          />
+          {block.options.map((option, i) => {
+            const update = (changes: Partial<typeof option>) =>
+              onChange({ ...block, options: block.options.map((v, n) => (n === i ? { ...v, ...changes } : v)) })
+            return (
+              <div key={option.key} className="flex flex-col gap-2 rounded-lg border p-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="min-w-0 flex-1 truncate px-1 text-xs font-medium text-muted-foreground">
+                    {t("messages.optionNumber", { number: i + 1 })}
+                  </h4>
+                  {block.options.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("messages.removeOption")}
+                      onClick={() => onChange({ ...block, options: block.options.filter((_, n) => n !== i) })}
+                    >
+                      <CloseIcon />
+                    </Button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <EmojiPicker
+                    value={option.emoji}
+                    onChange={(emoji) => update({ emoji })}
+                    guildId={guildId}
+                    allowNone
+                    placeholder={t("messages.buttonEmoji")}
+                  />
+                  <Input
+                    className="min-w-40 flex-1"
+                    value={option.label}
+                    aria-label={t("messages.optionLabel")}
+                    placeholder={t("messages.optionLabel")}
+                    maxLength={LIMITS.optionLabel}
+                    onChange={(e) => update({ label: e.target.value })}
+                  />
+                </div>
+                <Input
+                  value={option.description}
+                  aria-label={t("messages.optionDescription")}
+                  placeholder={t("messages.optionDescription")}
+                  maxLength={LIMITS.optionDescription}
+                  onChange={(e) => update({ description: e.target.value })}
+                />
+                <ReplyEditor
+                  reply={option.reply}
+                  onChange={(change) =>
+                    onChange({
+                      ...block,
+                      options: block.options.map((v, n) => (n === i ? { ...v, reply: change(v.reply) } : v)),
+                    })
+                  }
+                  issues={issues}
+                  prefix={`${path}:${i}/`}
+                  guildId={guildId}
+                />
+              </div>
+            )
+          })}
+          {block.options.length < LIMITS.options && (
+            <AddButton label={t("messages.addOption")} onClick={() => onChange({ ...block, options: [...block.options, newOption()] })} />
+          )}
+        </div>
+      )
   }
 }
 
 function ButtonFields({
   button,
+  path,
+  issues,
   guildId,
+  inReply,
   onChange,
 }: {
-  button: LinkButton
+  button: MessageButton
+  path: string
+  issues: Issue[]
   guildId: string
-  onChange: (button: LinkButton) => void
+  inReply?: boolean
+  onChange: (button: MessageButton) => void
 }) {
   const { t } = useTranslation()
+  const isLink = button.url !== null
+
   return (
-    <div className="flex flex-wrap gap-2">
-      <EmojiPicker
-        value={button.emoji}
-        onChange={(emoji) => onChange({ ...button, emoji })}
-        guildId={guildId}
-        allowNone
-        placeholder={t("messages.buttonEmoji")}
-      />
-      <Input
-        className="min-w-32 flex-1"
-        value={button.label}
-        aria-label={t("messages.buttonLabel")}
-        placeholder={t("messages.buttonLabel")}
-        maxLength={LIMITS.label}
-        onChange={(e) => onChange({ ...button, label: e.target.value })}
-      />
-      <Input
-        type="url"
-        className="min-w-48 flex-[2]"
-        value={button.url}
-        aria-label={t("messages.buttonUrl")}
-        placeholder="https://"
-        maxLength={LIMITS.buttonUrl}
-        onChange={(e) => onChange({ ...button, url: e.target.value })}
-      />
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        <EmojiPicker
+          value={button.emoji}
+          onChange={(emoji) => onChange({ ...button, emoji })}
+          guildId={guildId}
+          allowNone
+          placeholder={t("messages.buttonEmoji")}
+        />
+        <Input
+          className="min-w-32 flex-1"
+          value={button.label}
+          aria-label={t("messages.buttonLabel")}
+          placeholder={t("messages.buttonLabel")}
+          maxLength={LIMITS.label}
+          onChange={(e) => onChange({ ...button, label: e.target.value })}
+        />
+      </div>
+
+      {!inReply && (
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={isLink ? "link" : "reply"}
+          aria-label={t("messages.buttonAction")}
+          onValueChange={(next) => {
+            // La réponse écrite reste gardée si on repasse en lien.
+            if (next === "link") onChange({ ...button, url: "" })
+            if (next === "reply") {
+              onChange({ ...button, url: null, style: button.style ?? "secondary", reply: button.reply ?? newReply() })
+            }
+          }}
+        >
+          <ToggleGroupItem value="link">{t("messages.actionLink")}</ToggleGroupItem>
+          <ToggleGroupItem value="reply">{t("messages.actionReply")}</ToggleGroupItem>
+        </ToggleGroup>
+      )}
+
+      {isLink ? (
+        <Input
+          type="url"
+          value={button.url ?? ""}
+          aria-label={t("messages.buttonUrl")}
+          placeholder="https://"
+          maxLength={LIMITS.buttonUrl}
+          onChange={(e) => onChange({ ...button, url: e.target.value })}
+        />
+      ) : (
+        <>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={button.style ?? "secondary"}
+            aria-label={t("messages.buttonColor")}
+            onValueChange={(style) => style && onChange({ ...button, style: style as ReplyStyle })}
+          >
+            {REPLY_STYLES.map((style) => (
+              <ToggleGroupItem key={style} value={style} aria-label={t(`messages.styles.${style}`)}>
+                <span className={cn("size-3 rounded-full", DOT[style])} />
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {button.reply && (
+            <ReplyEditor
+              reply={button.reply}
+              onChange={(change) => onChange({ ...button, reply: change(button.reply as Reply) })}
+              issues={issues}
+              prefix={path}
+              guildId={guildId}
+            />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Le conteneur qu'un bouton ou une option répond, replié tant qu'on ne l'écrit pas. */
+function ReplyEditor({
+  reply,
+  onChange,
+  issues,
+  prefix,
+  guildId,
+}: {
+  reply: Reply
+  onChange: (change: (reply: Reply) => Reply) => void
+  issues: Issue[]
+  prefix: string
+  guildId: string
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const faulty = issues.some((i) => i.path.startsWith(prefix))
+  // Un problème à l'intérieur ne doit pas rester caché. La réponse reste ouverte
+  // une fois corrigée : elle ne se referme pas sous les doigts.
+  if (faulty && !open) setOpen(true)
+
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-muted/30 p-2", faulty && "border-destructive/50")}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="w-full justify-between gap-2"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="min-w-0 truncate">
+          {t("messages.reply")}
+          <span className="ml-2 font-normal text-muted-foreground">{summary(reply) || t("messages.replyEmpty")}</span>
+        </span>
+        {open ? <UncollapseIcon /> : <CollapseIcon />}
+      </Button>
+      {open && (
+        <>
+          <p className="px-1 text-xs text-muted-foreground">{t("messages.replyHint")}</p>
+          <ColorPicker
+            value={reply.accent_color === null ? null : `#${reply.accent_color.toString(16).padStart(6, "0").toUpperCase()}`}
+            onChange={(hex) => onChange((r) => ({ ...r, accent_color: hex ? parseInt(hex.slice(1), 16) : null }))}
+            defaultColor="#2B2D31"
+            allowReset
+            resetLabel={t("messages.noColor")}
+          />
+          <BlockList
+            blocks={reply.blocks}
+            onChange={(change) => onChange((r) => ({ ...r, blocks: change(r.blocks) }))}
+            issues={issues}
+            prefix={prefix}
+            guildId={guildId}
+            inReply
+          />
+        </>
+      )}
     </div>
   )
 }
