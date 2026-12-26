@@ -19,6 +19,7 @@ import { GuildContext, type GuildContextValue } from "@/contexts/GuildContext"
 import type { Channel, Role } from "@/types/api"
 import { CollectionSample, EditorSample } from "@/pages/design/samples/collection"
 import { CatalogSample, LauncherSample, StandingSample, ListSample, ReaderSample, SplitSample } from "@/pages/design/samples/data"
+import { HierarchySample } from "@/pages/design/samples/hierarchy"
 import { SettingsSample } from "@/pages/design/samples/settings"
 import { StatesSample } from "@/pages/design/samples/states"
 import { WindowSample } from "@/pages/design/samples/window"
@@ -52,6 +53,7 @@ const PAGES = [
   { id: "standing", label: "Situation" },
   { id: "reader", label: "Lecture" },
   { id: "window", label: "Paramètres" },
+  { id: "hierarchy", label: "Organigramme" },
   { id: "states", label: "États" },
 ]
 
@@ -103,6 +105,7 @@ export function DesignPage() {
               {current.id === "reader" && <ReaderSample />}
               {current.id === "window" && <WindowSample onClose={() => open("settings")} />}
               {current.id === "states" && <StatesSample />}
+              {current.id === "hierarchy" && <HierarchySample />}
             </div>
           </SidebarInset>
         </SidebarProvider>

@@ -161,15 +161,18 @@ interface ModalOptionProps {
   label: string
   description?: string
   onClick: () => void
+  /** Indisponible : grisé, `description` dit pourquoi. */
+  disabled?: boolean
 }
 
 /** Un choix de la fenêtre : un clic suffit. */
-export function ModalOption({ icon: Icon, label, description, onClick }: ModalOptionProps) {
+export function ModalOption({ icon: Icon, label, description, onClick, disabled }: ModalOptionProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group -mx-4 flex shrink-0 items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+      disabled={disabled}
+      className="group -mx-4 flex shrink-0 items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50"
     >
       {Icon && <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

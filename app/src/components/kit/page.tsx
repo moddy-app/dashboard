@@ -199,14 +199,16 @@ export interface SettingsPageProps extends BasePageProps {
   notice?: ReactNode
   /** Aperçu de ce qu'on règle. À côté des réglages et toujours visible ; au-dessus si la place manque. */
   preview?: ReactNode
+  /** Un schéma qui a besoin de toute la largeur (organigramme). */
+  width?: "wide"
 }
 
 /** Réglages, collection ou édition d'un élément : une colonne de `<Section>`. */
-export function SettingsPage({ loading, error, onRetry, form, locked, notice, preview, children, ...heading }: SettingsPageProps) {
+export function SettingsPage({ loading, error, onRetry, form, locked, notice, preview, width, children, ...heading }: SettingsPageProps) {
   return (
     <PageRoot>
       <div
-        className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", space.page, space.header)}
+        className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", width === "wide" && "max-w-[1240px]", space.page, space.header)}
       >
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} primary={locked ? undefined : heading.primary} />
