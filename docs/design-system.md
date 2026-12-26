@@ -179,6 +179,12 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 création, le bouton principal « Ajouter » en haut à droite (`primary`), sans barre
 d'enregistrement. À la modification, `form` (la barre apparaît seule).
 
+## Schémas et éditeurs
+
+- `Hierarchy` : organigramme (pôles colorés, traits « qui gère qui », grades d'une même carte = progression). Glisser un grade sur un autre (géré par lui) ou à son bord (au-dessus, en dessous) ; tout est aussi possible par le menu « … ». Liste sous 720 px. Se place dans `SettingsPage width="wide"`.
+- `FormBuilder` : formulaire édité sur place (étapes, questions, glisser, dupliquer), sur une seule page.
+- `PrimaryAction` : le bouton plein d'un état vide. `ModalOption disabled` : un choix indisponible, sa description dit pourquoi.
+
 ## Garde-fous
 
 Aucune brique n'accepte `className`. Dans les fichiers listés dans `KIT_PAGES`
