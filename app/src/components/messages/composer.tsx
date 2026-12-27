@@ -28,6 +28,7 @@ import { EditorContext, useEditor } from "@/components/messages/use-editor"
 import { useMessageError } from "@/components/messages/use-message-error"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useDraftGuard } from "@/contexts/WorkspaceContext"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { useBotProfile } from "@/hooks/useBotProfile"
 import { getDisplayName, getGuildIconUrl } from "@/lib/auth"
 import { keyAtField, LIMITS, ROOT, SENDER, summary, toDraft, toMessage, validate, type CustomMessage, type MessageTemplate, type SentMessage } from "@/lib/custom-messages"
@@ -97,6 +98,8 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
   const [mode, setMode] = useState<"edit" | "try">("edit")
   const [theme, setTheme] = useState<"dark" | "light">(() => (document.documentElement.classList.contains("dark") ? "dark" : "light"))
   const [screen, setScreen] = useState<"computer" | "phone">("computer")
+  // Sur un téléphone, le message a déjà la bonne largeur.
+  const wide = useMediaQuery("(min-width: 640px)")
   const [time] = useState(() => new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(new Date()))
 
   const guild = guilds.find((g) => String(g.id) === guildId)
@@ -375,7 +378,7 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
                     { value: "light", label: t("messages.view.light"), icon: SunIcon },
                   ]}
                 />
-                <Segmented
+                {wide && <Segmented
                   label={t("messages.view.screen")}
                   value={screen}
                   onChange={setScreen}
@@ -383,7 +386,7 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
                     { value: "computer", label: t("messages.view.computer"), icon: ComputerIcon },
                     { value: "phone", label: t("messages.view.phone"), icon: PhoneIcon },
                   ]}
-                />
+                />}
               </EditorTools>
             </>
           }

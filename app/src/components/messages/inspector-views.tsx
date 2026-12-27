@@ -19,7 +19,7 @@ import {
   SwitchRow,
   TextRow,
 } from "@/components/kit"
-import { AddIcon, ArrowLeftIcon, ArrowRightIcon, CopyIcon, DeleteIcon } from "@/components/kit/icons"
+import { AddIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, CopyIcon, DeleteIcon } from "@/components/kit/icons"
 import { useEditorContext } from "@/components/messages/use-editor"
 import { usePickableRole } from "@/components/messages/use-pickable-role"
 import {
@@ -113,8 +113,8 @@ function NodePanel({ nodeKey, title, horizontal, children }: { nodeKey: string; 
           <>
             {count > 1 && (
               <>
-                <Action iconOnly icon={ArrowLeftIcon} label={t(horizontal ? "messages.moveLeft" : "messages.moveUp")} disabled={place.index === 0} onClick={() => editor.shift(nodeKey, -1)} />
-                <Action iconOnly icon={ArrowRightIcon} label={t(horizontal ? "messages.moveRight" : "messages.moveDown")} disabled={place.index === count - 1} onClick={() => editor.shift(nodeKey, 1)} />
+                <Action iconOnly icon={horizontal ? ArrowLeftIcon : ArrowUpIcon} label={t(horizontal ? "messages.moveLeft" : "messages.moveUp")} disabled={place.index === 0} onClick={() => editor.shift(nodeKey, -1)} />
+                <Action iconOnly icon={horizontal ? ArrowRightIcon : ArrowDownIcon} label={t(horizontal ? "messages.moveRight" : "messages.moveDown")} disabled={place.index === count - 1} onClick={() => editor.shift(nodeKey, 1)} />
               </>
             )}
             <Action iconOnly icon={CopyIcon} label={t("messages.duplicate")} disabled={!editor.canDuplicate(nodeKey)} onClick={() => editor.duplicate(nodeKey)} />

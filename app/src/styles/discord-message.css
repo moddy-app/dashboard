@@ -9,6 +9,7 @@
    La police `gg sans` vient de `discord-profile.css`. */
 
 .dmsg.d-dark {
+  --background-base-lower: #1a1a1e;
   --background-code: rgba(88,101,242,0.078);
   --background-mod-normal: rgba(151,151,159,0.16);
   --background-mod-strong: rgba(151,151,159,0.2);
@@ -42,6 +43,7 @@
   --spoiler-hidden: #666770;
 }
 .dmsg.d-light {
+  --background-base-lower: #fbfbfb;
   --background-code: rgba(88,101,242,0.039);
   --background-mod-normal: rgba(151,151,159,0.16);
   --background-mod-strong: rgba(151,151,159,0.24);
@@ -308,7 +310,7 @@
     background: var(--input-background-default); color: var(--input-text-default); font-size: 16px; line-height: 20px;
   }
   .d-select { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; font-weight: 500; }
-  .d-select:has(.d-select > :first-child { flex: 1; min-width: 0; }
+  .d-select > :first-child { flex: 1; min-width: 0; }
   .d-placeholder { color: var(--input-placeholder-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-select .d-placeholder { color: var(--text-subtle); }
   .d-value { display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
@@ -362,6 +364,7 @@
   .dm-node { position: relative; border-radius: 6px; cursor: pointer; outline: 2px solid transparent; outline-offset: 3px; }
   .dm-node:hover:not(:has(.dm-node:hover)) { outline-color: color-mix(in srgb, #5865f2 45%, transparent); }
   .dm-node.dm-selected { outline-color: #5865f2; }
+  .dm-sender { z-index: 1; }
   .dm-node.dm-wrong:not(.dm-selected) { outline-color: #da373c; }
   .dm-node.dm-dragged { opacity: .35; }
   .d-cell.dm-node, .d-thumbnail.dm-node { outline-offset: -2px; height: 100%; }

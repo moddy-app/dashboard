@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
+import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -57,9 +58,11 @@ import { cn } from "@/lib/utils"
 interface CanvasContextValue {
   dragging: string | null
   setDragging: (key: string | null) => void
+  /** La place de la barre d'outils, fixe en haut : au-dessus de l'élément, elle cacherait son voisin. */
+  bar: HTMLElement | null
 }
 
-const CanvasContext = createContext<CanvasContextValue>({ dragging: null, setDragging: () => undefined })
+const CanvasContext = createContext<CanvasContextValue>({ dragging: null, setDragging: () => undefined, bar: null })
 
 export interface Identity {
   name: string
@@ -78,16 +81,18 @@ export function Canvas({ identity, time, theme }: CanvasProps) {
   const { t } = useTranslation()
   const { editor, issues } = useEditorContext()
   const [dragging, setDragging] = useState<string | null>(null)
+  const [bar, setBar] = useState<HTMLElement | null>(null)
   const { doc } = editor
   const isReply = doc.key !== ROOT
 
   return (
-    <CanvasContext.Provider value={{ dragging, setDragging }}>
+    <CanvasContext.Provider value={{ dragging, setDragging, bar }}>
       <div
-        className={cn("dmsg dm-canvas dm-edit px-0 pt-14 pb-32", theme === "dark" ? "d-dark" : "d-light", dragging && "dm-dragging")}
+        className={cn("dmsg dm-canvas dm-edit px-0 pt-2 pb-32", theme === "dark" ? "d-dark" : "d-light", dragging && "dm-dragging")}
         // Cliquer à côté du message ne sélectionne plus rien.
         onClick={() => editor.select(null)}
       >
+        <div ref={setBar} className="pointer-events-none sticky top-2 z-20 mb-2 flex h-10 justify-center px-2" />
         <MessageFrame
           {...identity}
           time={time}
@@ -300,15 +305,15 @@ function Tool({ icon: Icon, label, onClick, disabled }: { icon: KitIcon; label: 
 function Toolbar({ nodeKey, children }: { nodeKey: string; children?: ReactNode }) {
   const { t } = useTranslation()
   const { editor } = useEditorContext()
-  const { setDragging } = useContext(CanvasContext)
+  const { setDragging, bar } = useContext(CanvasContext)
   const place = editor.index.places.get(nodeKey)
-  if (!place) return null
+  if (!place || !bar) return null
   const count = place.list?.length ?? 0
-  return (
+  return createPortal(
     <div
       role="toolbar"
       aria-label={t("messages.toolbar")}
-      className="absolute right-0 bottom-full z-20 mb-2 flex w-max max-w-[min(100%,calc(100vw-2rem))] min-w-fit cursor-default items-center gap-0.5 rounded-2xl border bg-popover p-1 font-sans text-popover-foreground shadow-md"
+      className="pointer-events-auto flex h-10 max-w-full cursor-default items-center gap-0.5 overflow-x-auto rounded-2xl border bg-popover px-1 font-sans text-popover-foreground shadow-md"
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -336,7 +341,8 @@ function Toolbar({ nodeKey, children }: { nodeKey: string; children?: ReactNode 
       )}
       <Tool icon={CopyIcon} label={t("messages.duplicate")} onClick={() => editor.duplicate(nodeKey)} disabled={!editor.canDuplicate(nodeKey)} />
       <Tool icon={DeleteIcon} label={t("messages.remove")} onClick={() => editor.remove(nodeKey)} />
-    </div>
+    </div>,
+    bar
   )
 }
 

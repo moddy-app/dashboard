@@ -60,7 +60,7 @@ export function JsonModal({ message, onLoad, onClose }: JsonModalProps) {
         aria-label={t("messages.json.title")}
         aria-invalid={error ? true : undefined}
         spellCheck={false}
-        className="max-h-[45vh] min-h-64 shrink-0 bg-card px-4 py-3 font-mono text-xs"
+        className="field-sizing-fixed h-[45vh] shrink-0 bg-card px-4 py-3 font-mono text-xs"
       />
       {error && (
         <p role="alert" className="px-4 text-sm text-destructive">

@@ -52,7 +52,7 @@ export function EditorPage({ loading, error, onRetry, form, toolbar, children, p
           <div className="flex min-h-0 flex-1 gap-4">
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               {toolbar && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">{toolbar}</div>}
-              <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl shadow-xs">{children}</div>
+              <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl ring-1 ring-border/60">{children}</div>
             </div>
             {panel && wide && <aside className="-mr-2 w-[372px] shrink-0 overflow-y-auto pr-2 pb-24">{panel}</aside>}
           </div>
@@ -60,7 +60,7 @@ export function EditorPage({ loading, error, onRetry, form, toolbar, children, p
       </div>
       {panel && !wide && (
         <Drawer open={!!panelOpen} onOpenChange={(open) => !open && onPanelClose?.()}>
-          <DrawerContent aria-describedby={undefined} data-kit className="px-2 pb-2">
+          <DrawerContent aria-describedby={undefined} data-kit className="px-2 pb-2 before:bg-background">
             <DrawerTitle className="sr-only">{t("kit.panel")}</DrawerTitle>
             <div className="max-h-[62vh] overflow-y-auto px-2 pt-3 pb-4">{panel}</div>
           </DrawerContent>

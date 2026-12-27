@@ -22,6 +22,9 @@ import {
 import type { Identity } from "@/components/messages/canvas"
 import { type Doc, type Draft, type DraftAction, type DraftBlock, type DraftButton, type DraftEffect, type DraftEntry, type DraftOption } from "@/lib/custom-messages"
 
+/** `DONE` de `utils/emojis.py`, côté bot. */
+const DONE = "<:done:1519800188925902881>"
+
 // L'essai : le message se comporte comme dans Discord. Rien n'est envoyé : les
 // rôles, messages et tickets sont simulés, avec les phrases du bot.
 
@@ -119,7 +122,7 @@ export function TryView({ draft, identity, moddy, time, guildName }: TryViewProp
               </>
             ) : (
               <Container accent={0x57f287}>
-                <Text content={`### ${t("messages.bot.done_title")}\n${answer.lines.join("\n")}`} framed />
+                <Text content={`### ${DONE} ${t("messages.bot.done_title")}\n${answer.lines.join("\n")}`} framed />
               </Container>
             )}
           </MessageFrame>

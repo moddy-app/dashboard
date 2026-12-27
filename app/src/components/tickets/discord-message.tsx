@@ -1,4 +1,4 @@
-import { useState, useContext } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
   DownloadIcon,
@@ -13,15 +13,6 @@ import {
 } from "@/components/icons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { CollapseIcon, MoreIcon } from "@/components/kit/icons"
-import { ComponentActionContext } from "@/components/tickets/component-actions"
 import { Separator } from "@/components/ui/separator"
 import {
   Attachment,
@@ -258,7 +249,6 @@ function DiscordEmbed({ embed }: { embed: TranscriptEmbed }) {
 
 function DiscordComponent({ component }: { component: TranscriptComponent }) {
   const { t } = useTranslation()
-  const onAction = useContext(ComponentActionContext)
 
   switch (component.kind) {
     case "text":
@@ -375,20 +365,6 @@ function DiscordComponent({ component }: { component: TranscriptComponent }) {
           </Button>
         )
       }
-      const action = component.action
-      if (action && onAction) {
-        return (
-          <Button
-            type="button"
-            variant={component.style === "primary" ? "default" : component.style === "danger" ? "destructive" : "secondary"}
-            size="sm"
-            className={cn(component.style === "success" && "bg-emerald-700 text-white hover:bg-emerald-700/90")}
-            onClick={() => onAction(action)}
-          >
-            <EmojiText text={label} />
-          </Button>
-        )
-      }
       return (
         <Button
           variant={component.style === "danger" ? "destructive" : "secondary"}
@@ -401,89 +377,7 @@ function DiscordComponent({ component }: { component: TranscriptComponent }) {
       )
     }
 
-    case "menu":
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="secondary" size="icon-sm" aria-label={t("messages.moreMenu")}>
-              <MoreIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-max max-w-72">
-            {component.actions.map((item, index) => {
-              const body = (
-                <span className={cn("flex min-w-0 flex-col", item.danger && "text-destructive")}>
-                  <EmojiText text={item.label} />
-                  {item.description && <span className="truncate text-xs text-muted-foreground">{item.description}</span>}
-                </span>
-              )
-              return item.url ? (
-                <DropdownMenuItem key={index} asChild>
-                  <a href={item.url} target="_blank" rel="noopener noreferrer">
-                    {body}
-                    <ExternalLinkIcon />
-                  </a>
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem key={index} onSelect={() => item.action && onAction?.(item.action)}>
-                  {body}
-                </DropdownMenuItem>
-              )
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )
-
-    case "collapsible":
-      return (
-        <div className="flex min-w-0 flex-col divide-y border-y">
-          {component.items.map((item, index) => (
-            // La clé porte l'état de départ : le changer dans l'éditeur se voit.
-            <Collapsible key={`${index}-${item.expanded}`} defaultOpen={item.expanded} className="min-w-0">
-              <CollapsibleTrigger className="group flex w-full min-w-0 items-center gap-2 py-2 text-left outline-none focus-visible:bg-muted">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-medium">{item.label}</span>
-                  {item.description && (
-                    <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>
-                  )}
-                </span>
-                <CollapseIcon className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="flex min-w-0 flex-col gap-2 pb-2">
-                {item.components.map((child, i) => (
-                  <DiscordComponent key={i} component={child} />
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
-          ))}
-        </div>
-      )
-
     case "select":
-      if (onAction && component.options.some((o) => o.action)) {
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" className="w-full justify-between font-normal text-muted-foreground">
-                <span className="truncate">{component.placeholder ?? t("modules.tickets.transcript.selectMenu")}</span>
-                <CollapseIcon data-icon="inline-end" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width)">
-              {component.options.map((option, index) => (
-                <DropdownMenuItem key={index} onSelect={() => option.action && onAction(option.action)}>
-                  <span className="flex min-w-0 flex-col">
-                    <EmojiText text={option.label} />
-                    {option.description && (
-                      <span className="truncate text-xs text-muted-foreground">{option.description}</span>
-                    )}
-                  </span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      }
       return (
         <div className="min-w-0 rounded-lg border bg-background px-3 py-2 text-sm text-muted-foreground">
           <p className="truncate">

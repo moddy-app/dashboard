@@ -22,6 +22,7 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre ; `resetNote` dit ce que la réinitialisation ne supprime pas) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre ; `form` sur la page si elle s'ouvre depuis des réglages : leur brouillon reste signalé) |
+| Modifier un document tel qu'il sera vu (message Discord) | `EditorPage` + `EditorPanel` : le document à gauche, les réglages de l'élément choisi à droite (fenêtre du bas sur petit écran) ; barre faite de `EditorTools`, `Segmented` (façon de voir, jamais un réglage) et `Action iconOnly` ; `EditorFrame narrow` pour la largeur d'un téléphone |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |

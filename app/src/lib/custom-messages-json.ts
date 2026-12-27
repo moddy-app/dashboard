@@ -91,6 +91,8 @@ function effect(value: unknown, path: string): MessageEffect {
   const any = object(value, path, Object.keys((value ?? {}) as Fields))
   const id = (item: unknown, at: string) => {
     const text = string(item, at, 20)
+    // Vide : un choix encore à faire, que l'éditeur signalera.
+    if (text === "") return text
     if (!/^\d{15,20}$/.test(text)) fail("effect_incomplete", at)
     return text
   }
@@ -99,7 +101,7 @@ function effect(value: unknown, path: string): MessageEffect {
       const data = object(value, path, ["type", "mode", "role_ids"])
       const mode = data.mode ?? "toggle"
       if (!ROLE_MODES.includes(mode as RoleMode)) fail("shape", join(path, "mode"))
-      return { type: "role", mode: mode as RoleMode, role_ids: list(data.role_ids, join(path, "role_ids"), LIMITS.effectRoles, id) }
+      return { type: "role", mode: mode as RoleMode, role_ids: Array.isArray(data.role_ids) && data.role_ids.length === 0 ? [] : list(data.role_ids, join(path, "role_ids"), LIMITS.effectRoles, id) }
     }
     case "message": {
       const data = object(value, path, ["type", "channel_id", "content"])
@@ -127,15 +129,15 @@ function effects(value: unknown, path: string): MessageEffect[] {
 
 type Click = { url: string } | { url: null; reply: MessageContent | null; effects: MessageEffect[] }
 
-/** Un lien, ou une réponse et / ou des effets ; jamais les deux. */
+/** Un lien, ou une réponse et / ou des effets ; jamais les deux. Aucun : l'éditeur le signalera. */
 function click(data: Fields, path: string, inReply: boolean): Click {
   const done = effects(data.effects, join(path, "effects"))
   const answer = data.reply === undefined || data.reply === null ? null : content(data.reply, join(path, "reply"), true)
   const acts = answer !== null || done.length > 0
-  if (typeof data.url === "string" ? acts : !acts) fail("button_action", path)
+  if (typeof data.url === "string" && acts) fail("button_action", path)
   if (typeof data.url === "string") return { url: string(data.url, join(path, "url"), LIMITS.buttonUrl) }
   if (data.url !== undefined && data.url !== null) fail("shape", join(path, "url"))
-  if (inReply) fail("reply_interactive", path)
+  if (inReply && acts) fail("reply_interactive", path)
   return { url: null, reply: answer, effects: done }
 }
 

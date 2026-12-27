@@ -4350,7 +4350,7 @@
       "none": "not set"
     },
     "effect": {
-      "mode": "On click",
+      "mode": "Action",
       "modes": {
         "toggle": "Give or take back",
         "add": "Give",
