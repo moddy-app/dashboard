@@ -76,7 +76,7 @@ interface QuoteCardProps {
 /** Message cité comme preuve, avec ce qui l'explique. */
 export function QuoteCard({ person, meta, text, emptyText, images, details, source, link, context }: QuoteCardProps) {
   return (
-    <Card className="gap-3 p-4 ring-0">
+    <Card className="gap-3 p-4 ring-border/60">
       <div className="flex items-center gap-2">
         <PersonAvatar {...person} />
         <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
@@ -128,7 +128,7 @@ interface MediaCardProps {
 
 export function MediaCard({ kind, url, label, meta, openLabel }: MediaCardProps) {
   return (
-    <Card className="gap-3 p-4 ring-0">
+    <Card className="gap-3 p-4 ring-border/60">
       {kind === "image" && <Images urls={[url]} single />}
       {kind === "video" && <video src={url} controls className="max-h-72 w-full rounded-xl bg-muted" />}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">

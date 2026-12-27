@@ -27,8 +27,8 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 |---|---|
 | Onglets dans une page | `LinkRow` avec un résumé, vers une sous-page. Les seuls onglets sont ceux du cadre, façon navigateur |
 | Page de quatre écrans, ou réglages sans rapport réunis | Une page, un sujet : environ 8 lignes, 3 sections au plus |
-| Cartes à contour, cadres dans des cadres | Carte blanche sans contour sur fond gris léger |
-| Ombre portée sous un encadré posé sur la page, même légère ou au survol | Aucune ombre : le fond suffit. Seul ce qui flotte (menu, fenêtre, élément qu'on glisse) en garde une |
+| Cartes à contour marqué, cadres dans des cadres | Carte blanche sur fond gris léger, contour gris à peine visible (`ring-border/60`) |
+| Ombre portée sous un encadré posé sur la page, même légère ou au survol | Aucune ombre : le contour léger suffit. Seul ce qui flotte (menu, fenêtre, élément qu'on glisse) en garde une |
 | Pastilles d'icônes colorées, chiffres en grosses cartes, bandeaux promotionnels | Icône neutre, `Figures`, simple ligne |
 | Configuration et données réelles sur le même écran | Deux pages (« Tickets » et « Tickets (réglages) ») |
 | Composants shadcn redessinés, angles carrés | Les composants tels quels |

@@ -75,7 +75,7 @@ export function EditorPage({ title, back, trail, actions, primary, loading, erro
           <div className="flex min-h-0 flex-1 gap-4">
             <div className="min-w-0 flex-1">{children}</div>
             {side && wide && (
-              <aside className="-mr-2 w-[372px] shrink-0 animate-in overflow-x-hidden overflow-y-auto mask-b-from-[calc(100%-3rem)] pt-2 pr-2 pb-24 duration-300 ease-out fade-in-0 slide-in-from-right-6">
+              <aside className="-mr-2 -ml-1 w-[376px] shrink-0 animate-in overflow-x-hidden overflow-y-auto mask-b-from-[calc(100%-3rem)] pt-2 pr-2 pb-24 pl-1 duration-300 ease-out fade-in-0 slide-in-from-right-6">
                 {side}
               </aside>
             )}

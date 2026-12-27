@@ -110,7 +110,7 @@ function ReaderSearchField({ value, onChange, placeholder, result, onStep }: Rea
     if (e.key === "Escape") onChange("")
   }
   return (
-    <InputGroup className="border-transparent bg-background">
+    <InputGroup className="border-border/60 bg-background">
       <InputGroupAddon>
         <SearchIcon />
       </InputGroupAddon>

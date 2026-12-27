@@ -19,4 +19,6 @@ Actualiser la liste des serveurs à chaque chargement du dashboard et proposer u
 Déployer aussi le backend : sans lui, un serveur tout juste ajouté peut rester absent 5 minutes.
 
 ## Ajout : plus d'ombre sous les encadrés
+À la place, un contour gris très léger (`ring-border/60`), le même partout.
+
 Ombres retirées des cartes, tuiles, encarts et champs posés sur la page (kit, notifications, page introuvable, confirmation de Brocoli). Gardées sur ce qui flotte : menus, fenêtres, barre d'enregistrement, carte qu'on glisse. Règle ajoutée à la compétence `moddy-design`.

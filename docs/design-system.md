@@ -47,7 +47,7 @@ page), `FilterSelect` pour un filtre, `Pager` pour les pages.
 
 ## Règles
 
-1. Carte blanche sans contour, titre de section au-dessus.
+1. Carte blanche sans ombre, au contour gris à peine visible (`ring-border/60`), titre de section au-dessus.
 2. Le champ est à droite de son nom ; sur mobile, un champ large passe dessous.
 3. Une page configure **ou** montre des données réelles, jamais les deux.
 4. Une seule action principale par page, en haut à droite.

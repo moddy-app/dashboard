@@ -212,7 +212,7 @@ export function CatalogCard({ icon: Icon, title, description, status, to }: Cata
     <Link to={to} className="group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
       <Card
         className={cn(
-          "h-full flex-row gap-3 p-4 ring-0 transition-colors group-hover:bg-accent/60",
+          "h-full flex-row gap-3 p-4 ring-border/60 transition-colors group-hover:bg-accent/60",
           !description && "items-center"
         )}
       >
@@ -283,7 +283,7 @@ interface LauncherTileProps {
 
 export function LauncherTile({ title, image, mark, tag, disabled, onOpen }: LauncherTileProps) {
   return (
-    <Card className="relative flex-row items-center gap-4 px-4 py-3 @[420px]/kit:flex-col @[420px]/kit:gap-3 @[420px]/kit:py-6 @[420px]/kit:text-center ring-0 transition-colors has-[button:enabled:hover]:bg-tint">
+    <Card className="relative flex-row items-center gap-4 px-4 py-3 @[420px]/kit:flex-col @[420px]/kit:gap-3 @[420px]/kit:py-6 @[420px]/kit:text-center ring-border/60 transition-colors has-[button:enabled:hover]:bg-tint">
       <span className={cn("contents", disabled && "[&>*]:opacity-50")}>
         <PersonAvatar name={title} image={image} size="tile" />
       </span>
@@ -329,7 +329,7 @@ interface StandingProps {
 /** Où l'on en est sur une échelle courte : la phrase d'abord, l'échelle dessous. */
 export function Standing({ title, description, steps, current, tone }: StandingProps) {
   return (
-    <Card className="gap-6 px-4 py-5 ring-0">
+    <Card className="gap-6 px-4 py-5 ring-border/60">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg leading-7 font-medium">{title}</h2>
         <p className="text-pretty text-muted-foreground">{description}</p>
