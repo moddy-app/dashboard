@@ -2,10 +2,9 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import {
-  Action,
+  AddRow,
   ChoiceRow,
   DangerRow,
-  EmptyState,
   ItemRow,
   Modal,
   ModalFields,
@@ -16,7 +15,6 @@ import {
   Section,
   SelectRow,
 } from "@/components/kit"
-import { AddIcon, CheckIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { newRequirement, RECRUITMENT_LIMITS, REPEATABLE, REQUIREMENT_GROUPS, splitDays,
   durationField, UNIT_DAYS } from "@/lib/recruitment"
@@ -38,7 +36,14 @@ export function Requirements({ value, onChange, available }: Props) {
   const [editing, setEditing] = useState<Requirement | null>(null)
   const roleName = (id: string) => roles.find((r) => String(r.id) === id)?.name ?? id
   const full = value.length >= RECRUITMENT_LIMITS.requirements
-  const add = <Action label={t(`${E}.add`)} icon={AddIcon} onClick={() => setPicking(true)} />
+  const row = (r: Requirement) => (
+    <ItemRow
+      key={r.id}
+      title={describeRequirement(r, t, roleName, available?.currency?.name)}
+      tag={r.strict ? undefined : t(`${E}.indicative`)}
+      onOpen={() => setEditing(r)}
+    />
+  )
   const reason = (type: RequirementType) => {
     const info = available?.types[type]
     if (info && !info.available) return t(`${E}.reasons.${info.reason ?? "module_off"}`, { context: type })
@@ -53,20 +58,13 @@ export function Requirements({ value, onChange, available }: Props) {
 
   return (
     <>
-      <Section action={value.length > 0 && !full && add}>
-        {value.length === 0 ? (
-          <EmptyState icon={CheckIcon} title={t(`${E}.emptyTitle`)} description={t(`${E}.emptyDescription`)} action={add} />
-        ) : (
-          value.map((r) => (
-            <ItemRow
-              key={r.id}
-              title={describeRequirement(r, t, roleName, available?.currency?.name)}
-              description={r.type === "custom" ? t(`${E}.confirmedByCandidate`) : t(`${E}.checkedByModdy`)}
-              tag={t(r.strict ? `${E}.strict` : `${E}.indicative`)}
-              onOpen={() => setEditing(r)}
-            />
-          ))
-        )}
+      <Section title={t(`${E}.checkedTitle`)} description={t(`${E}.checkedDescription`)}>
+        {value.filter((r) => r.type !== "custom").map(row)}
+        {!full && <AddRow label={t(`${E}.add`)} onClick={() => setPicking(true)} />}
+      </Section>
+      <Section title={t(`${E}.customTitle`)} description={t(`${E}.customDescription`)}>
+        {value.filter((r) => r.type === "custom").map(row)}
+        {!full && <AddRow label={t(`${E}.addCustom`)} onClick={() => setEditing(newRequirement("custom"))} />}
       </Section>
 
       {picking && (

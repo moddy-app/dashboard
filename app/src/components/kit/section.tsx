@@ -27,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { CloseIcon, ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
+import { AddIcon, CloseIcon, ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
 import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
@@ -624,6 +624,18 @@ export function GuildRow({ value, onChange, guilds, noneLabel, ...row }: GuildRo
         invalid={Boolean(row.error)}
       />
     </FieldRow>
+  )
+}
+
+/** Dernière ligne d'une liste qui s'allonge sur place : l'ajout se fait là où il va apparaître. */
+export function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <div className="flex py-2">
+      <Button type="button" variant="ghost" size="sm" onClick={onClick} className="-ml-3 text-link hover:text-link">
+        <AddIcon data-icon="inline-start" />
+        {label}
+      </Button>
+    </div>
   )
 }
 

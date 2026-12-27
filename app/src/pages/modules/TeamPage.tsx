@@ -8,7 +8,7 @@ import { TeamIcon } from "@/components/kit/icons"
 import { RecruitmentViews } from "@/components/recruitment/recruitment-views"
 import { useRecruitment } from "@/components/recruitment/use-recruitment"
 import { HierarchyView } from "@/components/staff/hierarchy-views"
-import { AbsencesView, RanksView } from "@/components/staff/settings-views"
+import { AbsencesView, CommonRolesView, RanksView } from "@/components/staff/settings-views"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
 import { handleSaveError } from "@/lib/handle-error"
@@ -29,7 +29,7 @@ export function TeamPage() {
 }
 
 // Un seul écran pour deux modules du bot (`staff` et `recruitment`), chacun avec
-// son brouillon. `?view=hierarchy|ranks|absences|recruitment`.
+// son brouillon. `?view=hierarchy|common|ranks|absences|recruitment`.
 function TeamView() {
   const { t } = useTranslation()
   const { selectedGuildId, modules, roles, syncModule, disableModule } = useGuildContext()
@@ -116,6 +116,7 @@ function TeamView() {
   const page = { config, onChange: change, form: both, notice, back }
 
   if (view === "hierarchy") return <HierarchyView {...page} />
+  if (view === "common") return <CommonRolesView {...page} />
   if (view === "ranks") return <RanksView {...page} />
   if (view === "absences") {
     return <AbsencesView {...page} channelError={tried && channelMissing ? t(`${E}.errors.staff_channel_required`) : undefined} />
@@ -123,6 +124,7 @@ function TeamView() {
   if (view === "recruitment") return <RecruitmentViews form={both} recruitment={recruitment} staff={config} back={back} />
 
   const grades = allGrades(config).length
+  const common = new Set([...config.staff_role_ids, ...config.poles.flatMap((p) => p.role_ids)]).size
   const positions = recruitment.draft?.positions ?? []
   const paused = (modules.recruitment as { state?: string } | undefined)?.state === "paused"
   return (
@@ -148,6 +150,7 @@ function TeamView() {
           }
           onClick={() => setParams({ view: "hierarchy" })}
         />
+        <LinkRow label={t(`${E}.common.title`)} value={common ? t(`${E}.common.count`, { count: common }) : t(`${E}.common.none`)} onClick={() => setParams({ view: "common" })} />
         <LinkRow label={t(`${E}.ranks.title`)} value={t(config.ranks.enabled ? `${E}.on` : `${E}.off`)} onClick={() => setParams({ view: "ranks" })} />
         <LinkRow
           label={t(`${E}.absences.title`)}

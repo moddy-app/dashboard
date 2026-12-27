@@ -41,6 +41,8 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |
 | Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
 | Sur un schéma (organigramme), une fenêtre pour chaque action, un placement imposé | Agir directement dessus, comme dans un outil de carte mentale : « + » autour de l'élément, clic droit, nom modifiable sur place, position libre mais rangée (grille, rien ne se superpose, les voisins s'écartent, comme les icônes d'Apple) |
+| Éditeur de formulaire façon Google Forms (cartes de questions éditées sur place) | Les briques des réglages : une `Section` par étape, une `ItemRow` par question, sa page avec les seuls réglages de son type |
+| Promouvoir / rétrograder / ajouter un poste en trois boutons avec des grades à choisir | Un seul sélecteur de rôle, Moddy en déduit le changement et le dit |
 | Écran de chargement travaillé (logo, phrases) | Un simple `Spinner` centré |
 | Icônes grises, ou venant de plusieurs librairies | Lucide, noires |
 | Paramètres du compte en onglets | `SettingsWindow` : menu à gauche, une section à droite (modèle shadcn `sidebar-13`) |

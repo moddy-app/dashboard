@@ -2755,7 +2755,7 @@
         "select": "Menu"
       },
       "buttonLabel": "Button text",
-      "buttonLabelDescription": "Empty: the position name.",
+      "buttonLabelDescription": "Used when a single position is open. Otherwise, each button carries the position's name.",
       "placeholder": "Menu text",
       "placeholderDefault": "Choose a position",
       "positionsTitle": "Positions",
@@ -2769,7 +2769,7 @@
       "positionNamePlaceholder": "Moderator",
       "positionDescription": "Description",
       "conditions": "Requirements",
-      "conditionsDescription": "What it takes to apply.",
+      "conditionsDescription": "What it takes to send an application.",
       "places": "Openings",
       "placesDescription": "0: not shown.",
       "listed": "Shown in the announcement",
@@ -2790,14 +2790,14 @@
       "acceptedRoleDescription": "Must sit below Moddy's role.",
       "noRole": "None",
       "formTitle": "Form",
-      "formDescription": "Each step is a page of the form.",
+      "formDescription": "Each step is a page for the candidate.",
       "addStep": "Add a step",
       "noStep": "No questions",
       "step": "Step {{index}}",
       "stepTitle": "Title",
       "stepTitlePlaceholder": "About you",
       "stepDescription": "Description",
-      "removeStep": "Delete this step",
+      "removeStep": "Delete step",
       "removeStepTitle": "Delete this step?",
       "removeStepDescription": "Its questions are deleted with it.",
       "questions": "Questions",
@@ -2807,17 +2807,16 @@
       "addQuestion": "Add a question",
       "editQuestion": "Edit the question",
       "questionLabel": "Question",
-      "questionPlaceholder": "Why do you want to join the team?",
-      "questionType": "Expected answer",
-      "types": {
-        "short": "Short text",
-        "long": "Long text",
-        "number": "Number",
-        "yes_no": "Yes or no",
-        "single": "One choice",
-        "multiple": "Several choices",
-        "scale": "Scale 1 to 5"
+      "questionPlaceholder": {
+        "text": "Why do you want to join us?",
+        "number": "How old are you?",
+        "choice": "Which languages do you speak?",
+        "yes_no": "Have you ever been a moderator?",
+        "date": "When can you start?",
+        "scale": "How do you rate your experience?",
+        "link": "An example of your work"
       },
+      "questionType": "Expected answer",
       "required": "Required",
       "optional": "Optional",
       "choices": "Choices",
@@ -2846,15 +2845,16 @@
         "openNoForum": "Open position: choose a forum.",
         "openNoQuestion": "Open position: add a question.",
         "imageUrl": "Invalid image link (https).",
-        "questionLabel": "A question is empty",
+        "questionLabel": "Write the question.",
         "choices": "Add at least two choices.",
         "discordCheckTitle": "Discord does not allow this",
         "customText": "Write the requirement",
-        "requirementRole": "Pick at least one role"
+        "requirementRole": "Pick at least one role",
+        "bounds": "The minimum is above the maximum."
       },
       "presentation": "Overview",
       "noDescription": "No description",
-      "noStepHint": "Start with a first step.",
+      "noStepHint": "Add a first question, starting with its type.",
       "stepCount_one": "{{count}} step",
       "stepCount_other": "{{count}} steps",
       "closing": "Closing",
@@ -2876,24 +2876,10 @@
       "never": "Never",
       "running": "Recruitment running",
       "runningHint": "While paused nobody can apply",
-      "builder": {
-        "step": "Step {{index}} of {{count}}",
-        "stepTitle": "Step title",
-        "stepDescription": "Step description (optional)",
-        "question": "Question",
-        "help": "Help text under the question (optional)",
-        "duplicate": "Duplicate",
-        "up": "Move up",
-        "down": "Move down",
-        "drag": "Drag to move",
-        "scaleNote": "1 to 5"
-      },
       "requirements": {
-        "add": "Add a requirement",
+        "add": "Add a condition",
         "addConfirm": "Add",
         "validate": "Done",
-        "emptyTitle": "No requirements",
-        "emptyDescription": "Anyone can apply.",
         "none": "None",
         "count_one": "{{count}} requirement",
         "count_other": "{{count}} requirements",
@@ -2902,8 +2888,6 @@
         "strictHint": "Blocks the application",
         "indicativeHint": "Doesn't block, recruiters see the result",
         "weight": "Weight",
-        "confirmedByCandidate": "Confirmed with a checkbox",
-        "checkedByModdy": "Checked by Moddy",
         "alreadyAdded": "Already added",
         "groups": {
           "progress": "Levels and economy",
@@ -2913,7 +2897,7 @@
           "other": "Other"
         },
         "types": {
-          "custom": "Custom requirement",
+          "custom": "Condition to tick",
           "level": "Minimum level",
           "balance": "Minimum balance",
           "server_days": "On the server for",
@@ -2971,12 +2955,83 @@
         "minimum": "Minimum",
         "money": "coins",
         "customLabel": "Requirement",
-        "customPlaceholder": "Have moderation experience",
+        "customPlaceholder": "I have read the staff rules",
         "roleList": "Roles",
         "remove": "Delete requirement",
         "removeTitle": "Delete this requirement?",
-        "removeDescription": "Applications already sent don't change."
-      }
+        "removeDescription": "Applications already sent don't change.",
+        "addCustom": "Write a condition",
+        "checkedTitle": "Checked by Moddy",
+        "checkedDescription": "Level, seniority, roles… without asking the candidate anything.",
+        "customTitle": "Ticked by the candidate",
+        "customDescription": "Your own conditions. The candidate confirms them before filling in the form."
+      },
+      "types": {
+        "text": "Text",
+        "number": "Number",
+        "choice": "Choice",
+        "yes_no": "Yes or no",
+        "date": "Date or time",
+        "scale": "Scale",
+        "link": "Link"
+      },
+      "typeHints": {
+        "text": "A short or a long answer",
+        "number": "An age, hours per week",
+        "choice": "One or several answers from a list",
+        "yes_no": "Two buttons",
+        "date": "A date, a time, or both",
+        "scale": "A rating, up to 10",
+        "link": "A page, a portfolio, a document"
+      },
+      "formats": {
+        "long": "Long text",
+        "short": "Short text",
+        "single": "One choice",
+        "multiple": "Several choices",
+        "date": "Date",
+        "time": "Time",
+        "datetime": "Date and time"
+      },
+      "formatShort": {
+        "long": "Long",
+        "short": "Short",
+        "single": "One",
+        "multiple": "Several",
+        "date": "Date",
+        "time": "Time",
+        "datetime": "Both"
+      },
+      "formatLabel": {
+        "text": "Length",
+        "choice": "Possible answers",
+        "date": "What is asked"
+      },
+      "type": "Type",
+      "question": "Question",
+      "help": "Help",
+      "helpDescription": "Shown under the question",
+      "optionalPlaceholder": "Optional",
+      "minLength": "Minimum number of characters",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "noLimit": "None",
+      "scaleMax": "Highest rating",
+      "scaleMaxDescription": "From 3 to 10, the rating starts at 1",
+      "scaleLow": "Label of rating 1",
+      "scaleHigh": "Label of the highest rating",
+      "scaleLowPlaceholder": "Beginner",
+      "scaleHighPlaceholder": "Expert",
+      "choicePlaceholder": "A choice",
+      "minPicks": "Fewest choices to tick",
+      "maxPicks": "Most choices to tick",
+      "firstStep": "Your application",
+      "untitledStep": "Step {{index}}",
+      "untitledQuestion": "New question",
+      "editStep": "Edit step",
+      "up": "Move up",
+      "down": "Move down",
+      "duplicate": "Duplicate"
     },
     "staff": {
       "name": "Team",
@@ -3096,6 +3151,16 @@
         "max": "Maximum length",
         "maxHint": "0: no limit",
         "days": "days"
+      },
+      "common": {
+        "title": "Shared roles",
+        "description": "Given to everyone in a department or in the team, and taken back when they leave.",
+        "team": "The whole team",
+        "poles": "By department",
+        "add": "Add a role",
+        "none": "None",
+        "count_one": "{{count}} role",
+        "count_other": "{{count}} roles"
       }
     },
     "surveillance": {
@@ -3718,7 +3783,12 @@
     "nextMatch": "Next result",
     "clearSearch": "Clear search",
     "back": "Back",
-    "panel": "Element settings"
+    "panel": "Element settings",
+    "survey": {
+      "step": "{{index}} of {{count}}",
+      "progress": "Progress",
+      "optional": "(optional)"
+    }
   },
   "common": {
     "yes": "Yes",
@@ -4747,31 +4817,26 @@
     "noMatch": "No match",
     "empty": "Nobody on the team",
     "emptyDescription": "Members appear once they hold a rank's role.",
-    "addPost": "Add a post",
     "posts": "Posts",
-    "promote": "Promote",
-    "demote": "Demote",
     "removePost": "Remove from this post",
     "removePostHint": "They lose this post's role.",
     "dismiss": "Remove from the team",
     "dismissHint": "All their posts and the shared role are removed.",
     "dismissAction": "Dismiss",
-    "grade": "Rank",
     "reason": "Reason",
     "history": "History",
     "modal": {
-      "add_post": "Add a post to {{name}}",
-      "promote": "Promote {{name}}",
-      "demote": "Demote {{name}}",
       "remove_post": "Remove {{name}} from this post",
-      "dismiss": "Dismiss {{name}} from the team"
+      "dismiss": "Dismiss {{name}} from the team",
+      "rank": "Change {{name}}'s rank"
     },
     "confirm": {
       "add_post": "Add",
       "promote": "Promote",
       "demote": "Demote",
       "remove_post": "Remove",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "rank": "Confirm"
     },
     "done": {
       "add_post": "{{name}} has a new post",
@@ -4827,7 +4892,15 @@
       "empty": "No time off",
       "emptyDescription": "Requests made with /absence show up here."
     },
-    "reasonPlaceholder": "Shown in the history"
+    "reasonPlaceholder": "Visible to the person and in the history",
+    "changeRank": "Change rank",
+    "newRole": "New role",
+    "pickRole": "Choose a role",
+    "meaning": {
+      "add_post": "New post: {{to}}",
+      "promote": "Promotion: {{from}} → {{to}}",
+      "demote": "Demotion: {{from}} → {{to}}"
+    }
   },
   "surveillance": {
     "title": "Surveillances",
@@ -5274,6 +5347,96 @@
       "separator": "Line",
       "collapsible": "Folds",
       "container": "Frame"
+    }
+  },
+  "job": {
+    "wrongTitle": "This link is for another account",
+    "wrongText": "You are signed in as @{{user}}. Sign in with the Discord account that received the link.",
+    "switchAccount": "Switch account",
+    "errorTitle": "The page could not load",
+    "errorText": "Try again in a moment.",
+    "retry": "Try again",
+    "notFoundTitle": "Position not found",
+    "notFoundText": "This link leads to a position that no longer exists.",
+    "notMemberTitle": "Join the server first",
+    "notMemberText": "Only its members can apply. Join it, then open this link again.",
+    "closedTitle": "Applications closed",
+    "closedText": "{{server}} is not taking applications for {{position}} right now.",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "closesAt": "Closes on {{date}}",
+    "conditions": "Conditions",
+    "notBlocking": "Does not prevent you from applying",
+    "unmetTitle": "You cannot apply yet",
+    "unmetText": "A required condition is not met.",
+    "confirmTitle": "To confirm",
+    "confirmText": "Tick what is true for you.",
+    "confirmMissing": "Tick it to continue",
+    "optional": "Optional",
+    "start": "Start",
+    "resume": "Resume",
+    "next": "Continue",
+    "send": "Send my application",
+    "failed": "The application was not sent",
+    "refresh": "Refresh",
+    "withdraw": "Withdraw my application",
+    "withdrawAction": "Withdraw",
+    "withdrawTitle": "Withdraw this application?",
+    "withdrawText": "The team will no longer review it.",
+    "nextTitle": "What happens next?",
+    "nextText": "The answer arrives in a Discord direct message and by email. You can also come back to this link.",
+    "status": {
+      "pending": {
+        "title": "Application sent",
+        "text": "The team has not reviewed it yet."
+      },
+      "accepted": {
+        "title": "Application accepted",
+        "text": "Welcome to the team."
+      },
+      "refused": {
+        "title": "Application refused",
+        "text": "The team did not select it."
+      },
+      "expired": {
+        "title": "Application expired",
+        "text": "It went unanswered for too long."
+      },
+      "withdrawn": {
+        "title": "Application withdrawn",
+        "text": "The team will not review it."
+      }
+    },
+    "problems": {
+      "required": "Answer this question.",
+      "number": "Write a number.",
+      "min": "At least {{min}}.",
+      "max": "At most {{max}}.",
+      "between": "Between {{min}} and {{max}}.",
+      "tooShort": "Write at least {{count}} characters.",
+      "link": "Write a full address, with https://.",
+      "picks_min": "Tick at least {{min}} choices.",
+      "picks_max": "Tick at most {{max}} choices.",
+      "picks_exact": "Tick {{min}} choices.",
+      "picks_between": "Tick between {{min}} and {{max}} choices."
+    },
+    "errors": {
+      "already_pending": "An application is already under review for this position.",
+      "closed": "Applications have just closed.",
+      "inactive": "This server no longer takes applications.",
+      "form_changed": "The server has just changed its form. Start again from the beginning.",
+      "not_member": "You are no longer a member of this server.",
+      "invalid_answers": "Check your answers: one of them is not accepted.",
+      "rate_limited": "Too many attempts. Try again in a few minutes.",
+      "forum_unavailable": "The server cannot receive applications right now.",
+      "post_failed": "Your answers are kept, try again.",
+      "unavailable": "Your answers are kept, try again in a moment.",
+      "bot_timeout": "Moddy took too long to answer. Your answers are kept, try again.",
+      "account_suspended": "Your Moddy account is suspended: you cannot send an application.",
+      "generic": "Your answers are kept, try again.",
+      "requirements_unmet": "A required condition is no longer met.",
+      "confirmation_missing": "Tick the required confirmations.",
+      "not_pending": "This application is no longer pending."
     }
   }
 }

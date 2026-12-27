@@ -12,17 +12,18 @@ import {
   ModalText,
   MoreMenu,
   Section,
-  SelectRow,
+  RoleRow,
   SettingsPage,
   Timeline,
   TimelineEvent,
 } from "@/components/kit"
-import { AddIcon, ArrowDownIcon, ArrowUpIcon, BanIcon, TrashIcon } from "@/components/kit/icons"
+import { ArrowDownIcon, ArrowUpIcon, BanIcon, StaffIcon, TrashIcon } from "@/components/kit/icons"
+import { useGuildContext } from "@/contexts/GuildContext"
 import { absoluteTime } from "@/lib/cases"
 import { logger } from "@/lib/logger"
-import { errorCode, findGrade } from "@/lib/staff"
+import { deduceRank, errorCode } from "@/lib/staff"
 import { changeRank, getTeamEvents } from "@/services/team"
-import type { RankKind, StaffConfig, TeamAccess, TeamEvent, TeamMember } from "@/types/staff"
+import type { StaffConfig, TeamAccess, TeamEvent, TeamMember } from "@/types/staff"
 
 const E = "team"
 
@@ -36,12 +37,8 @@ interface Props {
   onBack: () => void
 }
 
-interface Pending {
-  kind: RankKind
-  ladderId?: string
-  /** Grades proposés ; vide pour un retrait. */
-  choices: string[]
-}
+/** `rank` : on choisit un rôle, le reste s'en déduit. */
+type Pending = { kind: "rank" } | { kind: "remove_post"; ladderId: string } | { kind: "dismiss" }
 
 export function MemberView({ guildId, member, config, access, roleName, onChanged, onBack }: Props) {
   const { t } = useTranslation()
@@ -50,8 +47,8 @@ export function MemberView({ guildId, member, config, access, roleName, onChange
   const manageable = new Set(access.manageable_grade_ids)
   const ranks = access.functions.ranks
 
-  const held = new Set(member.posts.map((p) => p.ladder_id))
-  const addable = config.ladders.filter((l) => !held.has(l.id)).flatMap((l) => l.grades.map((g) => g.id)).filter((id) => manageable.has(id))
+  const held = new Set(member.posts.map((p) => p.grade_id))
+  const roleIds = config.ladders.flatMap((l) => l.grades).filter((g) => manageable.has(g.id) && !held.has(g.id)).map((g) => g.role_id)
   const pole = (ladderId: string) => config.poles.find((p) => p.id === config.ladders.find((l) => l.id === ladderId)?.pole_id)?.name
 
   return (
@@ -59,30 +56,16 @@ export function MemberView({ guildId, member, config, access, roleName, onChange
       title={member.name}
       description={`@${member.username}`}
       back={{ label: t(`${E}.title`), onClick: onBack }}
-      primary={ranks && addable.length ? { label: t(`${E}.addPost`), icon: AddIcon, onClick: () => setPending({ kind: "add_post", choices: addable }) } : undefined}
+      primary={ranks && roleIds.length ? { label: t(`${E}.changeRank`), icon: StaffIcon, onClick: () => setPending({ kind: "rank" }) } : undefined}
     >
       <Section title={t(`${E}.posts`)}>
-        {member.posts.map((post) => {
-          const found = findGrade(config, post.grade_id)
-          const grades = found?.ladder.grades ?? []
-          const up = grades.slice(0, found?.index ?? 0).map((g) => g.id).filter((id) => manageable.has(id)).reverse()
-          const down = grades.slice((found?.index ?? 0) + 1).map((g) => g.id).filter((id) => manageable.has(id))
-          return (
-            <ActionRow key={post.ladder_id} label={roleName(post.grade_id)} description={pole(post.ladder_id)}>
-              {ranks && post.manageable && (
-                <>
-                  {up.length > 0 && <Action label={t(`${E}.promote`)} icon={ArrowUpIcon} onClick={() => setPending({ kind: "promote", ladderId: post.ladder_id, choices: up })} />}
-                  <MoreMenu
-                    items={[
-                      ...(down.length ? [{ label: t(`${E}.demote`), icon: ArrowDownIcon, onSelect: () => setPending({ kind: "demote", ladderId: post.ladder_id, choices: down }) }] : []),
-                      { label: t(`${E}.removePost`), icon: TrashIcon, onSelect: () => setPending({ kind: "remove_post", ladderId: post.ladder_id, choices: [] }) },
-                    ]}
-                  />
-                </>
-              )}
-            </ActionRow>
-          )
-        })}
+        {member.posts.map((post) => (
+          <ActionRow key={post.ladder_id} label={roleName(post.grade_id)} description={pole(post.ladder_id)}>
+            {ranks && post.manageable && (
+              <MoreMenu items={[{ label: t(`${E}.removePost`), icon: TrashIcon, onSelect: () => setPending({ kind: "remove_post", ladderId: post.ladder_id }) }]} />
+            )}
+          </ActionRow>
+        ))}
       </Section>
 
       <History key={version} guildId={guildId} userId={member.user_id} />
@@ -90,7 +73,7 @@ export function MemberView({ guildId, member, config, access, roleName, onChange
       {ranks && member.can_dismiss && (
         <Section>
           <ActionRow label={t(`${E}.dismiss`)} description={t(`${E}.dismissHint`)}>
-            <Action label={t(`${E}.dismissAction`)} icon={BanIcon} onClick={() => setPending({ kind: "dismiss", choices: [] })} />
+            <Action label={t(`${E}.dismissAction`)} icon={BanIcon} onClick={() => setPending({ kind: "dismiss" })} />
           </ActionRow>
         </Section>
       )}
@@ -100,6 +83,8 @@ export function MemberView({ guildId, member, config, access, roleName, onChange
           guildId={guildId}
           member={member}
           pending={pending}
+          config={config}
+          roleIds={roleIds}
           roleName={roleName}
           onClose={() => setPending(null)}
           onDone={() => {
@@ -113,22 +98,40 @@ export function MemberView({ guildId, member, config, access, roleName, onChange
   )
 }
 
-function RankModal({ guildId, member, pending, roleName, onClose, onDone }: { guildId: string; member: TeamMember; pending: Pending; roleName: (id: string) => string; onClose: () => void; onDone: () => void }) {
+interface RankModalProps {
+  guildId: string
+  member: TeamMember
+  pending: Pending
+  config: StaffConfig
+  /** Rôles que ce compte peut donner à cette personne. */
+  roleIds: string[]
+  roleName: (gradeId: string) => string
+  onClose: () => void
+  onDone: () => void
+}
+
+function RankModal({ guildId, member, pending, config, roleIds, roleName, onClose, onDone }: RankModalProps) {
   const { t } = useTranslation()
-  const { kind, ladderId, choices } = pending
-  const [grade, setGrade] = useState(choices[0])
+  const { roles } = useGuildContext()
+  const [roleId, setRoleId] = useState<string | null>(null)
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | undefined>()
 
+  const picking = pending.kind === "rank"
+  const change = picking && roleId ? deduceRank(config, member.posts, roleId) : null
+  const kind = picking ? change?.kind : pending.kind
+  const meaning = change && t(`${E}.meaning.${change.kind}`, { from: change.fromId ? roleName(change.fromId) : "", to: roleName(change.gradeId) })
+
   const submit = async () => {
+    if (!kind) return setError(t(`${E}.pickRole`))
     setBusy(true)
     setError(undefined)
     try {
       await changeRank(guildId, member.user_id, {
         kind,
-        ...(ladderId ? { ladder_id: ladderId } : {}),
-        ...(grade ? { grade_id: grade } : {}),
+        ...(change ? { ladder_id: change.ladderId, grade_id: change.gradeId } : {}),
+        ...(pending.kind === "remove_post" ? { ladder_id: pending.ladderId } : {}),
         ...(reason.trim() ? { reason: reason.trim() } : {}),
       })
       toast.success(t(`${E}.done.${kind}`, { name: member.name }))
@@ -145,17 +148,28 @@ function RankModal({ guildId, member, pending, roleName, onClose, onDone }: { gu
 
   return (
     <Modal
-      title={t(`${E}.modal.${kind}`, { name: member.name })}
-      description={kind === "dismiss" ? t(`${E}.dismissHint`) : kind === "remove_post" ? t(`${E}.removePostHint`) : undefined}
+      title={t(`${E}.modal.${pending.kind}`, { name: member.name })}
+      description={pending.kind === "dismiss" ? t(`${E}.dismissHint`) : pending.kind === "remove_post" ? t(`${E}.removePostHint`) : undefined}
       onClose={onClose}
-      submit={{ label: t(`${E}.confirm.${kind}`), onClick: () => void submit(), pending: busy }}
+      submit={{ label: t(`${E}.confirm.${kind ?? "rank"}`), onClick: () => void submit(), pending: busy }}
     >
-      {choices.length > 0 && (
+      {picking && (
         <ModalFields>
-          <SelectRow label={t(`${E}.grade`)} value={grade ?? ""} onChange={setGrade} error={error} options={choices.map((id) => ({ value: id, label: roleName(id) }))} />
+          <RoleRow
+            label={t(`${E}.newRole`)}
+            description={meaning ?? undefined}
+            value={roleId}
+            onChange={(id) => {
+              setRoleId(id)
+              setError(undefined)
+            }}
+            roles={roles.filter((r) => roleIds.includes(String(r.id)))}
+            placeholder={t(`${E}.pickRole`)}
+            error={error}
+          />
         </ModalFields>
       )}
-      <ModalText label={t(`${E}.reason`)} placeholder={t(`${E}.reasonPlaceholder`)} value={reason} onChange={setReason} maxLength={500} error={choices.length ? undefined : error} />
+      <ModalText label={t(`${E}.reason`)} placeholder={t(`${E}.reasonPlaceholder`)} value={reason} onChange={setReason} maxLength={500} error={picking ? undefined : error} />
     </Modal>
   )
 }

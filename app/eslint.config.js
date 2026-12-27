@@ -15,6 +15,7 @@ const KIT_PAGES = [
   'src/pages/GuildTeamPage.tsx',
   'src/components/staff/*.tsx',
   'src/pages/RecruitmentPage.tsx',
+  'src/pages/JobPage.tsx',
   'src/components/recruitment/*.tsx',
   'src/pages/GuildSelectionView.tsx',
   'src/pages/GuildSettingsPage.tsx',

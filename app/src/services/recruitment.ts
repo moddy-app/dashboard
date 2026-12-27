@@ -1,8 +1,10 @@
 import { api } from '@/lib/auth'
-import { normalizeRecruitmentConfig } from '@/lib/recruitment'
+import { normalizeRecruitmentConfig, normalizeSection } from '@/lib/recruitment'
 import type { Channel, Role } from '@/types/api'
 import type {
+  Answer,
   ApplicationStatus,
+  JobPage,
   RecruitmentAccess,
   RecruitmentApplication,
   RecruitmentApplicationList,
@@ -65,3 +67,30 @@ export async function decideApplication(
 
 export const getRequirementTypes = async (guildId: string) =>
   (await api(`${BASE(guildId)}/requirement-types`)) as RequirementTypes
+
+/** Page de candidature : le lien est au nom du membre, le backend vérifie que c'est bien lui. */
+export interface JobRef {
+  guildId: string
+  slug: string
+  userId: string
+}
+
+const JOB = ({ guildId, slug, userId }: JobRef) => `/jobs/${guildId}/${encodeURIComponent(slug)}/${userId}`
+
+export async function getJob(ref: JobRef): Promise<JobPage> {
+  const page = (await api(JOB(ref))) as JobPage
+  return {
+    ...page,
+    requirements: page.requirements ?? [],
+    can_apply: page.can_apply !== false,
+    form: page.form && { ...page.form, sections: page.form.sections.map(normalizeSection) },
+  }
+}
+
+export async function sendApplication(ref: JobRef, body: { version: string; answers: Answer[][]; confirmed: string[] }): Promise<void> {
+  await api(JOB(ref), { method: 'POST', body: JSON.stringify(body) })
+}
+
+export async function withdrawApplication(ref: JobRef): Promise<void> {
+  await api(JOB(ref), { method: 'DELETE' })
+}

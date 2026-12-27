@@ -30,6 +30,7 @@ import { BanIcon, CheckIcon, DurationIcon, ExternalIcon, RecruitmentIcon, Settin
 import { useEntity } from "@/components/cases/use-entity"
 import { ApiError } from "@/lib/auth"
 import { absoluteTime, relativeTime } from "@/lib/cases"
+import { answerText } from "@/lib/job"
 import { logger } from "@/lib/logger"
 import { describeRequirement } from "@/lib/requirements"
 import { RECRUITMENT_LIMITS } from "@/lib/recruitment"
@@ -292,13 +293,6 @@ function Application({ guildId, application, onDecided, onStale }: ApplicationVi
   const status = describeStatus(application.status, t)
   const at = (iso: string | null) => (iso ? absoluteTime(iso, i18n.language) : "—")
 
-  const answer = (value: string | string[] | null | undefined, type: string) => {
-    const values = (Array.isArray(value) ? value : [value]).filter((v): v is string => Boolean(v))
-    if (values.length === 0) return "—"
-    if (type === "yes_no") return t(values[0] === "yes" ? "common.yes" : "common.no")
-    return values.join(", ")
-  }
-
   const decide = async () => {
     const accept = deciding === true
     setPending(true)
@@ -392,7 +386,7 @@ function Application({ guildId, application, onDecided, onStale }: ApplicationVi
           <AnswerCard
             items={section.questions.map((question, i) => ({
               question: question.label,
-              answer: answer(section.answers[i], question.type),
+              answer: answerText(section.answers[i], question, t, i18n.language),
             }))}
           />
         </DetailSection>

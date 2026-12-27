@@ -1,6 +1,9 @@
 // Module Recrutement (`recruitment`). Les snowflakes restent des chaînes.
 
-export type RecruitmentQuestionType = 'short' | 'long' | 'number' | 'yes_no' | 'single' | 'multiple' | 'scale'
+export type RecruitmentQuestionType = 'text' | 'number' | 'choice' | 'yes_no' | 'date' | 'scale' | 'link'
+
+/** Le détail d'un type : longueur d'un texte, nombre de réponses, date ou heure. */
+export type QuestionFormat = 'long' | 'short' | 'single' | 'multiple' | 'date' | 'time' | 'datetime'
 
 export type RequirementType =
   | 'custom' | 'level' | 'balance' | 'server_days' | 'account_days' | 'role' | 'not_role'
@@ -35,8 +38,16 @@ export interface RecruitmentQuestion {
   help: string
   label: string
   type: RecruitmentQuestionType
+  format: QuestionFormat | null
   required: boolean
   choices: string[]
+  /** Caractères d'un texte, plus petit nombre, ou nombre de choix à cocher. */
+  min: number | null
+  /** Plus grand nombre, nombre de choix, ou dernière note d'une échelle. */
+  max: number | null
+  /** Légendes des deux bouts d'une échelle. */
+  low: string
+  high: string
 }
 
 export interface RecruitmentSection {
@@ -125,4 +136,20 @@ export interface RecruitmentAccess {
   manage_guild: boolean
   guild: { id: string; name: string | null; icon_url: string | null }
   positions: { id: string; slug: string; name: string; open: boolean }[]
+}
+
+/** Une réponse : un texte, ou les choix cochés. */
+export type Answer = string | string[]
+
+export type JobState = 'open' | 'closed' | 'not_member' | 'not_found' | ApplicationStatus
+
+/** Ce que voit le candidat : `/job/<serveur>/<poste>/<membre>`. */
+export interface JobPage {
+  state: JobState
+  guild: { id: string; name: string; icon_url: string | null } | null
+  position: { name: string; slug: string; description: string; places: number | null; closes_at?: string | null } | null
+  requirements: (CheckedRequirement & { currency?: { name: string } | string | null })[]
+  can_apply: boolean
+  form: { version: string; max_short: number; max_long: number; sections: RecruitmentSection[] } | null
+  last: { status: ApplicationStatus; decided_at: string | null; decision_reason: string | null } | null
 }

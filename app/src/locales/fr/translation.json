@@ -2755,7 +2755,7 @@
         "select": "Menu"
       },
       "buttonLabel": "Texte des boutons",
-      "buttonLabelDescription": "Vide : le nom du poste.",
+      "buttonLabelDescription": "Utilisé quand un seul poste est ouvert. Sinon, chaque bouton porte le nom du poste.",
       "placeholder": "Texte du menu",
       "placeholderDefault": "Choisir un poste",
       "positionsTitle": "Postes",
@@ -2769,7 +2769,7 @@
       "positionNamePlaceholder": "Modérateur",
       "positionDescription": "Description",
       "conditions": "Conditions",
-      "conditionsDescription": "Ce qu'il faut pour postuler.",
+      "conditionsDescription": "Ce qu'il faut pour envoyer une candidature.",
       "places": "Places",
       "placesDescription": "0 : ne pas préciser.",
       "listed": "Montré dans l'annonce",
@@ -2790,14 +2790,14 @@
       "acceptedRoleDescription": "Doit être placé sous le rôle de Moddy.",
       "noRole": "Aucun",
       "formTitle": "Formulaire",
-      "formDescription": "Une étape est une page du formulaire.",
+      "formDescription": "Chaque étape est une page pour le candidat.",
       "addStep": "Ajouter une étape",
       "noStep": "Aucune question",
       "step": "Étape {{index}}",
       "stepTitle": "Titre",
       "stepTitlePlaceholder": "Vous connaître",
       "stepDescription": "Description",
-      "removeStep": "Supprimer cette étape",
+      "removeStep": "Supprimer l'étape",
       "removeStepTitle": "Supprimer cette étape ?",
       "removeStepDescription": "Ses questions sont supprimées avec elle.",
       "questions": "Questions",
@@ -2807,19 +2807,18 @@
       "addQuestion": "Ajouter une question",
       "editQuestion": "Modifier la question",
       "questionLabel": "Question",
-      "questionPlaceholder": "Pourquoi voulez-vous rejoindre l'équipe ?",
-      "questionType": "Réponse attendue",
-      "types": {
-        "short": "Texte court",
-        "long": "Texte long",
-        "number": "Nombre",
-        "yes_no": "Oui ou non",
-        "single": "Un choix",
-        "multiple": "Plusieurs choix",
-        "scale": "Note de 1 à 5"
+      "questionPlaceholder": {
+        "text": "Pourquoi voulez-vous nous rejoindre ?",
+        "number": "Quel âge avez-vous ?",
+        "choice": "Quelles langues parlez-vous ?",
+        "yes_no": "Avez-vous déjà été modérateur ?",
+        "date": "Quand pouvez-vous commencer ?",
+        "scale": "Comment notez-vous votre expérience ?",
+        "link": "Un exemple de votre travail"
       },
+      "questionType": "Réponse attendue",
       "required": "Obligatoire",
-      "optional": "Facultative",
+      "optional": "Facultatif",
       "choices": "Choix proposés",
       "addChoice": "Ajouter un choix",
       "choice": "Choix {{index}}",
@@ -2846,15 +2845,16 @@
         "openNoForum": "Poste ouvert : choisissez un forum.",
         "openNoQuestion": "Poste ouvert : ajoutez une question.",
         "imageUrl": "Lien d'image invalide (https).",
-        "questionLabel": "Une question est vide",
+        "questionLabel": "Écrivez la question.",
         "choices": "Ajoutez au moins deux choix.",
         "discordCheckTitle": "Discord ne le permet pas",
         "customText": "Écrivez la condition",
-        "requirementRole": "Choisissez au moins un rôle"
+        "requirementRole": "Choisissez au moins un rôle",
+        "bounds": "Le minimum dépasse le maximum."
       },
       "presentation": "Présentation",
       "noDescription": "Sans description",
-      "noStepHint": "Commencez par une première étape.",
+      "noStepHint": "Ajoutez une première question, son type se choisit d'abord.",
       "stepCount_one": "{{count}} étape",
       "stepCount_other": "{{count}} étapes",
       "closing": "Fin du recrutement",
@@ -2876,24 +2876,10 @@
       "never": "Jamais",
       "running": "Recrutement en service",
       "runningHint": "En pause, personne ne peut postuler",
-      "builder": {
-        "step": "Étape {{index}} sur {{count}}",
-        "stepTitle": "Titre de l'étape",
-        "stepDescription": "Description de l'étape (facultative)",
-        "question": "Question",
-        "help": "Aide affichée sous la question (facultative)",
-        "duplicate": "Dupliquer",
-        "up": "Monter",
-        "down": "Descendre",
-        "drag": "Glisser pour déplacer",
-        "scaleNote": "de 1 à 5"
-      },
       "requirements": {
         "add": "Ajouter une condition",
         "addConfirm": "Ajouter",
         "validate": "Valider",
-        "emptyTitle": "Aucune condition",
-        "emptyDescription": "Tout le monde peut postuler.",
         "none": "Aucune",
         "count_one": "{{count}} condition",
         "count_other": "{{count}} conditions",
@@ -2902,8 +2888,6 @@
         "strictHint": "Bloque l'envoi de la candidature",
         "indicativeHint": "N'empêche pas de postuler, les recruteurs voient le résultat",
         "weight": "Importance",
-        "confirmedByCandidate": "Confirmée par une case à cocher",
-        "checkedByModdy": "Vérifiée par Moddy",
         "alreadyAdded": "Déjà ajoutée",
         "groups": {
           "progress": "Niveaux et économie",
@@ -2913,7 +2897,7 @@
           "other": "Autres"
         },
         "types": {
-          "custom": "Condition personnalisée",
+          "custom": "Condition à cocher",
           "level": "Niveau minimum",
           "balance": "Argent minimum",
           "server_days": "Présent sur le serveur depuis",
@@ -2971,12 +2955,83 @@
         "minimum": "Minimum",
         "money": "de monnaie",
         "customLabel": "Condition",
-        "customPlaceholder": "Avoir de l'expérience en modération",
+        "customPlaceholder": "J'ai lu le règlement du staff",
         "roleList": "Rôles",
         "remove": "Supprimer la condition",
         "removeTitle": "Supprimer cette condition ?",
-        "removeDescription": "Les candidatures déjà envoyées ne changent pas."
-      }
+        "removeDescription": "Les candidatures déjà envoyées ne changent pas.",
+        "addCustom": "Écrire une condition",
+        "checkedTitle": "Vérifiées par Moddy",
+        "checkedDescription": "Niveau, ancienneté, rôles… sans rien demander au candidat.",
+        "customTitle": "À cocher par le candidat",
+        "customDescription": "Vos propres conditions. Le candidat les confirme avant de remplir le formulaire."
+      },
+      "types": {
+        "text": "Texte",
+        "number": "Nombre",
+        "choice": "Choix",
+        "yes_no": "Oui ou non",
+        "date": "Date ou heure",
+        "scale": "Échelle",
+        "link": "Lien"
+      },
+      "typeHints": {
+        "text": "Une réponse courte ou longue",
+        "number": "Un âge, un nombre d'heures par semaine",
+        "choice": "Une ou plusieurs réponses dans une liste",
+        "yes_no": "Deux boutons",
+        "date": "Une date, une heure, ou les deux",
+        "scale": "Une note, jusqu'à 10",
+        "link": "Une page, un portfolio, un document"
+      },
+      "formats": {
+        "long": "Texte long",
+        "short": "Texte court",
+        "single": "Un seul choix",
+        "multiple": "Plusieurs choix",
+        "date": "Date",
+        "time": "Heure",
+        "datetime": "Date et heure"
+      },
+      "formatShort": {
+        "long": "Long",
+        "short": "Court",
+        "single": "Un seul",
+        "multiple": "Plusieurs",
+        "date": "Date",
+        "time": "Heure",
+        "datetime": "Les deux"
+      },
+      "formatLabel": {
+        "text": "Longueur",
+        "choice": "Réponses possibles",
+        "date": "Ce qui est demandé"
+      },
+      "type": "Type",
+      "question": "Question",
+      "help": "Aide",
+      "helpDescription": "Affichée sous la question",
+      "optionalPlaceholder": "Facultatif",
+      "minLength": "Nombre de caractères minimum",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "noLimit": "Aucun",
+      "scaleMax": "Note maximale",
+      "scaleMaxDescription": "De 3 à 10, la note commence à 1",
+      "scaleLow": "Légende de la note 1",
+      "scaleHigh": "Légende de la note maximale",
+      "scaleLowPlaceholder": "Débutant",
+      "scaleHighPlaceholder": "Expert",
+      "choicePlaceholder": "Un choix",
+      "minPicks": "Choix à cocher au minimum",
+      "maxPicks": "Choix à cocher au maximum",
+      "firstStep": "Votre candidature",
+      "untitledStep": "Étape {{index}}",
+      "untitledQuestion": "Nouvelle question",
+      "editStep": "Modifier l'étape",
+      "up": "Monter",
+      "down": "Descendre",
+      "duplicate": "Dupliquer"
     },
     "staff": {
       "name": "Équipe",
@@ -3096,6 +3151,16 @@
         "max": "Durée maximale",
         "maxHint": "0 : sans limite",
         "days": "jours"
+      },
+      "common": {
+        "title": "Rôles communs",
+        "description": "Donnés à tous les membres d'un pôle ou de l'équipe, et retirés à leur départ.",
+        "team": "Toute l'équipe",
+        "poles": "Par pôle",
+        "add": "Ajouter un rôle",
+        "none": "Aucun",
+        "count_one": "{{count}} rôle",
+        "count_other": "{{count}} rôles"
       }
     },
     "surveillance": {
@@ -3718,7 +3783,12 @@
     "nextMatch": "Résultat suivant",
     "clearSearch": "Effacer la recherche",
     "back": "Retour",
-    "panel": "Réglages de l'élément"
+    "panel": "Réglages de l'élément",
+    "survey": {
+      "step": "{{index}} sur {{count}}",
+      "progress": "Avancement",
+      "optional": "(facultatif)"
+    }
   },
   "common": {
     "yes": "Oui",
@@ -4747,31 +4817,26 @@
     "noMatch": "Personne ne correspond",
     "empty": "Personne dans l'équipe",
     "emptyDescription": "Les membres apparaissent dès qu'ils ont le rôle d'un grade.",
-    "addPost": "Ajouter un poste",
     "posts": "Postes",
-    "promote": "Promouvoir",
-    "demote": "Rétrograder",
     "removePost": "Retirer de ce poste",
     "removePostHint": "La personne perd le rôle de ce poste.",
     "dismiss": "Retirer de l'équipe",
     "dismissHint": "Tous ses postes et le rôle commun sont retirés.",
     "dismissAction": "Virer",
-    "grade": "Grade",
-    "reason": "Motif",
+    "reason": "Raison",
     "history": "Historique",
     "modal": {
-      "add_post": "Ajouter un poste à {{name}}",
-      "promote": "Promouvoir {{name}}",
-      "demote": "Rétrograder {{name}}",
       "remove_post": "Retirer {{name}} de ce poste",
-      "dismiss": "Virer {{name}} de l'équipe"
+      "dismiss": "Virer {{name}} de l'équipe",
+      "rank": "Changer le rang de {{name}}"
     },
     "confirm": {
       "add_post": "Ajouter",
       "promote": "Promouvoir",
       "demote": "Rétrograder",
       "remove_post": "Retirer",
-      "dismiss": "Virer"
+      "dismiss": "Virer",
+      "rank": "Valider"
     },
     "done": {
       "add_post": "{{name}} a un nouveau poste",
@@ -4827,7 +4892,15 @@
       "empty": "Aucune absence",
       "emptyDescription": "Les demandes faites avec /absence apparaissent ici."
     },
-    "reasonPlaceholder": "Visible dans l'historique"
+    "reasonPlaceholder": "Visible par la personne et dans l'historique",
+    "changeRank": "Changer de rang",
+    "newRole": "Nouveau rôle",
+    "pickRole": "Choisissez un rôle",
+    "meaning": {
+      "add_post": "Nouveau poste : {{to}}",
+      "promote": "Promotion : {{from}} → {{to}}",
+      "demote": "Rétrogradation : {{from}} → {{to}}"
+    }
   },
   "surveillance": {
     "title": "Surveillances",
@@ -5274,6 +5347,96 @@
       "separator": "Trait",
       "collapsible": "Replis",
       "container": "Cadre"
+    }
+  },
+  "job": {
+    "wrongTitle": "Ce lien est pour un autre compte",
+    "wrongText": "Vous êtes connecté avec @{{user}}. Connectez-vous avec le compte Discord qui a reçu le lien.",
+    "switchAccount": "Changer de compte",
+    "errorTitle": "La page n'a pas pu se charger",
+    "errorText": "Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "notFoundTitle": "Poste introuvable",
+    "notFoundText": "Ce lien mène à un poste qui n'existe plus.",
+    "notMemberTitle": "Rejoignez d'abord le serveur",
+    "notMemberText": "Seuls ses membres peuvent postuler. Rejoignez-le, puis rouvrez ce lien.",
+    "closedTitle": "Candidatures fermées",
+    "closedText": "{{server}} ne prend pas de candidatures pour {{position}} en ce moment.",
+    "places_one": "{{count}} place",
+    "places_other": "{{count}} places",
+    "closesAt": "Ferme le {{date}}",
+    "conditions": "Conditions",
+    "notBlocking": "N'empêche pas de postuler",
+    "unmetTitle": "Vous ne pouvez pas encore postuler",
+    "unmetText": "Une condition obligatoire n'est pas remplie.",
+    "confirmTitle": "À confirmer",
+    "confirmText": "Cochez ce qui est vrai pour vous.",
+    "confirmMissing": "À cocher pour continuer",
+    "optional": "Facultatif",
+    "start": "Commencer",
+    "resume": "Reprendre",
+    "next": "Continuer",
+    "send": "Envoyer ma candidature",
+    "failed": "La candidature n'est pas partie",
+    "refresh": "Actualiser",
+    "withdraw": "Retirer ma candidature",
+    "withdrawAction": "Retirer",
+    "withdrawTitle": "Retirer cette candidature ?",
+    "withdrawText": "L'équipe ne l'examinera plus.",
+    "nextTitle": "Et maintenant ?",
+    "nextText": "La réponse arrive en message privé sur Discord et par e-mail. Vous pouvez aussi revenir sur ce lien.",
+    "status": {
+      "pending": {
+        "title": "Candidature envoyée",
+        "text": "L'équipe ne l'a pas encore examinée."
+      },
+      "accepted": {
+        "title": "Candidature acceptée",
+        "text": "Bienvenue dans l'équipe."
+      },
+      "refused": {
+        "title": "Candidature refusée",
+        "text": "L'équipe ne l'a pas retenue."
+      },
+      "expired": {
+        "title": "Candidature expirée",
+        "text": "Elle est restée sans réponse trop longtemps."
+      },
+      "withdrawn": {
+        "title": "Candidature retirée",
+        "text": "L'équipe ne l'examinera pas."
+      }
+    },
+    "problems": {
+      "required": "Répondez à cette question.",
+      "number": "Écrivez un nombre.",
+      "min": "Au moins {{min}}.",
+      "max": "Au plus {{max}}.",
+      "between": "Entre {{min}} et {{max}}.",
+      "tooShort": "Écrivez au moins {{count}} caractères.",
+      "link": "Écrivez une adresse complète, avec https://.",
+      "picks_min": "Cochez au moins {{min}} choix.",
+      "picks_max": "Cochez au plus {{max}} choix.",
+      "picks_exact": "Cochez {{min}} choix.",
+      "picks_between": "Cochez entre {{min}} et {{max}} choix."
+    },
+    "errors": {
+      "already_pending": "Une candidature est déjà en cours pour ce poste.",
+      "closed": "Les candidatures viennent de fermer.",
+      "inactive": "Ce serveur ne prend plus de candidatures.",
+      "form_changed": "Le serveur vient de modifier son formulaire. Reprenez depuis le début.",
+      "not_member": "Vous n'êtes plus membre de ce serveur.",
+      "invalid_answers": "Vérifiez vos réponses : l'une d'elles n'est pas acceptée.",
+      "rate_limited": "Trop d'envois. Réessayez dans quelques minutes.",
+      "forum_unavailable": "Le serveur ne peut pas recevoir de candidature pour le moment.",
+      "post_failed": "Vos réponses sont conservées, réessayez.",
+      "unavailable": "Vos réponses sont conservées, réessayez dans un instant.",
+      "bot_timeout": "Moddy a mis trop de temps à répondre. Vos réponses sont conservées, réessayez.",
+      "account_suspended": "Votre compte Moddy est suspendu : l'envoi n'est pas possible.",
+      "generic": "Vos réponses sont conservées, réessayez.",
+      "requirements_unmet": "Une condition obligatoire n'est plus remplie.",
+      "confirmation_missing": "Cochez les confirmations obligatoires.",
+      "not_pending": "Cette candidature n'est plus en attente."
     }
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  QuestionFormat,
   RecruitmentConfig,
   RecruitmentPosition,
   RecruitmentQuestion,
@@ -33,17 +34,37 @@ export const RECRUITMENT_LIMITS = {
   buttonLabel: 40,
   placeholder: 100,
   imageUrl: 500,
+  minLength: 500,
+  shortAnswer: 200,
+  scaleLabel: 40,
 } as const
 
 export const QUESTION_TYPES: readonly RecruitmentQuestionType[] = [
-  'short',
-  'long',
+  'text',
   'number',
+  'choice',
   'yes_no',
-  'single',
-  'multiple',
+  'date',
   'scale',
+  'link',
 ]
+
+/** Formats possibles d'un type, le premier par défaut. */
+export const QUESTION_FORMATS: Partial<Record<RecruitmentQuestionType, readonly QuestionFormat[]>> = {
+  text: ['long', 'short'],
+  choice: ['single', 'multiple'],
+  date: ['date', 'time', 'datetime'],
+}
+
+/** Types de la première version des formulaires. */
+const LEGACY_TYPES: Record<string, [RecruitmentQuestionType, QuestionFormat]> = {
+  short: ['text', 'short'],
+  long: ['text', 'long'],
+  single: ['choice', 'single'],
+  multiple: ['choice', 'multiple'],
+}
+
+export const DEFAULT_SCALE = 5
 
 export const PENDING_CHOICES: readonly number[] = [30, 60, 90, 180, 0]
 
@@ -52,7 +73,7 @@ export const REQUIREMENT_GROUPS: readonly { id: string; types: readonly Requirem
   { id: 'seniority', types: ['server_days', 'account_days'] },
   { id: 'roles', types: ['role', 'not_role'] },
   { id: 'moderation', types: ['no_sanction', 'altguard'] },
-  { id: 'other', types: ['invites', 'boosting', 'server_tag', 'cooldown', 'custom'] },
+  { id: 'other', types: ['invites', 'boosting', 'server_tag', 'cooldown'] },
 ]
 
 /** Un seul exemplaire par poste, sauf ceux-ci. */
@@ -95,7 +116,21 @@ export const UNIT_DAYS = { days: 1, months: 30, years: 365 } as const
 
 export const RETENTION_CHOICES: readonly number[] = [30, 90, 180, 365, 0]
 
-export const hasChoices = (type: RecruitmentQuestionType) => type === 'single' || type === 'multiple'
+export const isMultiple = (q: Pick<RecruitmentQuestion, 'type' | 'format'>) => q.type === 'choice' && q.format === 'multiple'
+
+/** La même question avec un autre type : son texte et ses choix restent. */
+export function withType(q: RecruitmentQuestion, type: RecruitmentQuestionType): RecruitmentQuestion {
+  return {
+    ...q,
+    type,
+    format: QUESTION_FORMATS[type]?.[0] ?? null,
+    choices: type === 'choice' && q.choices.length < 2 ? ['', ''] : q.choices,
+    min: null,
+    max: type === 'scale' ? DEFAULT_SCALE : null,
+  }
+}
+
+export const newQuestion = (type: RecruitmentQuestionType): RecruitmentQuestion => withType(normalizeQuestion({}), type)
 
 type Raw = Record<string, unknown>
 
@@ -117,20 +152,28 @@ function asSnowflakes(value: unknown): string[] {
     .filter((v): v is string => v !== null)
 }
 
-function normalizeQuestion(raw: unknown): RecruitmentQuestion {
+export function normalizeQuestion(raw: unknown): RecruitmentQuestion {
   const q = asRecord(raw)
-  const type = QUESTION_TYPES.find((value) => value === q.type) ?? 'long'
+  const [legacy, legacyFormat] = LEGACY_TYPES[asText(q.type)] ?? []
+  const type = legacy ?? QUESTION_TYPES.find((value) => value === q.type) ?? 'text'
+  const formats = QUESTION_FORMATS[type]
+  const bound = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   return {
     key: localKey(),
     help: asText(q.help),
     label: asText(q.label),
     type,
+    format: legacyFormat ?? formats?.find((f) => f === q.format) ?? formats?.[0] ?? null,
     required: q.required !== false,
     choices: asList(q.choices).filter((c): c is string => typeof c === 'string'),
+    min: bound(q.min),
+    max: bound(q.max) ?? (type === 'scale' ? DEFAULT_SCALE : null),
+    low: asText(q.low),
+    high: asText(q.high),
   }
 }
 
-function normalizeSection(raw: unknown): RecruitmentSection {
+export function normalizeSection(raw: unknown): RecruitmentSection {
   const s = asRecord(raw)
   return {
     key: localKey(),
@@ -214,6 +257,7 @@ export interface RecruitmentIssue {
   key: string
   position?: number
   section?: number
+  question?: number
 }
 
 /** Les contrôles du backend, avant l'appel. */
@@ -230,8 +274,14 @@ export function validateRecruitment(config: RecruitmentConfig): RecruitmentIssue
       if (r.type === 'custom' && !r.text?.trim()) issues.push({ key: 'customText', position: index })
       if ((r.type === 'role' || r.type === 'not_role') && !r.role_ids?.length) issues.push({ key: 'requirementRole', position: index })
     }
-    if (position.sections.some((s) => s.questions.some((q) => !q.label.trim()))) issues.push({ key: 'questionLabel', position: index })
-    if (position.sections.some((s) => s.questions.some((q) => hasChoices(q.type) && q.choices.filter((c) => c.trim()).length < 2))) issues.push({ key: 'choices', position: index })
+    position.sections.forEach((s, section) =>
+      s.questions.forEach((q, question) => {
+        const at = { position: index, section, question }
+        if (!q.label.trim()) issues.push({ key: 'questionLabel', ...at })
+        if (q.type === 'choice' && q.choices.filter((c) => c.trim()).length < 2) issues.push({ key: 'choices', ...at })
+        if (q.type !== 'scale' && q.min !== null && q.max !== null && q.min > q.max) issues.push({ key: 'bounds', ...at })
+      })
+    )
     if (!position.open) return
     if (!position.forum_channel_id) issues.push({ key: 'openNoForum', position: index })
     if (questionCount(position) === 0) issues.push({ key: 'openNoQuestion', position: index })

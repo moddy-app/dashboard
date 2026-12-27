@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
-import { ChannelRow, NumberRow, RoleRow, Section, SettingsPage, SwitchRow, type SettingsPageProps } from "@/components/kit"
+import { ChannelRow, NumberRow, RoleRow, RolesRow, Section, SettingsPage, SwitchRow, type SettingsPageProps } from "@/components/kit"
+import { STAFF_LIMITS } from "@/lib/staff"
 import type { StaffConfig } from "@/types/staff"
 
 interface Props {
@@ -45,6 +46,33 @@ export function RanksView({ config, onChange, ...page }: Props) {
             <SwitchRow label={t(`${E}.reason`)} value={ranks.reason_required} onChange={(reason_required) => change({ reason_required })} />
           </Section>
         </>
+      )}
+    </SettingsPage>
+  )
+}
+
+/** Les rôles que partage toute l'équipe, puis ceux de chaque pôle. */
+export function CommonRolesView({ config, onChange, ...page }: Props) {
+  const { t } = useTranslation()
+  const E = "modules.staff.common"
+  const roles = { max: STAFF_LIMITS.common, placeholder: t(`${E}.add`) }
+  return (
+    <SettingsPage title={t(`${E}.title`)} description={t(`${E}.description`)} {...page}>
+      <Section>
+        <RolesRow label={t(`${E}.team`)} value={config.staff_role_ids} onChange={(staff_role_ids) => onChange({ ...config, staff_role_ids })} {...roles} />
+      </Section>
+      {config.poles.length > 0 && (
+        <Section title={t(`${E}.poles`)}>
+          {config.poles.map((pole) => (
+            <RolesRow
+              key={pole.id}
+              label={pole.name}
+              value={pole.role_ids}
+              onChange={(role_ids) => onChange({ ...config, poles: config.poles.map((p) => (p.id === pole.id ? { ...p, role_ids } : p)) })}
+              {...roles}
+            />
+          ))}
+        </Section>
       )}
     </SettingsPage>
   )

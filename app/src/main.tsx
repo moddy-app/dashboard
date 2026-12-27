@@ -15,6 +15,7 @@ import { DashboardRoot } from "@/pages/DashboardRoot"
 import { TranscriptPage } from "@/pages/TranscriptPage"
 import { RecruitmentStandalonePage } from "@/pages/RecruitmentPage"
 import { applyDisplay, getPreferences } from "@/lib/preferences"
+import { JobPage } from "@/pages/JobPage"
 import { RouteError } from "@/components/route-error"
 
 Sentry.init({
@@ -45,6 +46,8 @@ const router = createBrowserRouter([
     element: <RecruitmentStandalonePage />,
     errorElement: <RouteError />,
   },
+  // Formulaire de candidature : le candidat ne gère pas le serveur.
+  { path: "/job/:guildId/:slug/:userId", element: <JobPage />, errorElement: <RouteError /> },
   // Galerie du kit de page (docs/design-system.md) : données fictives.
   { path: "/design", element: <DesignPage />, errorElement: <RouteError /> },
   { path: "/debug", element: <DebugPage />, errorElement: <RouteError /> },

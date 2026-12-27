@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/auth"
 import { isFree, landing, layoutHierarchy } from "@/components/kit/hierarchy-layout"
 import type { Role } from "@/types/api"
-import type { StaffConfig, StaffGrade, StaffLadder } from "@/types/staff"
+import type { RankKind, StaffConfig, StaffGrade, StaffLadder } from "@/types/staff"
 
 export const STAFF_LIMITS = { poles: 10, ladders: 30, grades: 50, depth: 8, poleName: 45, common: 5 } as const
 
@@ -60,6 +60,19 @@ export function findGrade(config: StaffConfig, gradeId: string) {
   for (const ladder of config.ladders) {
     const index = ladder.grades.findIndex((g) => g.id === gradeId)
     if (index >= 0) return { ladder, grade: ladder.grades[index], index }
+  }
+  return null
+}
+
+/** Ce que veut dire donner ce rôle à cette personne : promotion, rétrogradation ou nouveau poste. */
+export function deduceRank(config: StaffConfig, posts: { ladder_id: string; grade_id: string }[], roleId: string) {
+  for (const ladder of config.ladders) {
+    const index = ladder.grades.findIndex((g) => g.role_id === roleId)
+    if (index < 0) continue
+    const current = posts.find((p) => p.ladder_id === ladder.id)
+    const from = current && ladder.grades.findIndex((g) => g.id === current.grade_id)
+    const kind: RankKind = from === undefined ? "add_post" : index < from ? "promote" : "demote"
+    return { kind, ladderId: ladder.id, gradeId: ladder.grades[index].id, fromId: current?.grade_id }
   }
   return null
 }

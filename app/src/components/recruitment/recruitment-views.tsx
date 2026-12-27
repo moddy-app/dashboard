@@ -8,7 +8,6 @@ import {
   ColorRow,
   DangerRow,
   EmptyState,
-  FormBuilder,
   ItemRow,
   LinkRow,
   MessageRow,
@@ -25,17 +24,15 @@ import {
   type SettingsPageProps,
 } from "@/components/kit"
 import { AddIcon, RecruitmentIcon } from "@/components/kit/icons"
+import { FormViews } from "@/components/recruitment/form-views"
 import { Requirements } from "@/components/recruitment/conditions-views"
 import { useRequirementTypes } from "@/components/recruitment/use-requirement-types"
 import type { Recruitment } from "@/components/recruitment/use-recruitment"
 import { useGuildContext } from "@/contexts/GuildContext"
 import {
-  hasChoices,
-  localKey,
   move,
   newPosition,
   PENDING_CHOICES,
-  QUESTION_TYPES,
   questionCount,
   RECRUITMENT_LIMITS,
   RETENTION_CHOICES,
@@ -46,8 +43,6 @@ import type {
   RecruitmentPanel,
   RecruitmentPanelStyle,
   RecruitmentPosition,
-  RecruitmentQuestion,
-  RecruitmentSection,
 } from "@/types/recruitment"
 import type { StaffConfig } from "@/types/staff"
 
@@ -60,15 +55,6 @@ interface Props {
   /** Retour vers l'accueil du module. */
   back: KitBack
   form: SettingsPageProps["form"]
-}
-
-const newQuestion = (): RecruitmentQuestion => ({ key: localKey(), label: "", help: "", type: "long", required: true, choices: [] })
-const newStep = (): RecruitmentSection => ({ key: localKey(), title: "", description: "", questions: [newQuestion()] })
-
-/** Une copie avec ses propres identités, pour l'éditeur. */
-function cloneItem<T extends RecruitmentQuestion | RecruitmentSection>(item: T): T {
-  if ("questions" in item) return { ...item, key: localKey(), questions: item.questions.map((q) => ({ ...q, key: localKey() })) }
-  return { ...item, key: localKey() }
 }
 
 export function RecruitmentViews({ recruitment, staff, back, form }: Props) {
@@ -144,54 +130,16 @@ export function RecruitmentViews({ recruitment, staff, back, form }: Props) {
     }
 
     if (part === "form") {
+      const at = { step: Number(params.get("step")) - 1, question: Number(params.get("question")) - 1 }
       return (
-        <SettingsPage title={t(`${E}.formTitle`)} description={t(`${E}.formDescription`)} {...sub}>
-          {position.sections.length === 0 ? (
-            <EmptyState
-              icon={RecruitmentIcon}
-              title={t(`${E}.noStep`)}
-              description={t(`${E}.noStepHint`)}
-              action={<Action label={t(`${E}.addStep`)} icon={AddIcon} onClick={() => change({ sections: [newStep()] })} />}
-            />
-          ) : (
-            <FormBuilder<RecruitmentQuestion, RecruitmentSection>
-              sections={position.sections}
-              onChange={(sections) => change({ sections })}
-              types={QUESTION_TYPES.map((type) => ({ value: type, label: t(`${E}.types.${type}`) }))}
-              choiceTypes={QUESTION_TYPES.filter(hasChoices)}
-              scaleType="scale"
-              limits={{ sections: RECRUITMENT_LIMITS.sections, questions: RECRUITMENT_LIMITS.questions, choices: RECRUITMENT_LIMITS.choices, title: RECRUITMENT_LIMITS.sectionTitle, description: RECRUITMENT_LIMITS.sectionDescription, label: RECRUITMENT_LIMITS.question, help: RECRUITMENT_LIMITS.help, choice: RECRUITMENT_LIMITS.choice }}
-              newSection={newStep}
-              newQuestion={newQuestion}
-              clone={cloneItem}
-              showErrors={issues.some((i) => i.position === index)}
-              labels={{
-                step: (i, n) => t(`${E}.builder.step`, { index: i, count: n }),
-                stepTitle: t(`${E}.builder.stepTitle`),
-                stepDescription: t(`${E}.builder.stepDescription`),
-                question: t(`${E}.builder.question`),
-                help: t(`${E}.builder.help`),
-                type: t(`${E}.questionType`),
-                required: t(`${E}.required`),
-                choice: (i) => t(`${E}.choice`, { index: i }),
-                addChoice: t(`${E}.addChoice`),
-                removeChoice: t(`${E}.removeChoice`),
-                addQuestion: t(`${E}.addQuestion`),
-                addStep: t(`${E}.addStep`),
-                duplicate: t(`${E}.builder.duplicate`),
-                remove: t(`${E}.remove`),
-                up: t(`${E}.builder.up`),
-                down: t(`${E}.builder.down`),
-                drag: t(`${E}.builder.drag`),
-                labelError: t(`${E}.errors.questionLabel`),
-                choicesError: t(`${E}.errors.choices`),
-                removeStepTitle: t(`${E}.removeStepTitle`),
-                removeStepDescription: t(`${E}.removeStepDescription`),
-                scaleNote: t(`${E}.builder.scaleNote`),
-              }}
-            />
-          )}
-        </SettingsPage>
+        <FormViews
+          sections={position.sections}
+          onChange={(sections) => change({ sections })}
+          place={params.has("question") ? at : null}
+          onPlace={(place) => go({ ...here, part, ...(place ? { step: String(place.step + 1), question: String(place.question + 1) } : {}) })}
+          issues={issues.filter((i) => i.position === index)}
+          page={sub}
+        />
       )
     }
 
@@ -258,7 +206,7 @@ export function RecruitmentViews({ recruitment, staff, back, form }: Props) {
         <Section>
           <LinkRow label={t(`${E}.presentation`)} error={errorFor("positionName")} value={position.description || t(`${E}.noDescription`)} onClick={() => go({ ...here, part: "presentation" })} />
           <LinkRow label={t(`${E}.conditions`)} error={errorFor("customText", "requirementRole")} value={position.requirements.length ? t(`${E}.requirements.count`, { count: position.requirements.length }) : t(`${E}.requirements.none`)} onClick={() => go({ ...here, part: "conditions" })} />
-          <LinkRow label={t(`${E}.formTitle`)} error={errorFor("openNoQuestion", "questionLabel", "choices", "sectionTitle")} value={count ? `${t(`${E}.stepCount`, { count: position.sections.length })} · ${t(`${E}.questionCount`, { count })}` : t(`${E}.noStep`)} onClick={() => go({ ...here, part: "form" })} />
+          <LinkRow label={t(`${E}.formTitle`)} error={errorFor("openNoQuestion", "questionLabel", "choices", "bounds", "sectionTitle")} value={count ? `${t(`${E}.stepCount`, { count: position.sections.length })} · ${t(`${E}.questionCount`, { count })}` : t(`${E}.noStep`)} onClick={() => go({ ...here, part: "form" })} />
           <LinkRow label={t(`${E}.applicationsTitle`)} error={errorFor("openNoForum")} value={position.forum_channel_id ? `# ${channels.find((c) => String(c.id) === position.forum_channel_id)?.name ?? "?"}` : t(`${E}.forumPlaceholder`)} onClick={() => go({ ...here, part: "applications" })} />
         </Section>
         <Section>
