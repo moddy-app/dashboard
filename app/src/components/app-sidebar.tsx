@@ -13,7 +13,7 @@ import {
   SearchIcon,
   ServersIcon,
   SettingsIcon,
-  AppealIcon,
+  AppealIcon, SurveillanceIcon,
   StaffIcon,
   TicketIcon,
   UsersIcon,
@@ -142,6 +142,16 @@ export function AppSidebar({
                 url: `/servers/${selectedGuildId}/appeals`,
                 icon: AppealIcon,
                 isActive: location.pathname === `/servers/${selectedGuildId}/appeals`,
+              },
+            ]
+          : []),
+        ...(getModuleStatus("surveillance", modules.surveillance) !== "not_configured"
+          ? [
+              {
+                title: t("surveillance.title"),
+                url: `/servers/${selectedGuildId}/surveillance`,
+                icon: SurveillanceIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/surveillance`,
               },
             ]
           : []),

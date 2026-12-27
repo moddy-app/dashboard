@@ -1032,7 +1032,11 @@
           "reports_ignore": "Signalement ignoré",
           "reports_accept": "Signalement accepté",
           "user_note_add": "Note ajoutée",
-          "user_note_remove": "Note retirée"
+          "user_note_remove": "Note retirée",
+          "surveillance_open": "Surveillance ouverte",
+          "surveillance_pause": "Surveillance en pause",
+          "surveillance_resume": "Surveillance reprise",
+          "surveillance_end": "Surveillance terminée"
         },
         "channels": {
           "channel_create": "Salon créé",
@@ -1235,7 +1239,11 @@
           "reports_ignore": "Un signalement a été ignoré",
           "reports_accept": "Un signalement a été accepté",
           "user_note_add": "Une note a été ajoutée à un(e) utilisateur(trice)",
-          "user_note_remove": "Une note a été retirée d'un(e) utilisateur(trice)"
+          "user_note_remove": "Une note a été retirée d'un(e) utilisateur(trice)",
+          "surveillance_open": "Une surveillance a été ouverte",
+          "surveillance_pause": "Une surveillance a été mise en pause",
+          "surveillance_resume": "Une surveillance a été reprise",
+          "surveillance_end": "Une surveillance a été terminée"
         },
         "channels": {
           "channel_create": "Salon créé",
@@ -2721,6 +2729,39 @@
         "active": "Module repris.",
         "paused": "Module mis en pause.",
         "simulation": "Mode simulation activé."
+      }
+    },
+    "surveillance": {
+      "name": "Surveillance",
+      "description": "Suivre l'activité d'un membre ciblé pendant une durée limitée.",
+      "saved": "Réglages de surveillance enregistrés",
+      "viewList": "Voir les surveillances",
+      "resetNote": "Les surveillances en cours sont terminées.",
+      "duties": {
+        "title": "Avant d'activer",
+        "reason": "Ne surveillez un membre que pour un motif précis et légitime.",
+        "inform": "Vos membres doivent savoir que leur activité peut être suivie.",
+        "retention": "Vous êtes responsable des données collectées et de leur durée de conservation."
+      },
+      "alertTitle": "Alertes",
+      "alertDescription": "Un forum, des rôles à mentionner, ou les deux.",
+      "forum": "Forum",
+      "forumDescription": "Un post par membre surveillé. À réserver à l'équipe.",
+      "noForum": "Aucun forum",
+      "pingRoles": "Rôles mentionnés",
+      "pingRolesDescription": "Nécessaires pour être alerté sur les logs du serveur.",
+      "addRole": "Ajouter un rôle",
+      "rulesTitle": "Règles",
+      "staffRoles": "Rôles autorisés",
+      "staffRolesDescription": "En plus des membres qui gèrent le serveur.",
+      "maxDuration": "Durée maximale",
+      "retention": "Conservation après la fin",
+      "retentionDescription": "Ensuite supprimé, post du forum compris.",
+      "days": "jours",
+      "errors": {
+        "nothing_set": "Choisissez un forum ou un rôle à mentionner.",
+        "days": "Entre 1 et 90 jours.",
+        "discordCheckTitle": "Discord a refusé ces réglages"
       }
     }
   },
@@ -4265,6 +4306,24 @@
     "confirmTitle": "Fermer sans enregistrer ?",
     "confirmDescription": "Les modifications de « {{name}} » seront perdues.",
     "confirmAction": "Fermer l'onglet"
+  },
+  "surveillance": {
+    "title": "Surveillances",
+    "description": "Elles s'ouvrent et se terminent dans Discord avec /surveillance.",
+    "configure": "Réglages",
+    "statusLabel": "État",
+    "all": "Toutes",
+    "withCount": "{{label}} ({{count}})",
+    "status": {
+      "active": "En cours",
+      "paused": "En pause",
+      "ended": "Terminée"
+    },
+    "openedBy": "Ouverte par {{name}}",
+    "emptyTitle": "Aucune surveillance",
+    "emptyDescription": "Les membres suivis avec /surveillance apparaissent ici.",
+    "noMatchTitle": "Rien ici",
+    "noMatchDescription": "Aucune surveillance n'a cet état."
   },
   "messages": {
     "title": "Messages",
