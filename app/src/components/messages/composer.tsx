@@ -313,11 +313,11 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
           }
           actions={
             <>
-              {subject.type === "sent" && (
-                <Action label={t("messages.open")} icon={ExternalIcon} onClick={() => window.open(subject.message.url, "_blank", "noopener,noreferrer")} />
-              )}
               <MoreMenu
                 items={[
+                  ...(subject.type === "sent"
+                    ? [{ label: t("messages.open"), icon: ExternalIcon, onSelect: () => void window.open(subject.message.url, "_blank", "noopener,noreferrer") }]
+                    : []),
                   subject.type === "template"
                     ? {
                         label: t("messages.renameTemplate"),
@@ -422,7 +422,6 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
         >
           <EditorStage
             narrow={screen === "phone"}
-            raised={!isNew && dirty}
             dock={
               mode === "edit" && (
                 <EditorDock label={t("messages.dock.label")}>

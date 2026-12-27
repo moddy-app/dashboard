@@ -6,18 +6,19 @@ import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { UnsavedBar } from "@/components/unsaved-bar"
-import { BackIcon } from "@/components/kit/icons"
+import { BackIcon, ResetIcon, SaveIcon } from "@/components/kit/icons"
 import { ErrorState, PageRoot, PrimaryButton, type HeadingProps } from "@/components/kit/page"
 import type { KitForm, KitIcon } from "@/components/kit/types"
 import { useTrail } from "@/contexts/WorkspaceContext"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { useUnsavedGuard } from "@/hooks/use-unsaved-guard"
 import { cn } from "@/lib/utils"
 
 interface EditorPageProps extends Omit<HeadingProps, "description" | "image" | "status"> {
   loading?: boolean
   error?: string | null
   onRetry?: () => void
+  /** Enregistrer vit dans l'en-tête, à la place de `primary` : rien ne flotte sur le document. */
   form?: KitForm
   /** `<Segmented>` : ce qu'on fait du document (modifier, essayer), au milieu. */
   mode?: ReactNode
@@ -58,7 +59,8 @@ export function EditorPage({ title, back, trail, actions, primary, loading, erro
           </div>
           <div className="flex items-center gap-1.5 @[860px]/kit:order-1">
             {actions}
-            {primary && <PrimaryButton {...primary} />}
+            {form && <EditorSave {...form} alone={!primary} />}
+            {primary && !form?.dirty && <PrimaryButton {...primary} />}
           </div>
           <div className="flex items-center gap-1.5">{mode}</div>
           <div className="flex items-center justify-end">{tools}</div>
@@ -88,8 +90,43 @@ export function EditorPage({ title, back, trail, actions, primary, loading, erro
           </DrawerContent>
         </Drawer>
       )}
-      {form && <UnsavedBar isDirty={form.dirty} isSaving={form.saving} onSave={form.onSave} onDiscard={form.onDiscard} />}
     </PageRoot>
+  )
+}
+
+/** Seul, le bouton reste là, éteint, quand tout est enregistré : l'en-tête ne bouge pas. */
+function EditorSave({ dirty, saving = false, onSave, onDiscard, alone }: KitForm & { alone: boolean }) {
+  const { t } = useTranslation()
+  const { ref } = useUnsavedGuard<HTMLButtonElement>(dirty, saving)
+  return (
+    <>
+      {dirty && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onDiscard}
+          disabled={saving}
+          aria-label={t("unsavedBar.discardAll")}
+          title={t("unsavedBar.discardAll")}
+          className="animate-in duration-200 fade-in-0 zoom-in-95 @max-[859px]/kit:size-9 @max-[859px]/kit:px-0"
+        >
+          <ResetIcon data-icon="inline-start" className="@[860px]/kit:hidden" />
+          <span className="@max-[859px]/kit:hidden">{t("unsavedBar.discardAll")}</span>
+        </Button>
+      )}
+      {(dirty || alone) && (
+        <Button
+          ref={ref}
+          type="button"
+          onClick={() => void onSave()}
+          disabled={!dirty || saving}
+          className="[&.bar-highlight]:ring-3 [&.bar-highlight]:ring-ring/50"
+        >
+          {saving ? <Spinner data-icon="inline-start" /> : <SaveIcon data-icon="inline-start" />}
+          {t("unsavedBar.save")}
+        </Button>
+      )}
+    </>
   )
 }
 
@@ -201,13 +238,11 @@ interface EditorStageProps {
   narrow: boolean
   /** Posé en bas, par-dessus le document : un `<EditorDock>`. */
   dock?: ReactNode
-  /** Une barre d'enregistrement occupe le bas de l'écran : le dock passe au-dessus. */
-  raised?: boolean
   children: ReactNode
 }
 
 /** La fenêtre où l'on voit le document. Elle change de largeur sans à-coup. */
-export function EditorStage({ narrow, dock, raised, children }: EditorStageProps) {
+export function EditorStage({ narrow, dock, children }: EditorStageProps) {
   return (
     <div className="@container/stage relative flex h-full justify-center">
       <div
@@ -219,7 +254,7 @@ export function EditorStage({ narrow, dock, raised, children }: EditorStageProps
         {children}
       </div>
       {dock && (
-        <div className={cn("pointer-events-none absolute inset-x-2 z-30 flex justify-center transition-[bottom] duration-300 ease-out", raised ? "bottom-20" : "bottom-3 @[640px]/stage:bottom-4")}>
+        <div className="pointer-events-none absolute inset-x-2 bottom-3 z-30 flex justify-center @[640px]/stage:bottom-4">
           {dock}
         </div>
       )}

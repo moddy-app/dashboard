@@ -3038,6 +3038,7 @@
     }
   },
   "unsavedBar": {
+    "discardAll": "Annuler les modifications",
     "message": "Modifications non enregistrées",
     "discard": "Annuler",
     "save": "Enregistrer"

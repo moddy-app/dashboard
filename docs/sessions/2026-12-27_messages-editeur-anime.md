@@ -46,3 +46,9 @@ données (clair, sombre, 390 px). Le format envoyé ne change pas. Pas essayé s
 
 Le glisser-déposer du navigateur ne marche pas au doigt sur tous les téléphones : les
 flèches et le menu restent là pour ça.
+
+## Suite : enregistrement
+
+« Enregistrer » et « Annuler les modifications » sont dans l'en-tête d'`EditorPage`, sans barre
+flottante (demande de Jules). La protection du brouillon est dans `hooks/use-unsaved-guard.ts`,
+partagée avec `UnsavedBar`. « Voir dans Discord » est passé dans le menu « … ».
