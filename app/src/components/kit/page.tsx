@@ -38,7 +38,7 @@ export function PageRoot({ children, fixed }: { children: ReactNode; fixed?: boo
   )
 }
 
-interface HeadingProps {
+export interface HeadingProps {
   title: string
   /** Icône du serveur ou photo, pour la page d'accueil de cet élément. */
   image?: { src: string | null }
@@ -55,7 +55,8 @@ interface HeadingProps {
   trail?: false
 }
 
-function Heading({ title, image, description, status, actions, primary, back, trail }: HeadingProps) {
+/** Interne au kit : l'en-tête commun à toutes les pages. */
+export function Heading({ title, image, description, status, actions, primary, back, trail }: HeadingProps) {
   useTrail(title, trail === false ? undefined : back)
   return (
     <header className="flex flex-col gap-1">

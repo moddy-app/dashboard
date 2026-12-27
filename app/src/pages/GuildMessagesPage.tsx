@@ -1,112 +1,51 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
-import { toast } from "sonner"
 
-import { Action, EmptyState, ListPage, Modal, ModalText, MoreMenu, Notice, Section } from "@/components/kit"
-import { AddIcon, BracesIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon, NoteIcon, SendIcon } from "@/components/kit/icons"
-import { BlockList } from "@/components/messages/block-editor"
-import { JsonModal } from "@/components/messages/json-modal"
-import { MessagePreview } from "@/components/messages/message-preview"
-import { ChannelPicker } from "@/components/pickers/channel-picker"
-import { ColorPicker } from "@/components/pickers/color-picker"
-import { Button } from "@/components/ui/button"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Action, ConfirmDialog, EmptyState, ItemRow, ListPage, Modal, ModalFields, ModalOption, Section, SettingsPage, type KitIcon } from "@/components/kit"
+import { AddIcon, AnnounceIcon, EditIcon, FileIcon, FoldIcon, HelpIcon, MessageIcon, NoteIcon, ScaleIcon, UsersIcon } from "@/components/kit/icons"
+import { Composer, type Subject } from "@/components/messages/composer"
+import { buildStarter, STARTERS, type Starter } from "@/components/messages/starters"
+import { useMessageError } from "@/components/messages/use-message-error"
 import { useGuildContext } from "@/contexts/GuildContext"
-import { ApiError } from "@/lib/auth"
-import {
-  emptyDraft,
-  LIMITS,
-  summary,
-  toDraft,
-  toMessage,
-  validate,
-  type Draft,
-  type MessageTemplate,
-  type SentMessage,
-} from "@/lib/custom-messages"
-import { handleSaveError } from "@/lib/handle-error"
+import { emptyDraft, summary, toMessage, type CustomMessage, type MessageTemplate, type SentMessage } from "@/lib/custom-messages"
+import { listDrafts } from "@/lib/message-drafts"
 import { logger } from "@/lib/logger"
-import {
-  createTemplate,
-  deleteTemplate,
-  editCustomMessage,
-  listSentMessages,
-  listTemplates,
-  sendCustomMessage,
-  updateTemplate,
-} from "@/services/custom-messages"
+import { deleteTemplate, listSentMessages, listTemplates } from "@/services/custom-messages"
 import { resolveMembers } from "@/services/members"
 
-const TABS = ["compose", "sent", "templates"] as const
-type Tab = (typeof TABS)[number]
+const STARTER_ICONS: Record<Starter, KitIcon> = { announcement: AnnounceIcon, rules: ScaleIcon, roles: UsersIcon, faq: FoldIcon, support: HelpIcon }
+
+/** Un message pas encore envoyé, dans l'URL. */
+const DRAFT = "draft-"
+
+/** Messages affichés sur l'accueil ; les autres derrière « Tout voir ». */
+const RECENT = 5
 
 /** Messages publiés par Moddy au nom du serveur : composer, envoyer, modifier. */
 export function GuildMessagesPage() {
   const { t } = useTranslation()
-  const { selectedGuildId, guildError, refreshGuildData } = useGuildContext()
-  if (guildError) return <ListPage title={t("messages.title")} error={guildError} onRetry={refreshGuildData} />
+  const { selectedGuildId, guildError, isGuildReady, refreshGuildData } = useGuildContext()
+  if (guildError || !isGuildReady) return <SettingsPage title={t("messages.title")} error={guildError} onRetry={refreshGuildData} loading />
   return selectedGuildId ? <GuildMessages key={selectedGuildId} guildId={selectedGuildId} /> : null
-}
-
-/** Un refus connu se dit avec ses mots ; le reste suit la gestion commune. */
-function useErrorToast() {
-  const { t, i18n } = useTranslation()
-  return useCallback(
-    (error: unknown) => {
-      if (error instanceof ApiError && typeof error.detail === "string") {
-        const key = `messages.errors.${error.detail}`
-        if (i18n.exists(key)) {
-          const problem = error.body?.problem
-          toast.error(t(key), {
-            description: typeof problem === "string" ? t(`messages.invalid.${problem}`) : undefined,
-          })
-          return
-        }
-      }
-      handleSaveError(error, { title: t("messages.errors.generic") })
-    },
-    [t, i18n]
-  )
 }
 
 function GuildMessages({ guildId }: { guildId: string }) {
   const { t, i18n } = useTranslation()
   const { channels } = useGuildContext()
-  const showError = useErrorToast()
+  const showError = useMessageError()
   const [params, setParams] = useSearchParams()
-  const requested = params.get("tab") as Tab | null
-  const tab: Tab = requested && TABS.includes(requested) ? requested : "compose"
-  const setTab = useCallback(
-    (next: string) =>
-      setParams((prev) => {
-        const p = new URLSearchParams(prev)
-        if (next === "compose") p.delete("tab")
-        else p.set("tab", next)
-        return p
-      }),
-    [setParams]
-  )
+  const item = params.get("item")
+  const templateId = params.get("template")
+  const go = useCallback((next: Record<string, string>, replace = false) => setParams(next, { replace }), [setParams])
+  const home = useCallback(() => go({}), [go])
 
-  // ── Ce qui est en cours d'écriture ─────────────────────────────────────────
-  const [draft, setDraft] = useState<Draft>(emptyDraft)
-  const [channelId, setChannelId] = useState<string | null>(null)
-  /** Message déjà publié qu'on réécrit ; son salon ne change pas. */
-  const [editing, setEditing] = useState<{ messageId: string; url: string } | null>(null)
-  const [template, setTemplate] = useState<MessageTemplate | null>(null)
-  const [sending, setSending] = useState(false)
-  const [showIssues, setShowIssues] = useState(false)
-  const issues = useMemo(() => validate(draft), [draft])
-  const [jsonOpen, setJsonOpen] = useState(false)
-
-  // ── Modèles et historique ──────────────────────────────────────────────────
+  /* -------------------------------------------------------------- données */
   const [templates, setTemplates] = useState<MessageTemplate[] | null>(null)
   const [sent, setSent] = useState<SentMessage[] | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reloads, setReloads] = useState(0)
-
   useEffect(() => {
     let alive = true
     Promise.all([listTemplates(guildId), listSentMessages(guildId)])
@@ -117,7 +56,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
         setLoadError(null)
         if (nextSent.length === 0) return
         // Les noms des auteurs sont un confort : leur absence ne bloque rien.
-        resolveMembers(guildId, nextSent.map((m) => m.author_id))
+        resolveMembers(guildId, [...new Set(nextSent.map((m) => m.author_id))])
           .then((res) => alive && setNames(Object.fromEntries(res.members.map((m) => [m.id, m.display_name]))))
           .catch((e) => logger.warn("messages", "Authors not resolved", e))
       })
@@ -129,293 +68,179 @@ function GuildMessages({ guildId }: { guildId: string }) {
       alive = false
     }
   }, [guildId, reloads])
+  const loading = !templates || !sent
 
-  const reload = () => setReloads((n) => n + 1)
-
-  // ── Actions ────────────────────────────────────────────────────────────────
-  const reset = () => {
-    setDraft(emptyDraft())
-    setChannelId(null)
-    setEditing(null)
-    setTemplate(null)
-    setShowIssues(false)
-  }
-
-  const submit = async () => {
-    setShowIssues(true)
-    if (issues.length > 0) {
-      toast.error(t("messages.fixFirst"))
-      return
-    }
-    if (!editing && !channelId) {
-      toast.error(t("messages.pickChannel"))
-      return
-    }
-    setSending(true)
-    try {
-      const result = editing
-        ? await editCustomMessage(guildId, editing.messageId, toMessage(draft), i18n.language)
-        : await sendCustomMessage(guildId, channelId as string, toMessage(draft), i18n.language)
-      const url = result.url ?? editing?.url ?? ""
-      toast.success(t(editing ? "messages.edited" : "messages.sent"), {
-        action: url ? { label: t("messages.open"), onClick: () => window.open(url, "_blank", "noopener,noreferrer") } : undefined,
-      })
-      // On reste sur le message publié : un second clic le modifie au lieu de le doubler.
-      setEditing({ messageId: result.message_id ?? editing?.messageId, url })
-      reload()
-    } catch (error) {
-      showError(error)
-    } finally {
-      setSending(false)
-    }
-  }
-
-  const openSent = (message: SentMessage) => {
-    setDraft(toDraft(message.message))
-    setChannelId(message.channel_id)
-    setEditing({ messageId: message.message_id, url: message.url })
-    setTemplate(null)
-    setShowIssues(false)
-    setTab("compose")
-  }
-
-  const applyTemplate = (next: MessageTemplate) => {
-    setDraft(toDraft(next.message))
-    setTemplate(next)
-    // Un modèle part comme un nouveau message : il n'écrase pas celui qu'on modifiait.
-    if (editing) {
-      setEditing(null)
-      setChannelId(null)
-    }
-    setShowIssues(false)
-    setTab("compose")
-  }
-
-  // ── Enregistrer / supprimer un modèle ──────────────────────────────────────
-  const [naming, setNaming] = useState<string | null>(null)
-  const [savingTemplate, setSavingTemplate] = useState(false)
+  /* ------------------------------------------------------------- composer */
+  /** Contenu de départ d'un nouveau message, tant qu'il n'a pas été touché. */
+  const [seed, setSeed] = useState<{ id: string; message: CustomMessage } | null>(null)
+  const [choosing, setChoosing] = useState(false)
   const [deleting, setDeleting] = useState<MessageTemplate | null>(null)
-
-  const askName = () => {
-    setShowIssues(true)
-    if (issues.length > 0) {
-      toast.error(t("messages.fixFirst"))
-      return
-    }
-    setNaming(template?.name ?? "")
+  const compose = (message: CustomMessage) => {
+    setChoosing(false)
+    const id = `${DRAFT}${crypto.randomUUID().slice(0, 8)}`
+    setSeed({ id, message })
+    go({ item: id })
   }
 
-  const saveTemplate = async () => {
-    const name = (naming ?? "").trim()
-    if (!name) return
-    // Le même nom met à jour le modèle ouvert ; un autre en crée un.
-    const existing = templates?.find((x) => x.name === name && x.id === template?.id)
-    setSavingTemplate(true)
-    try {
-      const saved = existing
-        ? await updateTemplate(guildId, existing.id, name, toMessage(draft))
-        : await createTemplate(guildId, name, toMessage(draft))
-      setTemplate(saved)
-      setNaming(null)
-      toast.success(t("messages.templateSaved"))
-      reload()
-    } catch (error) {
-      showError(error)
-    } finally {
-      setSavingTemplate(false)
-    }
-  }
+  // Relus à chaque retour sur l'accueil : l'éditeur les écrit de son côté.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `item` change quand on quitte l'éditeur
+  const drafts = useMemo(() => listDrafts(guildId), [guildId, item])
+  const isDraft = item?.startsWith(DRAFT)
+  const started = isDraft ? (seed?.id === item ? seed.message : drafts.find((d) => d.id === item)?.message) : undefined
+
+  const subject = useMemo<Subject | null>(() => {
+    if (item && started) return { type: "new", id: item }
+    const message = item && sent?.find((m) => m.message_id === item)
+    if (message) return { type: "sent", message }
+    const template = templateId && templates?.find((x) => x.id === templateId)
+    return template ? { type: "template", template } : null
+  }, [item, started, templateId, sent, templates])
 
   const confirmDelete = async () => {
     if (!deleting) return
     try {
       await deleteTemplate(guildId, deleting.id)
-      if (template?.id === deleting.id) setTemplate(null)
-      setDeleting(null)
-      reload()
     } catch (error) {
       showError(error)
+      throw error
     }
+    setTemplates((all) => all?.filter((x) => x.id !== deleting.id) ?? null)
+    home()
   }
 
-  const channelName = (id: string) => channels.find((c) => c.id === id)?.name ?? id
-  const date = (value: string) =>
-    new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
+  const back = { label: t("messages.title"), onClick: home }
 
+  if (!loading && subject) {
+    const key = subject.type === "new" ? subject.id : subject.type === "sent" ? subject.message.message_id : subject.template.id
+    const initial = subject.type === "new" ? (started as CustomMessage) : subject.type === "sent" ? subject.message.message : subject.template.message
+    return (
+      <>
+        <Composer
+          key={key}
+          guildId={guildId}
+          subject={subject}
+          initial={initial}
+          back={back}
+          onSent={(message) => {
+            setSent((all) => [message, ...(all ?? [])])
+            // On reste sur le message publié : la suite le modifie au lieu de le doubler.
+            go({ item: message.message_id }, true)
+          }}
+          onEdited={(message) => setSent((all) => all?.map((m) => (m.message_id === message.message_id ? message : m)) ?? null)}
+          onTemplate={(template) => setTemplates((all) => [template, ...(all ?? []).filter((x) => x.id !== template.id)])}
+          onCopy={compose}
+          onDeleteTemplate={setDeleting}
+          onDropDraft={home}
+        />
+        <ConfirmDialog
+          open={!!deleting}
+          onOpenChange={(open) => !open && setDeleting(null)}
+          title={t("messages.deleteTemplate")}
+          description={t("messages.deleteTemplateText", { name: deleting?.name ?? "" })}
+          action={t("messages.delete")}
+          onConfirm={confirmDelete}
+        />
+      </>
+    )
+  }
+
+  /* --------------------------------------------------------------- listes */
+  const channelName = (id: string) => channels.find((c) => c.id === id)?.name ?? id
+  const date = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
+  const sentRow = (message: SentMessage) => (
+    <ItemRow
+      key={message.message_id}
+      icon={MessageIcon}
+      image={message.message.sender?.avatar_url}
+      title={summary(message.message) || t("messages.noText")}
+      description={[`#${channelName(message.channel_id)}`, date(message.created_at), names[message.author_id]].filter(Boolean).join(" · ")}
+      tag={message.updated_at ? t("messages.wasEdited") : undefined}
+      onOpen={() => go({ item: message.message_id })}
+    />
+  )
+
+  if (params.get("view") === "sent") {
+    return <SentList back={back} loading={loading} error={loadError} onRetry={() => setReloads((n) => n + 1)} sent={sent ?? []} row={sentRow} label={(m) => `${summary(m.message)} ${channelName(m.channel_id)} ${names[m.author_id] ?? ""}`} />
+  }
+
+  const empty = !loading && sent.length === 0 && templates.length === 0 && drafts.length === 0
   return (
-    <ListPage
+    <SettingsPage
       title={t("messages.title")}
       description={t("messages.description")}
+      loading={loading}
       error={loadError}
-      onRetry={reload}
-      actions={
-        // Dans « … » : le titre garde la place du seul bouton d'envoi, même sur mobile.
-        tab === "compose" && (
-          <MoreMenu
-            items={[
-              { label: t("messages.saveTemplate"), icon: NoteIcon, onSelect: askName },
-              { label: t("messages.json.menu"), icon: BracesIcon, onSelect: () => setJsonOpen(true) },
-              { label: t("messages.new"), icon: AddIcon, onSelect: reset },
-            ]}
-          />
-        )
-      }
-      primary={
-        tab === "compose"
-          ? {
-              label: t(editing ? "messages.saveChanges" : "messages.send"),
-              icon: SendIcon,
-              onClick: submit,
-              pending: sending,
-            }
-          : undefined
-      }
+      onRetry={() => setReloads((n) => n + 1)}
+      primary={empty ? undefined : { label: t("messages.new"), icon: AddIcon, onClick: () => setChoosing(true) }}
     >
-      <Tabs value={tab} onValueChange={setTab} className="gap-6">
-        <TabsList>
-          {TABS.map((name) => (
-            <TabsTrigger key={name} value={name}>
-              {t(`messages.tabs.${name}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="compose">
-          <div className="grid gap-6 @[900px]/kit:grid-cols-2 @[900px]/kit:items-start">
-            <div className="flex min-w-0 flex-col gap-4">
-              {editing && (
-                <Notice tone="info" title={t("messages.editingTitle", { channel: `#${channelName(channelId ?? "")}` })}>
-                  {t("messages.editingText")}
-                </Notice>
-              )}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="min-w-56 flex-1">
-                  <ChannelPicker
-                    value={channelId}
-                    onChange={setChannelId}
-                    types={["text", "announcement", "voice", "stage", "thread"]}
-                    placeholder={t("messages.channel")}
-                    disabled={!!editing}
-                  />
-                </div>
-                <ColorPicker
-                  value={draft.accent_color === null ? null : `#${draft.accent_color.toString(16).padStart(6, "0").toUpperCase()}`}
-                  onChange={(hex) => setDraft((d) => ({ ...d, accent_color: hex ? parseInt(hex.slice(1), 16) : null }))}
-                  defaultColor="#2B2D31"
-                  allowReset
-                  resetLabel={t("messages.noColor")}
-                />
-              </div>
-
-              <BlockList
-                blocks={draft.blocks}
-                onChange={(change) => setDraft((d) => ({ ...d, blocks: change(d.blocks) }))}
-                issues={showIssues ? issues : []}
-                prefix=""
-                guildId={guildId}
-              />
-            </div>
-
-            <div className="min-w-0 @[900px]/kit:sticky @[900px]/kit:top-6">
-              <MessagePreview draft={draft} />
-            </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="sent">
-          {sent && sent.length === 0 ? (
-            <EmptyState icon={MessageIcon} title={t("messages.noSentTitle")} description={t("messages.noSentText")} />
-          ) : (
-            <Section>
-              {(sent ?? []).map((message) => (
-                <Item key={message.message_id} className="rounded-none px-4">
-                  <ItemContent className="min-w-0">
-                    <ItemTitle>{summary(message.message) || t("messages.noText")}</ItemTitle>
-                    <ItemDescription>
-                      {`#${channelName(message.channel_id)} · ${date(message.created_at)}`}
-                      {names[message.author_id] && ` · ${names[message.author_id]}`}
-                      {message.updated_at && ` · ${t("messages.editedOn", { date: date(message.updated_at) })}`}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Action label={t("messages.edit")} icon={EditIcon} onClick={() => openSent(message)} />
-                    <Button variant="ghost" size="icon" asChild>
-                      <a href={message.url} target="_blank" rel="noopener noreferrer" aria-label={t("messages.open")}>
-                        <ExternalIcon />
-                      </a>
-                    </Button>
-                  </ItemActions>
-                </Item>
-              ))}
-            </Section>
-          )}
-        </TabsContent>
-
-        <TabsContent value="templates">
-          {templates && templates.length === 0 ? (
-            <EmptyState icon={NoteIcon} title={t("messages.noTemplateTitle")} description={t("messages.noTemplateText")} />
-          ) : (
-            <Section>
-              {(templates ?? []).map((item) => (
-                <Item key={item.id} className="rounded-none px-4">
-                  <ItemContent className="min-w-0">
-                    <ItemTitle>{item.name}</ItemTitle>
-                    <ItemDescription>{summary(item.message) || t("messages.noText")}</ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <Action label={t("messages.useTemplate")} icon={EditIcon} onClick={() => applyTemplate(item)} />
-                    <MoreMenu
-                      items={[{ label: t("messages.deleteTemplate"), icon: DeleteIcon, destructive: true, onSelect: () => setDeleting(item) }]}
-                    />
-                  </ItemActions>
-                </Item>
-              ))}
-            </Section>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      {jsonOpen && (
-        <JsonModal
-          message={toMessage(draft)}
-          onClose={() => setJsonOpen(false)}
-          onLoad={(message) => {
-            // Seul le contenu change : le salon et le message qu'on modifie restent.
-            setDraft(toDraft(message))
-            setShowIssues(true)
-            setJsonOpen(false)
-            toast.success(t("messages.json.loaded"))
-          }}
+      {empty && (
+        <EmptyState
+          icon={MessageIcon}
+          title={t("messages.noSentTitle")}
+          description={t("messages.noSentText")}
+          action={<Action label={t("messages.new")} icon={AddIcon} onClick={() => setChoosing(true)} />}
         />
       )}
-
-      {naming !== null && (
-        <Modal
-          title={t("messages.saveTemplate")}
-          description={template ? t("messages.templateSameName") : undefined}
-          onClose={() => setNaming(null)}
-          submit={{ label: t("messages.save"), onClick: saveTemplate, pending: savingTemplate, disabled: !naming.trim() }}
-        >
-          <ModalText
-            label={t("messages.templateName")}
-            value={naming}
-            onChange={setNaming}
-            placeholder={t("messages.templateNamePlaceholder")}
-            maxLength={LIMITS.templateName}
-          />
-        </Modal>
+      {drafts.length > 0 && (
+        <Section title={t("messages.draftsTitle")} description={t("messages.draftsHint")}>
+          {drafts.map((draft) => (
+            <ItemRow key={draft.id} icon={EditIcon} title={summary(draft.message) || t("messages.noText")} description={date(draft.saved_at)} onOpen={() => go({ item: draft.id })} />
+          ))}
+        </Section>
+      )}
+      {!!sent?.length && (
+        <Section title={t("messages.sentTitle")} action={sent.length > RECENT && <Action label={t("messages.seeAll", { count: sent.length })} onClick={() => go({ view: "sent" })} />}>
+          {sent.slice(0, RECENT).map(sentRow)}
+        </Section>
+      )}
+      {!!templates?.length && (
+        <Section title={t("messages.templatesTitle")}>
+          {templates.map((template) => (
+            <ItemRow key={template.id} icon={NoteIcon} title={template.name} description={summary(template.message) || t("messages.noText")} onOpen={() => go({ template: template.id })} />
+          ))}
+        </Section>
       )}
 
-      {deleting && (
-        <Modal
-          title={t("messages.deleteTemplate")}
-          description={t("messages.deleteTemplateText", { name: deleting.name })}
-          onClose={() => setDeleting(null)}
-          submit={{ label: t("messages.delete"), onClick: confirmDelete }}
-        >
-          {null}
+      {choosing && (
+        <Modal title={t("messages.new")} onClose={() => setChoosing(false)}>
+          <ModalFields>
+            <ModalOption icon={FileIcon} label={t("messages.starters.empty.name")} description={t("messages.starters.empty.hint")} onClick={() => compose(toMessage(emptyDraft()))} />
+            {STARTERS.map((name) => (
+              <ModalOption key={name} icon={STARTER_ICONS[name]} label={t(`messages.starters.${name}.name`)} description={t(`messages.starters.${name}.hint`)} onClick={() => compose(buildStarter(name, t))} />
+            ))}
+          </ModalFields>
+          {!!templates?.length && (
+            <ModalFields title={t("messages.yourTemplates")}>
+              {templates.map((template) => (
+                <ModalOption key={template.id} icon={NoteIcon} label={template.name} onClick={() => compose(template.message)} />
+              ))}
+            </ModalFields>
+          )}
         </Modal>
       )}
+    </SettingsPage>
+  )
+}
+
+interface SentListProps {
+  back: { label: string; onClick: () => void }
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+  sent: SentMessage[]
+  row: (message: SentMessage) => React.ReactNode
+  /** Ce que la recherche parcourt. */
+  label: (message: SentMessage) => string
+}
+
+function SentList({ sent, row, label, ...page }: SentListProps) {
+  const { t } = useTranslation()
+  const [query, setQuery] = useState("")
+  const wanted = query.trim().toLowerCase()
+  const found = sent.filter((m) => label(m).toLowerCase().includes(wanted))
+  return (
+    <ListPage title={t("messages.sentTitle")} search={{ value: query, onChange: setQuery, placeholder: t("messages.searchSent") }} {...page}>
+      {found.length === 0 ? <EmptyState icon={MessageIcon} title={t("messages.noResult")} /> : <Section>{found.map(row)}</Section>}
     </ListPage>
   )
 }

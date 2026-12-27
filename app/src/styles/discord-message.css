@@ -100,7 +100,8 @@
   .d-message.d-ephemeral::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: #5865f2; }
   .d-row { position: relative; min-height: 44px; }
   .d-avatar { position: absolute; left: -56px; top: 2px; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; }
-  .d-avatar img, .d-no-avatar { display: flex; align-items: center; justify-content: center; height: 100%; background: #5865f2; color: #fff; font-weight: 700; }
+  .d-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .d-no-avatar { display: flex; align-items: center; justify-content: center; height: 100%; background: #5865f2; color: #fff; font-weight: 700; }
   .d-header { line-height: 1.375rem; min-height: 1.375rem; color: var(--text-muted); }
   .d-username { color: var(--text-strong); font-weight: 500; }
   .d-app-tag {
@@ -211,7 +212,7 @@
 
   .d-fold { display: flex; flex-direction: column; }
   .d-fold.d-standalone { padding: 16px; background: var(--background-surface-high); border: 1px solid var(--border-subtle); border-radius: 8px; }
-  .d-fold.d-inside:not(:last-child) { border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px; }
+  .d-fold.d-inside.d-followed { border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px; }
   .d-fold-item { padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
   .d-fold-item:first-child { padding-top: 0; }
   .d-fold-item:last-child { padding-bottom: 0; border-bottom: none; }
@@ -314,7 +315,7 @@
   .d-value > span:last-child { overflow: hidden; text-overflow: ellipsis; }
   .d-value .d-emoji, .d-option .d-emoji { flex: none; width: 22px; height: 22px; margin-right: 8px; }
   .d-chevron, .d-clear { color: var(--interactive-text-default); }
-  .d-options { right: 0; max-height: 330px; overflow: hidden; box-shadow: 0 2px 8px 0 rgba(0, 0, 0, .16); }
+  .d-options { right: 0; max-height: 330px; overflow-y: auto; box-shadow: 0 2px 8px 0 rgba(0, 0, 0, .16); }
   .d-option { display: flex; align-items: center; padding: 8px; font-size: 16px; line-height: 20px; color: var(--text-subtle); }
   .d-option.d-selected { background: var(--interactive-background-selected); }
   .d-option-text { flex: 1; min-width: 0; font-size: 14px; line-height: 18px; overflow: hidden; }
@@ -322,4 +323,81 @@
   .d-option-text strong:last-child { margin-bottom: 0; }
   .d-option-text.d-offset { margin-left: 30px; }
   .d-option-description { color: var(--interactive-text-default); }
+
+  /* -- ce qu'une image fixe n'a pas : survol, clic, fenêtres ------------------------- */
+  &.d-popout-root { z-index: 60; outline: none; }
+  .d-popout.d-floating, &.d-popout-root .d-popout { position: static; margin-top: 0; }
+  button.d-button, button.d-more, button.d-select, button.d-menu-item, button.d-option, button.d-fold-trigger {
+    font-family: inherit; text-align: left; cursor: pointer; outline-offset: 2px;
+  }
+  button.d-menu-item, button.d-option { width: 100%; border-radius: 4px; }
+  button.d-fold-trigger { width: 100%; }
+  button.d-button:hover, a.d-button:hover { filter: brightness(1.12); }
+  &.d-light button.d-button:hover, &.d-light a.d-button:hover { filter: brightness(.95); }
+  a.d-button { text-decoration: none; }
+  button:disabled { cursor: not-allowed; }
+  button.d-more:hover { background: var(--background-mod-strong); }
+  .d-menu-item:hover, .d-menu-item:focus-visible, .d-option:hover, .d-option:focus-visible { background: var(--background-mod-subtle); outline: none; }
+  a.d-menu-item { text-decoration: none; border-radius: 4px; }
+  a.d-link:hover, .d-markup a:hover { text-decoration: underline; }
+  button.d-link { color: var(--text-link); cursor: pointer; font-size: inherit; }
+  button.d-link:hover { text-decoration: underline; }
+  .d-spoiler.d-hidden, .d-obscured { cursor: pointer; }
+  .d-obscured .d-blurred { pointer-events: none; }
+  .d-context { display: flex; align-items: center; gap: 4px; padding: 0 16px; color: var(--text-muted); font-size: 14px; line-height: 18px; }
+
+  /* -- téléphone : mêmes règles, moins de marge -------------------------------------- */
+  &.d-narrow .d-message { padding-right: 16px; }
+}
+
+/* ==========================================================================
+   L'éditeur de messages : ce qui se pose sur le message pendant qu'on l'écrit.
+   ========================================================================== */
+.dmsg.dm-canvas { background: var(--background-base-lower); min-height: 100%; }
+.dmsg.dm-edit {
+  .d-accessories.d-v2 { min-width: min(100%, 380px); }
+  .d-container { overflow: visible; }
+  .d-container.d-accent::before { border-radius: 8px 0 0 8px; }
+
+  .dm-node { position: relative; border-radius: 6px; cursor: pointer; outline: 2px solid transparent; outline-offset: 3px; }
+  .dm-node:hover:not(:has(.dm-node:hover)) { outline-color: color-mix(in srgb, #5865f2 45%, transparent); }
+  .dm-node.dm-selected { outline-color: #5865f2; }
+  .dm-node.dm-wrong:not(.dm-selected) { outline-color: #da373c; }
+  .dm-node.dm-dragged { opacity: .35; }
+  .d-cell.dm-node, .d-thumbnail.dm-node { outline-offset: -2px; height: 100%; }
+  .d-thumbnail.dm-node { height: 85px; }
+  .dm-node.dm-inline { display: inline-flex; max-width: 100%; border-radius: 8px; outline-offset: 2px; }
+  .dm-separator { padding: 4px 0; margin: -4px 0; }
+
+  .dm-placeholder { color: var(--text-muted); }
+  .dm-text { position: relative; }
+  .dm-text > .dm-ghost { visibility: hidden; white-space: pre-wrap; min-height: 1.375em; }
+  .dm-text > textarea {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; resize: none;
+    overflow: hidden; background: transparent; color: var(--text-default); font: inherit; line-height: inherit;
+    white-space: pre-wrap; overflow-wrap: anywhere; caret-color: currentColor;
+  }
+  .dm-text > textarea::placeholder { color: var(--text-muted); }
+
+  /* Entre deux blocs : ajouter ici, ou déposer ici. Aucune place prise. */
+  .dm-gap { position: absolute; left: 0; right: 0; top: -14px; height: 20px; z-index: 5; display: flex; align-items: center; justify-content: center; opacity: 0; }
+  .dm-gap:hover, .dm-gap:focus-within, .dm-gap:has([data-state="open"]), .dm-gap.dm-over { opacity: 1; }
+  .dm-gap::before { content: ""; position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: #5865f2; }
+  .dm-gap.dm-over::before { height: 4px; }
+  .dm-gap > button {
+    position: relative; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+    border-radius: 50%; background: #5865f2; color: #fff; cursor: pointer;
+  }
+  .dm-gap > button > svg { width: 14px; height: 14px; }
+  &.dm-dragging .dm-gap { height: 28px; top: -18px; }
+  &.dm-dragging .dm-gap > button { display: none; }
+
+  .dm-add {
+    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 32px; padding: 0 12px;
+    border: 1px dashed var(--border-normal); border-radius: 8px; color: var(--text-muted); font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .dm-add:hover, .dm-add[data-state="open"], .dm-add.dm-over { border-color: #5865f2; color: var(--text-strong); }
+  .dm-add > svg { width: 16px; height: 16px; }
+  .dm-add.dm-short { width: 32px; padding: 0; }
+  .dm-sender { border-radius: 6px; cursor: pointer; }
 }

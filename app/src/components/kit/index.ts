@@ -1,5 +1,6 @@
 // Point d'entrée unique du kit de page. Voir docs/design-system.md.
 export * from "@/components/kit/data"
+export * from "@/components/kit/editor"
 export * from "@/components/kit/elements"
 export * from "@/components/kit/evidence"
 export * from "@/components/kit/filter"
