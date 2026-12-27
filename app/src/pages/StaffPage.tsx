@@ -42,6 +42,7 @@ import type { GlobalStats, BotStatus, StaffGuildRow, UserFullProfile, TallyForm,
 import { CasesBrowser } from "@/components/cases/cases-browser"
 import { AutomodBudgetPanel } from "@/components/automod/automod-budget-panel"
 import { StatsPanel } from "@/components/stats/stats-panel"
+import { TeamPanel } from "@/components/staff/team-panel"
 import { canModerateCases } from "@/lib/cases"
 import { CAN_ACCESS_BOT, hasRole, resolveStaffTab } from "@/lib/staff-access"
 
@@ -1011,6 +1012,7 @@ export function StaffPage() {
 
   // Une page du kit occupe tout l'espace : elle ne se pose pas dans la mise en page des autres.
   if (activeTab === 'cases') return <CasesTab />
+  if (activeTab === 'team') return <TeamPanel />
 
   return (
     <div className="flex flex-col gap-6">

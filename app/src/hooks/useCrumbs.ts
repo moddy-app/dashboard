@@ -4,6 +4,8 @@ import type { Location } from "react-router-dom"
 import {
   AiIcon,
   AppealIcon,
+  SurveillanceIcon,
+  MessageIcon,
   CasesIcon,
   CrownIcon,
   InfractionIcon,
@@ -101,6 +103,14 @@ export function useCrumbs() {
       ]
     }
 
+    // /servers/:guildId/messages — messages publiés par Moddy
+    if (path.match(/^\/servers\/\d+\/messages$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('messages.title') },
+      ]
+    }
+
     // /servers/:guildId/appeals — les appels reçus
     if (path.match(/^\/servers\/\d+\/appeals$/)) {
       return [
@@ -122,6 +132,14 @@ export function useCrumbs() {
       return [
         { label: guildName, href: `/servers/${selectedGuildId}` },
         { label: t('recruitment.title') },
+      ]
+    }
+
+    // /servers/:guildId/surveillance — les surveillances
+    if (path.match(/^\/servers\/\d+\/surveillance$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('surveillance.title') },
       ]
     }
 
@@ -199,6 +217,8 @@ export function pageIcon(pathname: string): KitIcon {
   if (pathname.endsWith("/appeals")) return AppealIcon
   if (pathname.endsWith("/team")) return UsersIcon
   if (pathname.endsWith("/recruitment")) return RecruitmentIcon
+  if (pathname.endsWith("/surveillance")) return SurveillanceIcon
+  if (pathname.endsWith("/messages")) return MessageIcon
   if (pathname.endsWith("/settings")) return SettingsIcon
   if (pathname.endsWith("/brocoli")) return AiIcon
   return OverviewIcon

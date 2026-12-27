@@ -7,13 +7,15 @@ import {
   CasesIcon,
   CrownIcon,
   FormsIcon,
+  MessageIcon,
   ModulesIcon,
   OverviewIcon,
   RecruitmentIcon,
   SearchIcon,
   ServersIcon,
   SettingsIcon,
-  AppealIcon,
+  AppealIcon, SurveillanceIcon,
+  StaffIcon,
   TicketIcon,
   UsersIcon,
 } from "@/components/kit/icons"
@@ -126,6 +128,13 @@ export function AppSidebar({
           icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
         },
+        // Les messages perso : une page à part entière, pas un module à activer.
+        {
+          title: t("messages.title"),
+          url: `/servers/${selectedGuildId}/messages`,
+          icon: MessageIcon,
+          isActive: location.pathname === `/servers/${selectedGuildId}/messages`,
+        },
         // Les appels reçus, à part de la configuration du module.
         ...(getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured"
           ? [
@@ -156,6 +165,16 @@ export function AppSidebar({
                 url: `/servers/${selectedGuildId}/recruitment`,
                 icon: RecruitmentIcon,
                 isActive: location.pathname === `/servers/${selectedGuildId}/recruitment`,
+              },
+            ]
+          : []),
+        ...(getModuleStatus("surveillance", modules.surveillance) !== "not_configured"
+          ? [
+              {
+                title: t("surveillance.title"),
+                url: `/servers/${selectedGuildId}/surveillance`,
+                icon: SurveillanceIcon,
+                isActive: location.pathname === `/servers/${selectedGuildId}/surveillance`,
               },
             ]
           : []),
@@ -223,6 +242,7 @@ export function AppSidebar({
     cases: { titleKey: "staff.tabs.cases", icon: CasesIcon },
     forms: { titleKey: "staff.tabs.forms", icon: FormsIcon },
     automod_budget: { titleKey: "staff.tabs.automodBudget", icon: AutomodIcon },
+    team: { titleKey: "staff.tabs.team", icon: StaffIcon },
   }
   const staffNavItems = isOnStaffPage
     ? allowedStaffTabs(staffRoles).map((tab) => ({

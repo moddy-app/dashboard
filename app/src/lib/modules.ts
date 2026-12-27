@@ -12,6 +12,7 @@ import {
   StaffModuleIcon,
   SocialIcon,
   StarIcon,
+  SurveillanceIcon,
   TicketIcon,
   UserAddIcon,
   UsersIcon,
@@ -29,6 +30,7 @@ import { isBumpReminderActive } from '@/lib/bump-reminder'
 import { isSanctionAppealsActive } from '@/lib/sanction-appeals'
 import { isTempVoiceActive } from '@/lib/temp-voice'
 import { isRecruitmentActive } from '@/lib/recruitment'
+import { isSurveillanceActive } from '@/lib/surveillance'
 
 // Registre des modules du dashboard : source unique pour la sidebar, la vue
 // d'ensemble et l'en-tête de chaque page de module.
@@ -109,6 +111,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     return channels !== null && typeof channels === 'object' && Object.keys(channels).length > 0
   }),
   def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
+  def('surveillance', 'moderation', SurveillanceIcon, isSurveillanceActive),
   def('sanction_appeals', 'moderation', AppealIcon, isSanctionAppealsActive),
 
   // Une seule page « Bienvenue » : les salons et le message privé.

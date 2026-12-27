@@ -41,6 +41,8 @@ import {
   Section,
   SettingsPage,
   Standing,
+  Tile,
+  Tiles,
 } from "@/components/kit"
 import { CrownIcon, DownloadIcon,
   AddIcon,
@@ -325,6 +327,17 @@ export function CatalogSample() {
           ))}
         </CatalogGrid>
       ))}
+      <Tiles title="Modèles de message">
+        <Tile icon={AddIcon} title="Message vide" description="Partir de zéro." onOpen={() => {}} />
+        <Tile
+          title="Règlement"
+          tag="Modifié"
+          description="#règlement"
+          preview={<EmptyState icon={AddIcon} title="Règlement" description="Le document, en petit." />}
+          onOpen={() => {}}
+          menu={[{ label: "Dupliquer", icon: AddIcon, onSelect: () => {} }]}
+        />
+      </Tiles>
     </CatalogPage>
   )
 }

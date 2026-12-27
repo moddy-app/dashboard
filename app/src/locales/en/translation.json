@@ -1002,7 +1002,9 @@
           "message_bulk_delete": "Bulk delete",
           "message_edit": "Message edit",
           "message_publish": "Message publish",
-          "message_command_used": "Command used"
+          "message_command_used": "Command used",
+          "custom_message_send": "Custom message sent",
+          "custom_message_edit": "Custom message edited"
         },
         "users": {
           "user_name_update": "Name update",
@@ -1030,7 +1032,11 @@
           "reports_ignore": "Report ignored",
           "reports_accept": "Report accepted",
           "user_note_add": "Note added",
-          "user_note_remove": "Note removed"
+          "user_note_remove": "Note removed",
+          "surveillance_open": "Surveillance opened",
+          "surveillance_pause": "Surveillance paused",
+          "surveillance_resume": "Surveillance resumed",
+          "surveillance_end": "Surveillance ended"
         },
         "channels": {
           "channel_create": "Channel create",
@@ -1203,7 +1209,9 @@
           "message_bulk_delete": "Messages bulk deleted",
           "message_edit": "Message edited",
           "message_publish": "Message published",
-          "message_command_used": "A command was used"
+          "message_command_used": "A command was used",
+          "custom_message_send": "A custom message was sent",
+          "custom_message_edit": "A custom message was edited"
         },
         "users": {
           "user_name_update": "A user's name was changed",
@@ -1231,7 +1239,11 @@
           "reports_ignore": "A report was ignored",
           "reports_accept": "A report was accepted",
           "user_note_add": "A note was added to a user",
-          "user_note_remove": "A note was removed from a user"
+          "user_note_remove": "A note was removed from a user",
+          "surveillance_open": "A surveillance was opened",
+          "surveillance_pause": "A surveillance was paused",
+          "surveillance_resume": "A surveillance was resumed",
+          "surveillance_end": "A surveillance was ended"
         },
         "channels": {
           "channel_create": "Channel created",
@@ -3085,6 +3097,39 @@
         "maxHint": "0: no limit",
         "days": "days"
       }
+    },
+    "surveillance": {
+      "name": "Surveillance",
+      "description": "Follow one member's activity for a limited time.",
+      "saved": "Surveillance settings saved",
+      "viewList": "See surveillances",
+      "resetNote": "Running surveillances are ended.",
+      "duties": {
+        "title": "Before you turn it on",
+        "reason": "Watch a member only for a specific, legitimate reason.",
+        "inform": "Your members should know that their activity can be watched.",
+        "retention": "You are responsible for the data collected and how long it is kept."
+      },
+      "alertTitle": "Alerts",
+      "alertDescription": "A forum, roles to ping, or both.",
+      "forum": "Forum",
+      "forumDescription": "One post per watched member. Keep it for the staff.",
+      "noForum": "No forum",
+      "pingRoles": "Roles to ping",
+      "pingRolesDescription": "Needed to be pinged on the server logs.",
+      "addRole": "Add a role",
+      "rulesTitle": "Rules",
+      "staffRoles": "Allowed roles",
+      "staffRolesDescription": "Besides members with Manage Server.",
+      "maxDuration": "Maximum duration",
+      "retention": "Kept after the end",
+      "retentionDescription": "Then deleted, forum post included.",
+      "days": "days",
+      "errors": {
+        "nothing_set": "Choose a forum or a role to ping.",
+        "days": "Between 1 and 90 days.",
+        "discordCheckTitle": "Discord refused these settings"
+      }
     }
   },
   "staff": {
@@ -3093,7 +3138,99 @@
       "title": "Access Denied",
       "description": "You need staff permissions to access this page."
     },
+    "team": {
+      "title": "Team",
+      "description": "The Moddy team, their roles and what each person may do.",
+      "add": "Add someone",
+      "addHint": "Paste their Discord ID (developer mode, right-click the person, “Copy User ID”).",
+      "idLabel": "Discord ID",
+      "idPlaceholder": "123456789012345678",
+      "continue": "Continue",
+      "empty": "Nobody in the team yet.",
+      "readOnly": "Read only",
+      "locked": "You cannot edit this person",
+      "lockedHint": "You only manage people below you: not yourself, another Admin or the developer team.",
+      "rolesTitle": "Roles",
+      "rolesHint": "They set the badge and what the person can do.",
+      "reserved": "Developer team only",
+      "automatic": "Automatic for the developer team",
+      "badgeOnly": "Badge only: grants no access",
+      "commonPermissions": "Common permissions",
+      "rolePermissions": "Permissions: {{role}}",
+      "noRole": "Pick at least one role, or remove the person from the team.",
+      "saved": "Roles of {{name}} saved",
+      "removed": "{{name}} left the team",
+      "remove": "Remove from the team",
+      "removeHint": "All their roles and permissions are removed.",
+      "removeAction": "Remove",
+      "removeConfirm": "Remove {{name}} from the team?",
+      "removeConfirmHint": "They lose their roles, permissions and badges.",
+      "loadError": "The team could not be loaded.",
+      "saveError": "The change was not saved",
+      "lookupError": "Person not found",
+      "roles": {
+        "Admin": "Admin",
+        "Manager": "Manager",
+        "Dev": "Developer",
+        "Product_Manager": "Product Manager",
+        "Team_Manager": "Team Manager",
+        "Community_Manager": "Community Manager",
+        "Moderator": "Moderator",
+        "Communication": "Communication",
+        "Support": "Support Agent",
+        "Tester": "Tester",
+        "Docs": "Documentation",
+        "Compliance": "Compliance",
+        "Recruit": "Recruit",
+        "Team": "Team"
+      },
+      "permissions": {
+        "flex": "Flex (team verification)",
+        "invite": "Server invites",
+        "serverinfo": "Server information",
+        "case_create": "Create moderation cases",
+        "case_view": "View moderation cases",
+        "case_list": "List moderation cases",
+        "case_edit": "Edit case reason",
+        "case_close": "Close and reopen cases",
+        "case_note": "Comment on cases",
+        "case_sanction": "Add and revoke sanctions",
+        "global_sanction": "Apply and lift global sanctions",
+        "global_enforcement": "Halt global enforcement countdown",
+        "altguard_manage": "Manage AltGuard verifications",
+        "interserver_info": "Inter-server message info",
+        "interserver_delete": "Delete inter-server messages",
+        "notif_review": "Review notification abuse reports",
+        "notif_lookup": "Look up a notification",
+        "automod_label": "Label automod decisions",
+        "ticket_view": "View tickets",
+        "ticket_close": "Close tickets",
+        "ticket_create": "Create tickets",
+        "subscription_view": "View subscriptions",
+        "subscription_manage": "Manage subscriptions (refunds)",
+        "support_request": "Handle bug reports and config help",
+        "user_lookup": "Look up an account (email, billing)",
+        "announce": "Send announcements",
+        "broadcast": "Broadcast messages",
+        "bump_prospect": "Handle bump prospects",
+        "manage_mod": "Manage moderators",
+        "manage_sup": "Manage support agents",
+        "manage_com": "Manage the communication team",
+        "rank": "Add staff members",
+        "unrank": "Remove staff members",
+        "setstaff": "Manage staff permissions",
+        "stafflist": "View the staff list",
+        "staffinfo": "View staff information",
+        "badge_manage": "Manage verification badges",
+        "redirect_manage": "Manage redirect links",
+        "banner_manage": "Manage site banners",
+        "stripe_manage": "Manage Stripe and billing",
+        "official_manage": "Manage official servers",
+        "bot_customization_manage": "Manage bot customization access"
+      }
+    },
     "tabs": {
+      "team": "Team",
       "stats": "Statistics",
       "users": "Users",
       "guilds": "Servers",
@@ -3419,6 +3556,7 @@
     }
   },
   "unsavedBar": {
+    "discardAll": "Discard changes",
     "message": "Unsaved changes",
     "discard": "Discard",
     "save": "Save changes"
@@ -3579,7 +3717,8 @@
     "previousMatch": "Previous result",
     "nextMatch": "Next result",
     "clearSearch": "Clear search",
-    "back": "Back"
+    "back": "Back",
+    "panel": "Element settings"
   },
   "common": {
     "yes": "Yes",
@@ -4689,5 +4828,452 @@
       "emptyDescription": "Requests made with /absence show up here."
     },
     "reasonPlaceholder": "Shown in the history"
+  },
+  "surveillance": {
+    "title": "Surveillances",
+    "description": "They are opened and ended in Discord with /surveillance.",
+    "configure": "Settings",
+    "statusLabel": "Status",
+    "all": "All",
+    "withCount": "{{label}} ({{count}})",
+    "status": {
+      "active": "Running",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "openedBy": "Opened by {{name}}",
+    "emptyTitle": "No surveillance",
+    "emptyDescription": "Members watched with /surveillance appear here.",
+    "noMatchTitle": "Nothing here",
+    "noMatchDescription": "No surveillance has this status."
+  },
+  "messages": {
+    "title": "Messages",
+    "description": "Write a message, its buttons and what they do, then post it in a channel.",
+    "send": "Send",
+    "sendTitle": "Send the message",
+    "sendCopy": "Send a copy",
+    "new": "New message",
+    "messageIn": "Message in {{channel}}",
+    "saveTemplate": "Save as template",
+    "renameTemplate": "Rename the template",
+    "deleteDraft": "Delete the draft",
+    "save": "Save",
+    "channel": "Channel",
+    "pickChannel": "Pick a channel",
+    "undo": "Undo",
+    "redo": "Redo",
+    "issues_one": "{{count}} thing to fix",
+    "issues_other": "{{count}} things to fix",
+    "fixFirst_one": "One thing to fix first",
+    "fixFirst_other": "{{count}} things to fix first",
+    "toFix": "To fix",
+    "view": {
+      "label": "View",
+      "edit": "Edit",
+      "try": "Try",
+      "dark": "Dark Discord",
+      "light": "Light Discord",
+      "screen": "Screen size",
+      "computer": "Computer",
+      "phone": "Phone"
+    },
+    "addBlock": "Add",
+    "addHere": "Add here",
+    "addButton": "Add a button",
+    "add": "Add",
+    "nothingYet": "Nothing yet",
+    "toolbar": "Element tools",
+    "drag": "Drag to move",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "duplicate": "Duplicate",
+    "remove": "Delete",
+    "textPlaceholder": "Write your text…",
+    "blocks": {
+      "text": "Text",
+      "separator": "Separator",
+      "gallery": "Images",
+      "section": "Text with an element beside it",
+      "buttons": "Buttons",
+      "select": "Select menu",
+      "collapsible": "Collapsible parts",
+      "container": "Frame"
+    },
+    "blockHints": {
+      "text": "Headings, lists, links, mentions",
+      "separator": "A line or some space",
+      "gallery": "1 to 10 images",
+      "section": "An image or a button on the right",
+      "buttons": "Link, role, ticket, reply",
+      "select": "Up to 25 choices",
+      "collapsible": "For an FAQ or long rules",
+      "container": "A box with its own color"
+    },
+    "panel": {
+      "message": "Message",
+      "messageHint": "Click any part of the message to edit it.",
+      "reply": "Reply",
+      "replyHint": "Only the person who clicks sees it.",
+      "element": "Element",
+      "size": "Message size",
+      "texts": "Characters",
+      "components": "Elements",
+      "of": "{{count}} of {{max}}",
+      "content": "Content"
+    },
+    "sender": {
+      "title": "Sender",
+      "name": "Name",
+      "avatar": "Image address",
+      "hint": "Post under another name and picture than Moddy's.",
+      "locked": "Discord does not let you change the sender of a message already posted.",
+      "webhook": "Moddy will need the “Manage Webhooks” permission in the channel.",
+      "guildHint": "This server's name and icon",
+      "useGuild": "Use",
+      "back": "Back to Moddy",
+      "reset": "Reset"
+    },
+    "container": {
+      "color": "Color",
+      "noColor": "No color",
+      "spoiler": "Hide the content",
+      "spoilerHint": "Blurred until someone clicks it.",
+      "unframe": "Remove the frame",
+      "unframeHint": "Its content stays in the message.",
+      "unframeAction": "Remove"
+    },
+    "separator": {
+      "line": "Visible line",
+      "space": "Space",
+      "small": "Small",
+      "large": "Large"
+    },
+    "section": {
+      "moreText": "Another text",
+      "moreTextHint": "Under the first one, 3 at most."
+    },
+    "image": {
+      "title": "Image",
+      "number": "Image {{number}}",
+      "url": "Image address",
+      "empty": "No image yet",
+      "missing": "not set",
+      "description": "Description",
+      "descriptionHint": "Read out to people who cannot see the image.",
+      "spoiler": "Blur until clicked"
+    },
+    "count": {
+      "buttons": "{{count}} of {{max}}",
+      "images": "{{count}} of {{max}}"
+    },
+    "button": {
+      "title": "Button",
+      "label": "Text",
+      "emoji": "Emoji",
+      "url": "Link address",
+      "color": "Color",
+      "disabled": "Disabled",
+      "disabledHint": "The button stays visible, but greyed out."
+    },
+    "mode": {
+      "menu": "“…” menu"
+    },
+    "modeShort": {
+      "link": "link",
+      "act": "action",
+      "menu": "menu"
+    },
+    "styles": {
+      "secondary": "Grey",
+      "primary": "Blue",
+      "success": "Green",
+      "danger": "Red"
+    },
+    "select": {
+      "placeholder": "Menu text",
+      "options": "Choices"
+    },
+    "option": {
+      "title": "Choice",
+      "number": "Choice {{number}}",
+      "label": "Text",
+      "description": "Description"
+    },
+    "action": {
+      "title": "Menu action",
+      "number": "Action {{number}}",
+      "danger": "In red",
+      "more": "Another action"
+    },
+    "entry": {
+      "title": "Collapsible part",
+      "list": "Parts",
+      "number": "Part {{number}}",
+      "label": "Title",
+      "empty": "Title to write",
+      "expanded": "Open at first",
+      "open": "open",
+      "closed": "closed"
+    },
+    "click": {
+      "title": "When clicked",
+      "role": "Give a role",
+      "message": "Write in a channel",
+      "ticket": "Open a ticket",
+      "reply": "Reply",
+      "replyHint": "Only the person who clicks sees it.",
+      "writeReply": "Reply",
+      "replyEmpty": "to write",
+      "pick": "Choose what happens. You can add more.",
+      "also": "Also do",
+      "otherRole": "Other roles",
+      "link": "Open a link",
+      "menu": "Open a menu",
+      "menuHint": "Several actions behind a single button.",
+      "remove": "Remove “{{name}}”"
+    },
+    "effectShort": {
+      "role_one": "{{count}} role",
+      "role_other": "{{count}} roles",
+      "message": "message",
+      "ticket": "ticket",
+      "reply": "reply",
+      "none": "not set"
+    },
+    "effect": {
+      "mode": "Action",
+      "modes": {
+        "toggle": "Give or take back",
+        "add": "Give",
+        "remove": "Remove"
+      },
+      "roles": "Roles",
+      "pickRoles": "Pick roles",
+      "sensitive": "grants powers",
+      "channel": "Channel",
+      "text": "Message",
+      "textHint": "{user} mentions the person, {username} writes their name, {server} the server's.",
+      "textPlaceholder": "{user} just read the rules.",
+      "category": "Category",
+      "pickCategory": "Pick one",
+      "noTickets": "Create a category in the Tickets module first."
+    },
+    "format": {
+      "title": "Formatting",
+      "heading": "Heading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "link": "Link",
+      "linkText": "text",
+      "emoji": "Emoji",
+      "mention": "Mention a channel or a role",
+      "hint": "Select words in the message, then pick a style.",
+      "small": "Small text",
+      "list": "List",
+      "quote": "Quote",
+      "spoiler": "Hidden text"
+    },
+    "mention": {
+      "search": "Search a channel or a role",
+      "none": "No result",
+      "channels": "Channels",
+      "roles": "Roles"
+    },
+    "discord": {
+      "ephemeral": "Only you can see this",
+      "dismiss": "Dismiss message",
+      "spoiler": "Spoiler",
+      "select": "Make a selection",
+      "unknownRole": "unknown-role",
+      "unknownChannel": "unknown",
+      "server": "Server",
+      "channel": "channel",
+      "input": "Message #{{channel}}",
+      "welcome": "Welcome to #{{channel}}!",
+      "start": "This is the start of the #{{channel}} channel."
+    },
+    "try": {
+      "postedIn": "In the channel",
+      "restart": "Start the test again",
+      "notReady": "Choose what this click does first, in “Edit”."
+    },
+    "starters": {
+      "empty": {
+        "name": "Blank message",
+        "hint": "Start from scratch."
+      },
+      "announcement": {
+        "name": "Announcement",
+        "hint": "A title, a text and a link.",
+        "title": "# Announcement title",
+        "body": "Explain what changes, and when.",
+        "button": "Learn more"
+      },
+      "rules": {
+        "name": "Rules",
+        "hint": "The rules, and a button that gives a role.",
+        "title": "# Rules",
+        "body": "1. Respect other members.\n2. No advertising without the team's approval.\n3. Keep each channel on topic.",
+        "accept": "-# Click below to accept the rules and access the server.",
+        "button": "I accept"
+      },
+      "roles": {
+        "name": "Role picker",
+        "hint": "One button per role, to take or give back.",
+        "title": "## Choose your notifications",
+        "body": "Click to get a role, click again to give it back.",
+        "a": "Announcements",
+        "b": "Events",
+        "c": "Polls"
+      },
+      "faq": {
+        "name": "FAQ",
+        "hint": "Answers that unfold.",
+        "title": "## Frequently asked questions",
+        "q1": "How do I get a role?",
+        "a1": "Write the answer here.",
+        "q2": "Where can I ask a question?",
+        "a2": "Write the answer here.",
+        "q3": "How do I contact the team?",
+        "a3": "Write the answer here."
+      },
+      "support": {
+        "name": "Support",
+        "hint": "A menu that answers or opens a ticket.",
+        "title": "## Need help?",
+        "body": "Pick what fits your request.",
+        "placeholder": "Pick a topic",
+        "question": "I have a question",
+        "questionHint": "Instant answer",
+        "answer": "Write the answer the person will see.",
+        "contact": "Talk to the team",
+        "contactHint": "Opens a ticket"
+      }
+    },
+    "yourTemplates": "Your templates",
+    "sentTitle": "Sent messages",
+    "templatesTitle": "Templates",
+    "draftsTitle": "Drafts",
+    "draftsHint": "Kept in this browser.",
+    "seeAll": "See all ({{count}})",
+    "searchSent": "Search messages",
+    "noResult": "No message found",
+    "wasEdited": "Edited",
+    "sent": "Message sent",
+    "edited": "Message updated",
+    "open": "View in Discord",
+    "noText": "Message without text",
+    "useTemplate": "Use this template",
+    "deleteTemplate": "Delete the template",
+    "delete": "Delete",
+    "deleteTemplateText": "“{{name}}” will be deleted. Messages already sent do not change.",
+    "templateName": "Template name",
+    "templateNamePlaceholder": "Rules, announcement…",
+    "templateSaved": "Template saved",
+    "invalid": {
+      "url": "The address must start with https:// or http://.",
+      "emoji": "An emoji is not recognized.",
+      "button_empty": "It needs a text or an emoji.",
+      "text_empty": "This text is empty.",
+      "text_too_long": "The message is over 3800 characters.",
+      "value_too_long": "A text is too long.",
+      "section_accessory": "An image or a button is needed next to the text.",
+      "too_many_components": "The message has too many elements: 40 at most.",
+      "block_count": "This needs 1 to 25 elements.",
+      "item_count": "A list has too many or too few items.",
+      "shape": "The message format is not valid.",
+      "option_empty": "It needs a text.",
+      "too_many_replies": "Too many buttons and choices that act: 25 at most.",
+      "button_action": "Pick at least one action.",
+      "reply_interactive": "Inside a reply, a button can only open a link.",
+      "title_empty": "It needs a title.",
+      "nested_container": "A frame cannot hold another frame.",
+      "effect_incomplete": "This choice is missing.",
+      "effect_text": "Write the message to send.",
+      "effect_twice": "Only one action of this kind per click.",
+      "sender_name": "Discord refuses “Discord” and “Clyde” in this name."
+    },
+    "json": {
+      "menu": "View as JSON",
+      "title": "Message as JSON",
+      "description": "Copy it, or paste another one and load it. Nothing is sent here.",
+      "load": "Load in the editor",
+      "copy": "Copy",
+      "copied": "JSON copied",
+      "copyFailed": "Could not copy: select the text by hand.",
+      "syntax": "This text is not valid JSON.",
+      "loaded": "Message loaded in the editor"
+    },
+    "errors": {
+      "generic": "The message could not be processed",
+      "member_perms": "You need “Manage Server” and the right to write in this channel.",
+      "actor_not_found": "You are not a member of this server.",
+      "bot_perms": "Moddy is not allowed to write in this channel.",
+      "channel_unknown": "Moddy cannot find this channel.",
+      "guild_not_found": "Moddy is not in this server.",
+      "bot_timeout": "Moddy did not answer in time. Check the channel before trying again.",
+      "bot_error": "Moddy ran into an error.",
+      "unavailable": "Moddy is unavailable right now.",
+      "discord_forbidden": "Discord refused: Moddy is missing a permission.",
+      "discord_not_found": "This channel or message no longer exists.",
+      "discord_error": "Discord refused the message.",
+      "custom_message_invalid_message": "The message is not valid",
+      "custom_message_not_custom": "This message cannot be edited here.",
+      "custom_message_message_gone": "This message was deleted on Discord.",
+      "custom_message_rejected": "Discord refused the message. Check the image addresses and the emojis.",
+      "custom_message_channel_type": "Moddy cannot post in this kind of channel.",
+      "custom_message_unavailable": "Messages are unavailable right now.",
+      "template_name_taken": "A template already has this name.",
+      "template_not_found": "This template no longer exists.",
+      "template_limit": "This server has reached the maximum number of templates.",
+      "custom_message_role_unknown": "A chosen role no longer exists.",
+      "custom_message_role_sensitive": "The role {{role}} grants powers: a button cannot hand it out.",
+      "custom_message_role_author": "You cannot give the role {{role}} yourself.",
+      "custom_message_role_bot": "Moddy cannot give the role {{role}}: move its own role above.",
+      "custom_message_effect_channel": "You or Moddy cannot write in the channel chosen for a button.",
+      "custom_message_effect_ticket": "The chosen ticket category is no longer available.",
+      "custom_message_webhook_author": "You need “Manage Webhooks” in this channel to change the sender.",
+      "custom_message_webhook_bot": "Moddy needs “Manage Webhooks” in this channel.",
+      "custom_message_webhook_gone": "The webhook that sent this message was deleted: it can no longer be edited.",
+      "custom_message_webhook_limit": "This channel has reached its webhook limit."
+    },
+    "bot": {
+      "done_title": "Done",
+      "role_added": "You now have {{target}}.",
+      "role_removed": "You no longer have {{target}}.",
+      "role_kept": "You already had {{target}}.",
+      "role_absent": "You did not have {{target}}.",
+      "message": "Message sent in {{target}}.",
+      "ticket": "Your ticket is open: {{target}}.",
+      "attribution": "{{user}}, with “{{label}}”",
+      "no_label": "Button"
+    },
+    "replyTo": "Reply to “{{name}}”",
+    "startTitle": "Where to start",
+    "edit": "Edit",
+    "addBefore": "Add before",
+    "addAfter": "Add after",
+    "beside": {
+      "title": "To the right of the text",
+      "show": "Show",
+      "none": "Nothing",
+      "add": "Put on the right",
+      "drop": "To the right of the text"
+    },
+    "dock": {
+      "label": "Elements to add",
+      "text": "Text",
+      "section": "Beside",
+      "buttons": "Buttons",
+      "select": "Menu",
+      "gallery": "Images",
+      "separator": "Line",
+      "collapsible": "Folds",
+      "container": "Frame"
+    }
   }
 }

@@ -4,6 +4,7 @@
 @import "./fonts.css";
 @import "./styles/discord-name-styles.css";
 @import "./styles/discord-profile.css";
+@import "./styles/discord-message.css";
 @import "./styles/kit.css";
 
 @custom-variant dark (&:is(.dark *));

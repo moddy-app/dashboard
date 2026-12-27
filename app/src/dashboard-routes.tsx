@@ -11,6 +11,7 @@ import { GuildRecruitmentPage } from "@/pages/GuildRecruitmentPage"
 import { GuildTeamPage } from "@/pages/GuildTeamPage"
 import { TeamPage } from "@/pages/modules/TeamPage"
 import { LegacyRecruitment } from "@/pages/LegacyRecruitment"
+import { GuildMessagesPage } from "@/pages/GuildMessagesPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
@@ -29,6 +30,8 @@ import { TempVoicePage } from "@/pages/modules/TempVoicePage"
 import { EconomyPage } from "@/pages/modules/EconomyPage"
 import { LevelsPage } from "@/pages/modules/LevelsPage"
 import { SanctionAppealsPage } from "@/pages/modules/SanctionAppealsPage"
+import { SurveillancePage } from "@/pages/modules/SurveillancePage"
+import { GuildSurveillancePage } from "@/pages/GuildSurveillancePage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -44,6 +47,8 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
   { path: "servers/:guildId/team", element: <GuildTeamPage /> },
   { path: "servers/:guildId/recruitment", element: <GuildRecruitmentPage /> },
+  { path: "servers/:guildId/surveillance", element: <GuildSurveillancePage /> },
+  { path: "servers/:guildId/messages", element: <GuildMessagesPage /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
@@ -67,6 +72,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
   { path: "servers/:guildId/modules/staff", element: <TeamPage /> },
   { path: "servers/:guildId/modules/recruitment", element: <LegacyRecruitment to="modules/staff" view="recruitment" /> },
+  { path: "servers/:guildId/modules/surveillance", element: <SurveillancePage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },
