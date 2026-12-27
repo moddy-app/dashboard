@@ -954,9 +954,9 @@ export type ModuleConfig =
 export type StaffRole =
   | 'Dev'
   | 'Manager'
-  | 'Supervisor_Mod'
-  | 'Supervisor_Com'
-  | 'Supervisor_Sup'
+  | 'Product_Manager'
+  | 'Team_Manager'
+  | 'Community_Manager'
   | 'Moderator'
   | 'Communication'
   | 'Support'
@@ -1022,6 +1022,29 @@ export interface BotShardStatus {
 }
 
 /** Réponse de `GET /staff/bot/status` (relayée telle quelle depuis `/status` du bot). */
+/** Une personne de l'équipe Moddy (`/staff/team`). */
+export interface StaffTeamMember {
+  user_id: string
+  username: string | null
+  name: string | null
+  avatar_url: string
+  roles: string[]
+  /** Portée (`common` ou un rôle) → permissions. */
+  permissions: Record<string, string[]>
+  is_developer: boolean
+  /** Faux : plus haut placé, soi-même ou l'équipe développeur. */
+  can_edit: boolean
+}
+
+export interface StaffTeam {
+  members: StaffTeamMember[]
+  roles: string[]
+  badge_only_roles: string[]
+  /** Les rôles que l'on peut soi-même donner et retirer. */
+  assignable_roles: string[]
+  permissions: Record<string, string[]>
+}
+
 export interface BotStatus {
   status: string
   guilds: number
@@ -1465,4 +1488,18 @@ export interface TicketOrphansResponse {
   guild_id: string
   tickets: Ticket[]
   count: number
+}
+
+/**
+ * Comment le serveur appelle Moddy en texte (`guilds.data.settings.text_commands`,
+ * aussi réglable depuis `/config`). `mention` : @Moddy seulement ; `custom` : le
+ * préfixe et la mention ; `disabled` : aucune commande texte.
+ */
+export type TextCommandsMode = 'mention' | 'custom' | 'disabled'
+
+export interface TextCommandsSettings {
+  guild_id: string
+  mode: TextCommandsMode
+  prefix: string | null
+  max_prefix_length: number
 }

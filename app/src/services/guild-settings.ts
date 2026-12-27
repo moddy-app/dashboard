@@ -1,6 +1,6 @@
 import { api } from '@/lib/auth'
 import { GUILD_LANGUAGE_CHOICES } from '@/types/api'
-import type { GuildLanguageSettings } from '@/types/api'
+import type { GuildLanguageSettings, TextCommandsSettings } from '@/types/api'
 
 const BASE = (guildId: string | number) => `/guilds/${guildId}/settings/language`
 
@@ -58,4 +58,21 @@ export async function setGuildLanguage(
       body: JSON.stringify({ language }),
     })) as Record<string, unknown>
   )
+}
+
+const TEXT_COMMANDS = (guildId: string | number) => `/guilds/${guildId}/settings/text-commands`
+
+/** Sans cache, comme la langue : `/config` écrit aussi ce réglage. */
+export async function getTextCommands(guildId: string | number): Promise<TextCommandsSettings> {
+  return (await api(TEXT_COMMANDS(guildId))) as TextCommandsSettings
+}
+
+export async function setTextCommands(
+  guildId: string | number,
+  body: Pick<TextCommandsSettings, 'mode' | 'prefix'>
+): Promise<TextCommandsSettings> {
+  return (await api(TEXT_COMMANDS(guildId), {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })) as TextCommandsSettings
 }

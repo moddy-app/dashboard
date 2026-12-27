@@ -14,6 +14,7 @@ import {
   ServersIcon,
   SettingsIcon,
   AppealIcon,
+  StaffIcon,
   TicketIcon,
   UsersIcon,
 } from "@/components/kit/icons"
@@ -208,6 +209,7 @@ export function AppSidebar({
     cases: { titleKey: "staff.tabs.cases", icon: CasesIcon },
     forms: { titleKey: "staff.tabs.forms", icon: FormsIcon },
     automod_budget: { titleKey: "staff.tabs.automodBudget", icon: AutomodIcon },
+    team: { titleKey: "staff.tabs.team", icon: StaffIcon },
   }
   const staffNavItems = isOnStaffPage
     ? allowedStaffTabs(staffRoles).map((tab) => ({
