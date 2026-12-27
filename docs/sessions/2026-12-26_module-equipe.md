@@ -25,3 +25,5 @@
 - Placement libre : `ladders[].x/y` (facultatifs, acceptés par le backend et le bot). Le premier déplacement fige toutes les cartes (`freeze`), « Ranger automatiquement » les efface (`tidy`), une carte qui grandit pousse celles du dessous (`settle`).
 - Testé dans Chromium avec une API fictive (clair, sombre, 390 px), corps du `PUT` contrôlé. Pas testé : vrai serveur, appui long sur un vrai téléphone.
 - Déployer bot et backend avant le dashboard, sinon les positions sont perdues à l'enregistrement.
+- Alt pendant le glissement : la carte seule, position uniquement. Une branche qui a déjà son pôle le garde quand sa carte mère en change (même règle dans le bot, `rules.set_pole`).
+- Sous-pages : blanc réduit au-dessus du lien de retour (`space.pageBack`), pour tout le kit.

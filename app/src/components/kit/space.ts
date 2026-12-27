@@ -5,7 +5,7 @@
  * niveau est nettement plus grand que celui qu'il contient :
  *
  *   2 titre → aide   8 dans un groupe   12 titre de section → carte
- *   16 bord de carte → texte   40 section → section   48 haut de page
+ *   16 bord de carte → texte   40 section → section   48 haut de page (16 avec un retour)
  *
  * Et une seule ligne de départ : titre de page, titres de section et textes des
  * lignes commencent tous à `inset` du bord de la carte.
@@ -13,6 +13,8 @@
 export const space = {
   /** Marge de la page. */
   page: "px-3 pt-8 pb-28 @[640px]/kit:px-6 @[640px]/kit:pt-12",
+  /** Sous-page : le lien de retour suit de près le fil d'Ariane. */
+  pageBack: "pt-4 @[640px]/kit:pt-4",
   /** Marge d'une page large : son contenu n'a pas de carte, `inset` y est inclus. */
   pageWide: "px-4 pt-8 pb-28 @[640px]/kit:px-10 @[640px]/kit:pt-10",
   /** Bord de carte → texte. */

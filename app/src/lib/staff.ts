@@ -99,9 +99,9 @@ export const canDrop = (config: StaffConfig, gradeId: string, targetId: string):
   gradeId !== targetId && !gradesUnder(config, gradeId).has(targetId)
 
 /** La branche sous un grade suit son nouveau pôle. */
-function paintPole(config: StaffConfig, gradeId: string, poleId: string | null): StaffConfig {
+function paintPole(config: StaffConfig, gradeId: string, poleId: string | null, from: string | null): StaffConfig {
   const under = new Set(laddersUnder(config, gradeId).map((l) => l.id))
-  return { ...config, ladders: config.ladders.map((l) => (under.has(l.id) ? { ...l, pole_id: poleId } : l)) }
+  return { ...config, ladders: config.ladders.map((l) => (under.has(l.id) && (l.pole_id === null || l.pole_id === from) ? { ...l, pole_id: poleId } : l)) }
 }
 
 /** Retire un grade de sa progression, sans toucher à ce qu'il gère. */
@@ -134,7 +134,7 @@ export function moveGrade(config: StaffConfig, gradeId: string, targetId: string
       return { ...l, grades }
     })
   }
-  return paintPole({ ...config, ladders }, gradeId, pole)
+  return paintPole({ ...config, ladders }, gradeId, pole, from.ladder.pole_id)
 }
 
 /** Nouveau grade autour de `targetId`, ou en branche à part. Rend aussi son id. */
@@ -163,7 +163,7 @@ export function moveLadder(config: StaffConfig, ladderId: string, targetId: stri
   const ladders = config.ladders
     .filter((l) => l !== moved)
     .map((l) => (l === host.ladder ? { ...l, grades: [...l.grades.slice(0, at), ...moved.grades, ...l.grades.slice(at)] } : l))
-  return moved.grades.reduce((c, g) => paintPole(c, g.id, pole), { ...config, ladders })
+  return moved.grades.reduce((c, g) => paintPole(c, g.id, pole, moved.pole_id), { ...config, ladders })
 }
 
 export function canDropLadder(config: StaffConfig, ladderId: string, targetId: string): boolean {
@@ -245,8 +245,8 @@ export function shiftGrade(config: StaffConfig, gradeId: string, step: -1 | 1): 
 export function setPole(config: StaffConfig, gradeId: string, poleId: string | null): StaffConfig {
   const found = findGrade(config, gradeId)
   if (!found) return config
-  const painted = paintPole(config, gradeId, poleId)
-  const inLadder = found.ladder.grades.reduce((c, g) => paintPole(c, g.id, poleId), painted)
+  const painted = paintPole(config, gradeId, poleId, found.ladder.pole_id)
+  const inLadder = found.ladder.grades.reduce((c, g) => paintPole(c, g.id, poleId, found.ladder.pole_id), painted)
   return { ...inLadder, ladders: inLadder.ladders.map((l) => (l.id === found.ladder.id ? { ...l, pole_id: poleId } : l)) }
 }
 

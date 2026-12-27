@@ -3037,7 +3037,7 @@
         "zoomIn": "Zoomer",
         "zoomOut": "Dézoomer",
         "fit": "Tout voir",
-        "move": "Glisser pour déplacer",
+        "move": "Glisser pour déplacer avec ce qu'il gère, Alt pour la carte seule",
         "grip": "Glisser pour sortir ce grade de la carte",
         "addHere": "Ajouter un grade ici",
         "managedBy": "Géré par",

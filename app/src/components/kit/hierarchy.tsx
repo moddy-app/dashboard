@@ -332,10 +332,12 @@ export function Hierarchy(props: HierarchyProps) {
     if ((event.target as HTMLElement).closest("input")) return
     event.stopPropagation()
     const id = "id" in what ? what.id : undefined
-    const cards = "cards" in what ? what.cards : undefined
+    const single = event.currentTarget.closest("[data-grade]") !== null
+    const cards = "cards" in what ? (single && event.altKey ? what.cards.slice(0, 1) : what.cards) : undefined
     if (cards && !cards.length) return
     const origin = { x: event.clientX, y: event.clientY }
-    const single = event.currentTarget.closest("[data-grade]") !== null
+    // Alt ne change que la position : ni responsable, ni pôle.
+    const alone = !id && event.altKey
     const allowed = (target: string) => (id ? props.canDrop(id, target) : single && cards ? props.canDropCard(cards[0], target) : false)
     moved.current = false
     track(
@@ -348,7 +350,7 @@ export function Hierarchy(props: HierarchyProps) {
         const target = item?.dataset.grade
         const pole = over?.closest<HTMLElement>("[data-pole]")?.dataset.pole
         const next: Drag = { id, cards, x: e.clientX, y: e.clientY, dx: (e.clientX - origin.x) / view.zoom, dy: (e.clientY - origin.y) / view.zoom, hint: "" }
-        if (item && target) {
+        if (item && target && !alone) {
           if (allowed(target)) {
             const box = item.getBoundingClientRect()
             const at = (e.clientY - box.top) / box.height
@@ -359,7 +361,7 @@ export function Hierarchy(props: HierarchyProps) {
         } else if (over && canvas.current?.contains(over)) {
           next.away = world(e.clientX, e.clientY)
           if (id) next.hint = labels.away
-          else if (single && pole && pole !== ladders.find((l) => l.id === cards?.[0])?.poleId) {
+          else if (single && !alone && pole && pole !== ladders.find((l) => l.id === cards?.[0])?.poleId) {
             next.pole = pole
             next.hint = labels.dropPole(poleOf.get(pole)?.name ?? "")
           }
@@ -679,7 +681,7 @@ export function Hierarchy(props: HierarchyProps) {
         <button
           type="button"
           aria-pressed={active}
-          title={ladder.grades.length > 1 ? undefined : labels.move}
+          title={labels.move}
           onPointerDown={startDrag({ cards: props.family(ladder.id) })}
           onClick={() => !moved.current && select({ kind: "grade", id: grade.id })}
           className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl px-4 text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -753,7 +755,7 @@ export function Hierarchy(props: HierarchyProps) {
         select(on?.kind === "grade" ? on : null)
       }}
       className={cn(
-        "relative h-[calc(100dvh-17rem)] min-h-[440px] touch-none overflow-hidden rounded-3xl bg-background outline-none select-none",
+        "relative h-[calc(100dvh-15rem)] min-h-[440px] touch-none overflow-hidden rounded-3xl bg-background outline-none select-none",
         panning ? "cursor-grabbing" : "cursor-grab"
       )}
       style={{

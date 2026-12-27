@@ -181,7 +181,7 @@ d'enregistrement. À la modification, `form` (la barre apparaît seule).
 
 ## Schémas et éditeurs
 
-- `Hierarchy` : carte mentale (pôles colorés, traits « qui gère qui », grades d'une même carte = progression). Tout se fait dessus, sans fenêtre : clic = « + » autour du grade et petite barre d'actions, clic droit = tout le reste, pôle renommé sur place, molette et fond pour se déplacer, Tab / Entrée / Suppr / flèches / Ctrl+Z. Une carte se pose où l'on veut (`x`/`y` sur la progression ; absents = placement automatique) ou sur un grade pour changer la hiérarchie ; la poignée d'une ligne sort ce seul grade. Le bot dessine la même carte (`moddy/core/staff/chart.py`) : changer les deux ensemble. Se place dans `SettingsPage width="wide"`.
+- `Hierarchy` : carte mentale (pôles colorés, traits « qui gère qui », grades d'une même carte = progression). Tout se fait dessus, sans fenêtre : clic = « + » autour du grade et petite barre d'actions, clic droit = tout le reste, pôle renommé sur place, molette et fond pour se déplacer, Tab / Entrée / Suppr / flèches / Ctrl+Z. Une carte se pose où l'on veut avec celles qu'elle gère, ou seule avec Alt (la position change, rien d'autre) (`x`/`y` sur la progression ; absents = placement automatique) ou sur un grade pour changer la hiérarchie ; la poignée d'une ligne sort ce seul grade. Le bot dessine la même carte (`moddy/core/staff/chart.py`) : changer les deux ensemble. Se place dans `SettingsPage width="wide"`.
 - `FormBuilder` : formulaire édité sur place (étapes, questions, glisser, dupliquer), sur une seule page.
 - `PrimaryAction` : le bouton plein d'un état vide. `ModalOption disabled` : un choix indisponible, sa description dit pourquoi.
 

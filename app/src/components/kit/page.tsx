@@ -208,7 +208,7 @@ export function SettingsPage({ loading, error, onRetry, form, locked, notice, pr
   return (
     <PageRoot>
       <div
-        className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", width === "wide" && "max-w-[1240px]", space.page, space.header)}
+        className={cn("mx-auto flex max-w-[688px] flex-col", preview && "@[1000px]/kit:max-w-[1040px]", width === "wide" && "max-w-[1240px]", space.page, heading.back && space.pageBack, space.header)}
       >
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} primary={locked ? undefined : heading.primary} />
@@ -253,7 +253,7 @@ interface ListPageProps extends BasePageProps {
 export function ListPage({ loading, error, onRetry, search, filters, form, children, ...heading }: ListPageProps) {
   return (
     <PageRoot>
-      <div className={cn("flex flex-col gap-6", space.pageWide)}>
+      <div className={cn("flex flex-col gap-6", space.pageWide, heading.back && space.pageBack)}>
         <Heading {...heading} />
         {(search || filters) && (
           <div className={cn("flex flex-wrap items-center", space.group)}>
@@ -283,7 +283,7 @@ interface CatalogPageProps extends BasePageProps {
 export function CatalogPage({ loading, error, onRetry, figures, children, ...heading }: CatalogPageProps) {
   return (
     <PageRoot>
-      <div className={cn("mx-auto flex max-w-[1008px] flex-col", space.page, space.header)}>
+      <div className={cn("mx-auto flex max-w-[1008px] flex-col", space.page, heading.back && space.pageBack, space.header)}>
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
           {!loading && !error && figures}

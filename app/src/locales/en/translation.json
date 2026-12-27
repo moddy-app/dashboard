@@ -3037,7 +3037,7 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "fit": "Fit to screen",
-        "move": "Drag to move",
+        "move": "Drag to move with what it manages, Alt for this card only",
         "grip": "Drag to take this rank out of the card",
         "addHere": "Add a rank here",
         "managedBy": "Managed by",
