@@ -21,6 +21,7 @@ import { CollectionSample, EditorSample } from "@/pages/design/samples/collectio
 import { CatalogSample, LauncherSample, StandingSample, ListSample, ReaderSample, SplitSample } from "@/pages/design/samples/data"
 import { SettingsSample } from "@/pages/design/samples/settings"
 import { StatesSample } from "@/pages/design/samples/states"
+import { DocumentSample } from "@/pages/design/samples/document"
 import { WindowSample } from "@/pages/design/samples/window"
 
 // Galerie du kit (`/design`) : outil interne, données fictives, non traduit.
@@ -45,6 +46,7 @@ const PAGES = [
   { id: "settings", label: "Réglages" },
   { id: "collection", label: "Collection" },
   { id: "editor", label: "Édition" },
+  { id: "document", label: "Document" },
   { id: "list", label: "Liste" },
   { id: "split", label: "Liste et dossier" },
   { id: "catalog", label: "Catalogue" },
@@ -95,6 +97,7 @@ export function DesignPage() {
               {current.id === "settings" && <SettingsSample />}
               {current.id === "collection" && <CollectionSample onOpen={() => open("editor")} />}
               {current.id === "editor" && <EditorSample />}
+              {current.id === "document" && <DocumentSample />}
               {current.id === "list" && <ListSample />}
               {current.id === "split" && <SplitSample />}
               {current.id === "catalog" && <CatalogSample />}

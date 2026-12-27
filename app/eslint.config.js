@@ -21,6 +21,8 @@ const KIT_PAGES = [
   'src/components/temp-voice/*-views.tsx',
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
+  'src/pages/GuildMessagesPage.tsx',
+  'src/components/messages/{composer,inspector-views}.tsx',
   'src/pages/GuildAppealsPage.tsx',
   'src/components/appeals/*.tsx',
   'src/components/cases/case-appeal.tsx',

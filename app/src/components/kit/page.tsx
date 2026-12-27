@@ -38,7 +38,7 @@ export function PageRoot({ children, fixed }: { children: ReactNode; fixed?: boo
   )
 }
 
-interface HeadingProps {
+export interface HeadingProps {
   title: string
   /** Icône du serveur ou photo, pour la page d'accueil de cet élément. */
   image?: { src: string | null }
@@ -55,7 +55,8 @@ interface HeadingProps {
   trail?: false
 }
 
-function Heading({ title, image, description, status, actions, primary, back, trail }: HeadingProps) {
+/** Interne au kit : l'en-tête commun à toutes les pages. */
+export function Heading({ title, image, description, status, actions, primary, back, trail }: HeadingProps) {
   useTrail(title, trail === false ? undefined : back)
   return (
     <header className="flex flex-col gap-1">
@@ -90,7 +91,8 @@ function Heading({ title, image, description, status, actions, primary, back, tr
   )
 }
 
-function PrimaryButton({ label, icon: Icon, onClick, pending, disabled }: KitPrimaryAction) {
+/** Interne au kit. */
+export function PrimaryButton({ label, icon: Icon, onClick, pending, disabled }: KitPrimaryAction) {
   return (
     <Button type="button" onClick={onClick} disabled={disabled || pending}>
       {pending ? <Spinner data-icon="inline-start" /> : Icon && <Icon data-icon="inline-start" />}
@@ -182,6 +184,75 @@ function ListSkeleton() {
   )
 }
 
+/** Mêmes boîtes que `Tile` : rien ne bouge quand les vraies arrivent. */
+function TilesSkeleton() {
+  const { t } = useTranslation()
+  return (
+    <div role="status" aria-label={t("kit.loading")} className={cn("@container/tiles flex flex-col", space.heading)}>
+      <SkeletonLine className="h-7 px-4" width="w-36" />
+      <div className="grid grid-cols-2 gap-3 @[640px]/tiles:grid-cols-3 @[640px]/tiles:gap-4">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex flex-col gap-2.5">
+            <Skeleton className="aspect-[8/5] rounded-2xl" />
+            <div className={cn("flex flex-col px-1", space.hint)}>
+              <SkeletonLine className="h-6" width="w-2/3" />
+              <SkeletonLine className="h-5" width="w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Mêmes boîtes que `CatalogCard`. */
+function CardsSkeleton() {
+  const { t } = useTranslation()
+  return (
+    <div role="status" aria-label={t("kit.loading")} className={cn("flex flex-col", space.sections)}>
+      {[3, 6].map((cards) => (
+        <div key={cards} className={cn("flex flex-col", space.heading)}>
+          <SkeletonLine className="h-7 px-4" width="w-32" />
+          <div className="grid grid-cols-1 gap-3 @[560px]/kit:grid-cols-2 @[860px]/kit:grid-cols-3">
+            {Array.from({ length: cards }, (_, i) => (
+              <div key={i} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-xs">
+                <Skeleton className="size-9 shrink-0" />
+                <div className={cn("flex flex-1 flex-col", space.hint)}>
+                  <SkeletonLine className="h-6" width="w-1/2" />
+                  <SkeletonLine className="h-5" width="w-1/3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Mêmes hauteurs que `Figures`. */
+export function FiguresSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-hidden className="flex flex-wrap gap-x-10 gap-y-4">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={cn("flex w-16 flex-col", space.hint)}>
+          <SkeletonLine className="h-4" width="w-12" />
+          <SkeletonLine className="h-8" width="w-16" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Un texte absent : la hauteur de sa ligne, un trait plus fin dedans. */
+function SkeletonLine({ className, width }: { className: string; width: string }) {
+  return (
+    <div className={cn("flex items-center", className)}>
+      <Skeleton className={cn("h-3.5", width)} />
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ pages */
 
 interface BasePageProps extends HeadingProps {
@@ -240,6 +311,8 @@ export function SettingsPage({ loading, error, onRetry, form, locked, notice, pr
 }
 
 interface ListPageProps extends BasePageProps {
+  /** Ce que la page va montrer, pour que le chargement lui ressemble. */
+  shape?: "rows" | "tiles"
   search?: { value: string; onChange: (value: string) => void; placeholder: string }
   /** `<Action>` de filtre, à droite de la recherche. */
   filters?: ReactNode
@@ -248,7 +321,7 @@ interface ListPageProps extends BasePageProps {
 }
 
 /** Données réelles (tickets, archives, membres…) : pleine largeur, sans carte. */
-export function ListPage({ loading, error, onRetry, search, filters, form, children, ...heading }: ListPageProps) {
+export function ListPage({ shape = "rows", loading, error, onRetry, search, filters, form, children, ...heading }: ListPageProps) {
   return (
     <PageRoot>
       <div className={cn("flex flex-col gap-6", space.pageWide)}>
@@ -262,7 +335,7 @@ export function ListPage({ loading, error, onRetry, search, filters, form, child
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />
         ) : loading ? (
-          <ListSkeleton />
+          shape === "tiles" ? <TilesSkeleton /> : <ListSkeleton />
         ) : (
           <div className="flex flex-col gap-6">{children}</div>
         )}
@@ -273,23 +346,25 @@ export function ListPage({ loading, error, onRetry, search, filters, form, child
 }
 
 interface CatalogPageProps extends BasePageProps {
-  /** `<Figures>` : l'essentiel en chiffres, sous le titre. */
+  /** Ce que la page va montrer, pour que le chargement lui ressemble. */
+  shape?: "cards" | "tiles"
+  /** `<Figures>` : l'essentiel en chiffres, sous le titre ; `<FiguresSkeleton>` en attendant. */
   figures?: ReactNode
 }
 
 /** Choix parmi des éléments (modules, serveurs…) : une grille de `<CatalogCard>`. */
-export function CatalogPage({ loading, error, onRetry, figures, children, ...heading }: CatalogPageProps) {
+export function CatalogPage({ shape = "cards", loading, error, onRetry, figures, children, ...heading }: CatalogPageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[1008px] flex-col", space.page, space.header)}>
         <div className={cn("flex flex-col gap-6", space.inset)}>
           <Heading {...heading} />
-          {!loading && !error && figures}
+          {!error && figures}
         </div>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />
         ) : loading ? (
-          <SettingsSkeleton />
+          shape === "tiles" ? <TilesSkeleton /> : <CardsSkeleton />
         ) : (
           <div className={cn("flex flex-col", space.sections)}>{children}</div>
         )}
