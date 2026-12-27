@@ -5,8 +5,9 @@ import { toast } from "sonner"
 
 import { Action, ActionRow, ChoiceRow, DangerRow, InfoRow, LinkRow, ModalFields, SelectRow, ShortcutRow, SwitchRow } from "@/components/kit"
 import { useTheme } from "@/components/theme-provider"
+import { useGuildContext } from "@/contexts/GuildContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
-import { getAvatarUrl, getDisplayName, refreshGuilds, type User } from "@/lib/auth"
+import { getAvatarUrl, getDisplayName, type User } from "@/lib/auth"
 import { browserNotificationsSupported, showBrowserNotification } from "@/lib/browser-notifications"
 import { clearBrowserData, detectBrowserLanguage, setPreferences, usePreference } from "@/lib/preferences"
 import { TERMS_URL } from "@/lib/sanctions"
@@ -25,7 +26,7 @@ interface AccountViewProps {
 export function AccountView({ user, onClose, onLogout }: AccountViewProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [refreshing, setRefreshing] = useState(false)
+  const { refreshGuildList, isRefreshingGuilds } = useGuildContext()
   const open = (path: string) => {
     onClose()
     navigate(path)
@@ -37,17 +38,6 @@ export function AccountView({ user, onClose, onLogout }: AccountViewProps) {
       toast.success(t("settings.account.idCopied"))
     } catch {
       toast.info(user.user_id)
-    }
-  }
-
-  const refresh = async () => {
-    setRefreshing(true)
-    try {
-      await refreshGuilds()
-      window.location.reload()
-    } catch {
-      toast.error(t("settings.account.refreshError"))
-      setRefreshing(false)
     }
   }
 
@@ -63,7 +53,7 @@ export function AccountView({ user, onClose, onLogout }: AccountViewProps) {
         </ActionRow>
         {user.email && <InfoRow label={t("settings.account.email")} value={user.email} />}
         <ActionRow label={t("settings.account.servers")} description={t("settings.account.serversHint")}>
-          <Action label={t("settings.account.refresh")} onClick={refresh} pending={refreshing} />
+          <Action label={t("settings.account.refresh")} onClick={refreshGuildList} pending={isRefreshingGuilds} />
         </ActionRow>
       </ModalFields>
       <ModalFields>

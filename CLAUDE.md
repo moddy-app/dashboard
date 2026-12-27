@@ -459,6 +459,8 @@ Le système utilise :
 
 - **Recherche et nouvel onglet** : le « + » des onglets ouvre la palette de commandes en mode « nouvel onglet » (`newTab` de `CommandMenu`, `openNew(path)` du `WorkspaceContext`) ; une page déjà ouverte est affichée, jamais dupliquée. ⌘K navigue dans l'onglet en cours. Pages proposées : `src/hooks/useSearchPages.ts`. Barre repliée, `NavMain` ouvre une section en menu (`NavFlyout`).
 
+- **Liste des serveurs** : `/auth/me` rend celle de la connexion ; `GuildContext` la réaligne sur Discord à chaque chargement (10 s minimum entre deux, sauté après `?installed=`). Tout bouton « Actualiser » passe par `refreshGuildList` / `isRefreshingGuilds`, jamais par un rechargement de page. Lire `user` et `guilds` depuis le contexte, pas depuis `useAuth`.
+
 - **Accueil** (`GuildSelectionView`) : `LauncherPage` du kit, un serveur par tuile, recherche à partir de 7 serveurs. L'arrivée n'affiche qu'un `Spinner` (`HomePage`).
 
 - **Images Discord** : `AvatarImage` mesure sa taille et demande l'image adaptée (`src/lib/discord-image.ts`), sinon une grande image réduite pixelise.

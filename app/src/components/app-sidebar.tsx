@@ -53,7 +53,6 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   onOpenSettings?: (section?: string) => void
   /** Non-lues, pour la pastille du menu utilisateur. */
   unreadNotifications?: number
-  onRefreshGuilds?: () => void
 }
 
 export function AppSidebar({
@@ -63,7 +62,6 @@ export function AppSidebar({
   onOpenNotifications,
   onOpenSettings,
   unreadNotifications,
-  onRefreshGuilds,
   ...props
 }: AppSidebarProps) {
   const { t } = useTranslation()
@@ -264,7 +262,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" className="border-r-0!" {...props}>
       <SidebarHeader>
-        <TeamSwitcher onRefreshGuilds={onRefreshGuilds} onRefreshGuild={selectedGuildId ? refreshGuildData : undefined} />
+        <TeamSwitcher onRefreshGuild={selectedGuildId ? refreshGuildData : undefined} />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navItems} label={navLabel} />

@@ -121,6 +121,9 @@
     }
   },
   "guildSelection": {
+    "refreshed": "Server list refreshed",
+    "refreshStale": "Discord is not responding right now. Try again in a moment.",
+    "refreshError": "The list could not be refreshed. Try again in a moment.",
     "greeting": "Hello {{name}}",
     "description": "Which server do you want to manage?",
     "descriptionEmpty": "Add Moddy to a server to get started.",
@@ -3650,7 +3653,6 @@
       "servers": "My servers",
       "serversHint": "Missing a server? Ask Discord for the list again.",
       "refresh": "Refresh",
-      "refreshError": "The list could not be refreshed. Try again in a moment.",
       "casesHint": "Your cases on servers",
       "violationsHint": "Compliance with Moddy's terms of service",
       "session": "Session on this browser"

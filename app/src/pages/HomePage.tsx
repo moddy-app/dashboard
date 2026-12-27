@@ -45,7 +45,7 @@ export function HomePage() {
       <SanctionProvider user={auth.user}>
         <Arrival guilds={auth.user.guilds}>
           <GuildProvider guilds={auth.user.guilds} user={auth.user}>
-            <DashboardPage user={auth.user} />
+            <DashboardPage />
           </GuildProvider>
         </Arrival>
       </SanctionProvider>

@@ -4,9 +4,13 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
+  useRef,
   type ReactNode,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import type { Guild, User } from '@/lib/auth'
 import type { GuildDetail, ModuleState, Channel, Role, ModuleConfig, GuildStats, GuildPremium } from '@/types/api'
 import {
@@ -56,8 +60,10 @@ export interface GuildContextValue {
   guildError: string | null
   // Actions
   refreshGuildData: () => Promise<void>
-  /** Rafraîchit la liste des guilds depuis Discord puis recharge la page */
+  /** Redemande la liste des serveurs à Discord, sans recharger la page, et dit le résultat. */
   refreshGuildList: () => Promise<void>
+  /** Vrai aussi pendant l'actualisation automatique du chargement. */
+  isRefreshingGuilds: boolean
   updateModule: (moduleId: string, config: Record<string, unknown>) => Promise<void>
   disableModule: (moduleId: string) => Promise<void>
   /**
@@ -78,6 +84,24 @@ export interface GuildContextValue {
 // eslint-disable-next-line react-refresh/only-export-components -- fourni en données fictives par la galerie /design
 export const GuildContext = createContext<GuildContextValue | null>(null)
 
+// ─── Actualisation automatique ────────────────────────────────────────────────
+
+const LAST_REFRESH_KEY = 'moddy_guilds_refreshed_at'
+/** Recharger en boucle, ou rouvrir plusieurs onglets d'un coup, n'interroge Discord qu'une fois. */
+const AUTO_REFRESH_GAP_MS = 10_000
+
+/** Réserve l'actualisation automatique : faux si un autre chargement vient de la faire. */
+function claimAutoRefresh(): boolean {
+  try {
+    const elapsed = Date.now() - Number(localStorage.getItem(LAST_REFRESH_KEY))
+    if (elapsed >= 0 && elapsed < AUTO_REFRESH_GAP_MS) return false
+    localStorage.setItem(LAST_REFRESH_KEY, String(Date.now()))
+  } catch {
+    /* stockage indisponible : on actualise */
+  }
+  return true
+}
+
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 interface GuildProviderProps {
@@ -86,13 +110,22 @@ interface GuildProviderProps {
   children: ReactNode
 }
 
-export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
+export function GuildProvider({ guilds: initialGuilds, user: initialUser, children }: GuildProviderProps) {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
 
   // Extrait le guildId depuis l'URL : /servers/:guildId/...
   const urlGuildId =
     location.pathname.match(/^\/servers\/(\d+)/)?.[1] ?? null
+
+  const [guilds, setGuilds] = useState(initialGuilds)
+  const user = useMemo(() => ({ ...initialUser, guilds }), [initialUser, guilds])
+  const [isRefreshingGuilds, setIsRefreshingGuilds] = useState(false)
+  const refreshInFlight = useRef(false)
+  // Retour d'installation : la session contient déjà le nouveau serveur, que Discord
+  // peut ne pas encore lister. L'adresse est lue ici, avant d'être nettoyée.
+  const [justInstalled] = useState(() => new URLSearchParams(location.search).has('installed'))
 
   const [selectedGuildId, setSelectedGuildId] = useState<string | null>(urlGuildId)
   const [guildDetail, setGuildDetail] = useState<GuildDetail | null>(null)
@@ -195,6 +228,10 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
     }
   }, [urlGuildId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Un serveur ouvert par son adresse peut n'entrer dans la liste qu'une fois celle-ci
+  // actualisée : son premier chargement a été refusé, il faut le refaire.
+  const isListed = guilds.some((g) => String(g.id) === selectedGuildId)
+
   // Charge les données quand le guildId change
   useEffect(() => {
     if (selectedGuildId) {
@@ -209,7 +246,7 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
       setStats(null)
       setPremium(null)
     }
-  }, [selectedGuildId, loadGuildData])
+  }, [selectedGuildId, isListed, loadGuildData])
 
   const selectGuild = useCallback(
     (id: string) => {
@@ -230,19 +267,32 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
     }
   }, [selectedGuildId, loadGuildData, guildError])
 
-  const refreshGuildList = useCallback(async () => {
-    logger.event('guild', 'Refreshing guild list from Discord')
+  const reloadGuildList = useCallback(async (announce: boolean) => {
+    if (refreshInFlight.current) return
+    refreshInFlight.current = true
+    setIsRefreshingGuilds(true)
     try {
-      await apiRefreshGuilds()
-      logger.success('guild', 'Guild list refreshed — reloading page')
-      // Recharge la page pour que useAuth récupère les nouvelles guilds depuis /auth/me
-      window.location.href = '/'
+      const { guilds: fresh, stale } = await apiRefreshGuilds()
+      setGuilds(fresh)
+      if (announce && stale) toast.warning(t('guildSelection.refreshStale'))
+      else if (announce) toast.success(t('guildSelection.refreshed'))
     } catch (e) {
-      logger.error('guild', 'Guild list refresh failed — reloading anyway', e)
-      // Si ça échoue, on recharge quand même pour avoir des données fraîches
-      window.location.href = '/'
+      logger.warn('guild', 'Guild list refresh failed', e)
+      if (announce) toast.error(t('guildSelection.refreshError'))
+    } finally {
+      refreshInFlight.current = false
+      setIsRefreshingGuilds(false)
     }
-  }, [])
+  }, [t])
+
+  const refreshGuildList = useCallback(() => reloadGuildList(true), [reloadGuildList])
+
+  // `/auth/me` rend la liste enregistrée à la connexion : à chaque chargement, on la
+  // réaligne sur Discord en arrière-plan, sans retarder l'affichage.
+  useEffect(() => {
+    // Le créneau est pris même après une installation : un rechargement immédiat attend aussi.
+    if (claimAutoRefresh() && !justInstalled) void reloadGuildList(false)
+  }, [reloadGuildList, justInstalled])
 
   // ── Sanctions globales ──────────────────────────────────────────────────
   // Une sanction (compte OU serveur, le plus sévère des deux) interdit
@@ -381,6 +431,7 @@ export function GuildProvider({ guilds, user, children }: GuildProviderProps) {
         guildError,
         refreshGuildData,
         refreshGuildList,
+        isRefreshingGuilds,
         updateModule,
         disableModule,
         setModuleState,

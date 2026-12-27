@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 
 import { Action, EmptyState, LauncherGrid, LauncherPage, LauncherTile, LinkRow, Section, Status, Tag } from "@/components/kit"
-import { AddIcon, CrownIcon, SearchIcon, ServersIcon } from "@/components/kit/icons"
+import { AddIcon, CrownIcon, RefreshIcon, SearchIcon, ServersIcon } from "@/components/kit/icons"
 import { SanctionNotice } from "@/components/violations/sanction-notice"
 import { VerifiedBadge } from "@/components/verified-badge"
 import { useGuildContext } from "@/contexts/GuildContext"
@@ -23,7 +23,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 export function GuildSelectionView() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { guilds, selectGuild, user } = useGuildContext()
+  const { guilds, selectGuild, user, refreshGuildList, isRefreshingGuilds } = useGuildContext()
   const premiumIds = usePremiumGuilds()
   const attributes = useGuildAttributes()
   const { guildLevel, user: sanction } = useSanctions()
@@ -39,6 +39,7 @@ export function GuildSelectionView() {
       person={{ name, image: getAvatarUrl(user.user_id, user.avatar, user.avatar_url) }}
       title={t("guildSelection.greeting", { name })}
       description={t(servers.length > 0 ? "guildSelection.description" : "guildSelection.descriptionEmpty")}
+      actions={<Action icon={RefreshIcon} label={t("teamSwitcher.refreshServers")} onClick={refreshGuildList} pending={isRefreshingGuilds} />}
       search={
         servers.length >= SEARCH_FROM
           ? {

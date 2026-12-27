@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router-dom"
 
 import {
   Action,
@@ -63,6 +64,7 @@ export function GuildOverviewPage() {
     refreshGuildList,
     selectedGuildId,
   } = useGuildContext()
+  const navigate = useNavigate()
   const attributes = useGuildAttributes()
   const gates = useSanctionGates(selectedGuildId)
   const [upgrading, setUpgrading] = useState(false)
@@ -75,7 +77,10 @@ export function GuildOverviewPage() {
         <ErrorPage
           error={guildError}
           onRetry={refreshGuildData}
-          onSecondaryAction={refreshGuildList}
+          onSecondaryAction={() => {
+            void refreshGuildList()
+            navigate("/")
+          }}
           secondaryActionLabel={t("errors.refreshServers")}
         />
         <DebugErrorOverlay error={guildError} context="guild/load" />

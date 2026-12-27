@@ -271,9 +271,10 @@ export async function refreshSession(): Promise<void> {
   await api('/auth/refresh', { method: 'POST' })
 }
 
-export async function refreshGuilds(): Promise<Guild[]> {
+/** `stale` : Discord n'a pas répondu, la liste rendue est la précédente. */
+export async function refreshGuilds(): Promise<{ guilds: Guild[]; stale: boolean }> {
   logger.event('auth', 'Refreshing guild list from Discord')
-  const data = await api('/auth/refresh-guilds', { method: 'POST' }) as { guilds: Guild[] }
+  const data = await api('/auth/refresh-guilds', { method: 'POST' }) as { guilds: Guild[]; stale?: boolean }
   logger.success('auth', `Refreshed ${data.guilds.length} guilds`)
-  return data.guilds
+  return { guilds: data.guilds, stale: data.stale === true }
 }

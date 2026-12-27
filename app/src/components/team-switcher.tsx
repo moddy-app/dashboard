@@ -1,5 +1,4 @@
 import { Spinner } from '@/components/ui/spinner'
-import { useState } from "react"
 import type { IconComponent } from '@/components/icons'
 import { AddIcon, CrownIcon, RefreshIcon, ServersIcon, ShieldIcon, SwitchIcon } from '@/components/kit/icons'
 import { useTranslation } from "react-i18next"
@@ -32,7 +31,6 @@ import { getGuildIconUrl } from "@/lib/auth"
 import { logger } from "@/lib/logger"
 
 interface TeamSwitcherProps {
-  onRefreshGuilds?: () => void
   /** Recharge le serveur ouvert (salons, rôles, modules). */
   onRefreshGuild?: () => Promise<void> | void
 }
@@ -45,26 +43,15 @@ function TriggerIcon({ icon: Icon }: { icon: IconComponent }) {
   )
 }
 
-export function TeamSwitcher({ onRefreshGuilds, onRefreshGuild }: TeamSwitcherProps) {
+export function TeamSwitcher({ onRefreshGuild }: TeamSwitcherProps) {
   const { isMobile } = useSidebar()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
-  const { guilds, selectedGuildId, selectGuild, guildDetail, user } = useGuildContext()
+  const { guilds, selectedGuildId, selectGuild, guildDetail, user, refreshGuildList, isRefreshingGuilds } = useGuildContext()
   const premiumIds = usePremiumGuilds()
   const guildAttributes = useGuildAttributes()
   const { guildLevel } = useSanctions()
-  const [isRefreshing, setIsRefreshing] = useState(false)
-
-  const handleRefreshClick = async () => {
-    if (!onRefreshGuilds || isRefreshing) return
-    setIsRefreshing(true)
-    try {
-      await onRefreshGuilds()
-    } finally {
-      setIsRefreshing(false)
-    }
-  }
 
   const isOnStaffPage = location.pathname === "/staff"
 
@@ -230,27 +217,20 @@ export function TeamSwitcher({ onRefreshGuilds, onRefreshGuild }: TeamSwitcherPr
               </DropdownMenuItem>
             )}
 
-            {onRefreshGuilds && (
-              <DropdownMenuItem
-                className="gap-2 p-2"
-                onClick={(e) => {
-                  e.preventDefault()
-                  handleRefreshClick()
-                }}
-                disabled={isRefreshing}
-              >
-                <div className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-                  {isRefreshing ? (
-                    <Spinner />
-                  ) : (
-                    <RefreshIcon className="size-4" />
-                  )}
-                </div>
-                <span className="truncate">
-                  {t("teamSwitcher.refreshServers")}
-                </span>
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              className="gap-2 p-2"
+              // Le menu reste ouvert : la liste se met à jour sous les yeux.
+              onSelect={(e) => {
+                e.preventDefault()
+                void refreshGuildList()
+              }}
+              disabled={isRefreshingGuilds}
+            >
+              <div className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+                {isRefreshingGuilds ? <Spinner /> : <RefreshIcon className="size-4" />}
+              </div>
+              <span className="truncate">{t("teamSwitcher.refreshServers")}</span>
+            </DropdownMenuItem>
 
             {/* Section Staff — uniquement pour les membres staff */}
             {user?.is_staff && (

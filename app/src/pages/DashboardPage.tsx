@@ -30,9 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { logout, refreshGuilds } from "@/lib/auth"
+import { logout } from "@/lib/auth"
 import { openBillingPortal } from "@/services/guilds"
-import type { User } from "@/lib/auth"
 import { useBrowserNotifications } from "@/hooks/useBrowserNotifications"
 import { useNotifications } from "@/hooks/useNotifications"
 import { setPreferences, sidebarStartsOpen, usePreference } from "@/lib/preferences"
@@ -48,14 +47,10 @@ import { WorkspaceProvider } from "@/components/workspace/workspace-provider"
 import { InstallWelcomeDialog } from "@/components/install/install-welcome-dialog"
 import { useInstallWelcome } from "@/hooks/useInstallWelcome"
 
-interface DashboardPageProps {
-  user: User | null
-}
-
-export function DashboardPage(props: DashboardPageProps) {
+export function DashboardPage() {
   return (
     <WorkspaceProvider>
-      <Dashboard {...props} />
+      <Dashboard />
     </WorkspaceProvider>
   )
 }
@@ -72,11 +67,11 @@ function withTrail(crumbs: Crumb[], trail: Trail | undefined): Crumb[] {
   ]
 }
 
-function Dashboard({ user }: DashboardPageProps) {
+function Dashboard() {
   const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
-  const { selectGuild, guilds, selectedGuildId } = useGuildContext()
+  const { selectGuild, guilds, selectedGuildId, user } = useGuildContext()
   const [sidebarOpen] = useState(sidebarStartsOpen)
   useEffect(() => {
     if (selectedGuildId) setPreferences({ lastServer: selectedGuildId })
@@ -165,11 +160,6 @@ function Dashboard({ user }: DashboardPageProps) {
     setSettings({ section })
   }, [])
 
-  const handleRefreshGuilds = useCallback(async () => {
-    await refreshGuilds()
-    window.location.reload()
-  }, [])
-
   const handleNavigateToStaff = useCallback(() => {
     navigate("/staff")
   }, [navigate])
@@ -210,7 +200,6 @@ function Dashboard({ user }: DashboardPageProps) {
           onOpenNotifications={handleOpenNotifications}
           unreadNotifications={showBadge ? notifications.unreadCount : 0}
           onOpenSettings={handleOpenSettings}
-          onRefreshGuilds={handleRefreshGuilds}
         />
         {/* Un seul cadre : barre latérale et onglets ; la page est une feuille posée dedans. */}
         <SidebarInset className="overflow-hidden bg-sidebar">

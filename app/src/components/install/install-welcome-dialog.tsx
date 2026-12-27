@@ -1,5 +1,4 @@
 import { Spinner } from '@/components/ui/spinner'
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 import { ArrowRightIcon, InfoIcon, LifeBuoyIcon, RefreshCwIcon, ScrollTextIcon, FingerprintIcon } from '@/components/icons'
@@ -22,10 +21,10 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer"
+import { useGuildContext } from "@/contexts/GuildContext"
 import { useMediaQuery } from "@/hooks/use-media-query"
-import { getGuildIconUrl, refreshGuilds } from "@/lib/auth"
+import { getGuildIconUrl } from "@/lib/auth"
 import type { Guild } from "@/lib/auth"
-import { logger } from "@/lib/logger"
 import { buildInstallUrl } from "@/services/install"
 import type { InstallWelcomeState } from "@/hooks/useInstallWelcome"
 
@@ -72,7 +71,7 @@ const QUICK_STARTS = [
 export function InstallWelcomeDialog({ state, onDismiss, guilds }: InstallWelcomeDialogProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const { refreshGuildList, isRefreshingGuilds } = useGuildContext()
   const isDesktop = useMediaQuery("(min-width: 640px)")
 
   const open = state.kind !== "idle"
@@ -116,26 +115,12 @@ export function InstallWelcomeDialog({ state, onDismiss, guilds }: InstallWelcom
   const guild = guilds.find((g) => String(g.id) === guildId)
   const iconUrl = guild ? getGuildIconUrl(guild.id, guild.icon) : null
   const guildName = guild?.name ?? null
-  // `manageable` vient de l'API ; sans elle, la présence dans la liste de la
-  // session est la même information vue depuis le dashboard.
-  const manageable = install ? install.manageable : guild !== undefined
+  // La liste peut avoir été actualisée depuis la réponse de l'API : y être suffit.
+  const manageable = guild !== undefined || install?.manageable === true
 
   const go = (path: string) => {
     onDismiss()
     navigate(path)
-  }
-
-  const handleRefreshGuilds = async () => {
-    setIsRefreshing(true)
-    try {
-      await refreshGuilds()
-      // La liste vit dans `/auth/me`, chargée une fois au montage : un rechargement
-      // est le seul moyen de la réaligner sans dupliquer l'état d'authentification.
-      window.location.reload()
-    } catch (e) {
-      logger.warn("install", "Unable to refresh guild list", e)
-      setIsRefreshing(false)
-    }
   }
 
   const body = (
@@ -205,8 +190,8 @@ export function InstallWelcomeDialog({ state, onDismiss, guilds }: InstallWelcom
           <ArrowRightIcon data-icon="inline-end" />
         </Button>
       ) : (
-        <Button onClick={handleRefreshGuilds} disabled={isRefreshing}>
-          {isRefreshing ? (
+        <Button onClick={refreshGuildList} disabled={isRefreshingGuilds}>
+          {isRefreshingGuilds ? (
             <Spinner data-icon="inline-start" />
           ) : (
             <RefreshCwIcon data-icon="inline-start" />
