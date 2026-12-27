@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
 
-import { Action, CatalogPage, ConfirmDialog, EmptyState, ListPage, Modal, Tile, Tiles } from "@/components/kit"
+import { Action, CatalogPage, ConfirmDialog, EditorPage, EmptyState, ListPage, Modal, Tile, Tiles } from "@/components/kit"
 import { AddIcon, CopyIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon } from "@/components/kit/icons"
 import { DiscordContext } from "@/components/discord-message"
 import { Composer, type Subject } from "@/components/messages/composer"
@@ -24,11 +24,29 @@ const DRAFT = "draft-"
 /** Messages affichés sur l'accueil ; les autres derrière « Tout voir ». */
 const RECENT = 6
 
+/** La page demandée, vide : l'accueil, la liste ou l'éditeur, selon l'adresse. */
+function MessagesLoading({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const state = { loading: true, error, onRetry }
+  const back = { label: t("messages.title"), onClick: () => setParams({}) }
+  if (params.get("item") || params.get("template")) return <EditorPage title={t("messages.panel.message")} back={back} {...state} />
+  if (params.get("view") === "sent") return <SentList back={back} sent={[]} tile={() => null} label={() => ""} {...state} />
+  return (
+    <CatalogPage
+      title={t("messages.title")}
+      description={t("messages.description")}
+      primary={{ label: t("messages.new"), icon: AddIcon, onClick: () => {}, disabled: true }}
+      shape="tiles"
+      {...state}
+    />
+  )
+}
+
 /** Messages publiés par Moddy au nom du serveur : composer, envoyer, modifier. */
 export function GuildMessagesPage() {
-  const { t } = useTranslation()
   const { selectedGuildId, guildError, isGuildReady, refreshGuildData } = useGuildContext()
-  if (guildError || !isGuildReady) return <CatalogPage title={t("messages.title")} error={guildError} onRetry={refreshGuildData} loading />
+  if (guildError || !isGuildReady) return <MessagesLoading error={guildError} onRetry={refreshGuildData} />
   return selectedGuildId ? <GuildMessages key={selectedGuildId} guildId={selectedGuildId} /> : null
 }
 
@@ -71,7 +89,6 @@ function GuildMessages({ guildId }: { guildId: string }) {
       alive = false
     }
   }, [guildId, reloads])
-  const loading = !templates || !sent
 
   /* ------------------------------------------------------------- composer */
   /** Contenu de départ d'un nouveau message, tant qu'il n'a pas été touché. */
@@ -137,7 +154,9 @@ function GuildMessages({ guildId }: { guildId: string }) {
 
   const back = { label: t("messages.title"), onClick: home }
 
-  if (!loading && subject) {
+  if (!templates || !sent) return <MessagesLoading error={loadError} onRetry={() => setReloads((n) => n + 1)} />
+
+  if (subject) {
     const key = subject.type === "new" ? subject.id : subject.type === "sent" ? subject.message.message_id : subject.template.id
     const initial = subject.type === "new" ? (started as CustomMessage) : subject.type === "sent" ? subject.message.message : subject.template.message
     return (
@@ -199,20 +218,17 @@ function GuildMessages({ guildId }: { guildId: string }) {
   if (params.get("view") === "sent") {
     return (
       <DiscordContext.Provider value={discord}>
-        <SentList back={back} loading={loading} error={loadError} onRetry={() => setReloads((n) => n + 1)} sent={sent ?? []} tile={sentTile} label={(m) => `${summary(m.message)} ${channelName(m.channel_id)} ${names[m.author_id] ?? ""}`} />
+        <SentList back={back} sent={sent} tile={sentTile} label={(m) => `${summary(m.message)} ${channelName(m.channel_id)} ${names[m.author_id] ?? ""}`} />
       </DiscordContext.Provider>
     )
   }
 
-  const empty = !loading && sent.length === 0 && templates.length === 0 && drafts.length === 0
+  const empty = sent.length === 0 && templates.length === 0 && drafts.length === 0
   return (
     <DiscordContext.Provider value={discord}>
       <CatalogPage
         title={t("messages.title")}
         description={t("messages.description")}
-        loading={loading}
-        error={loadError}
-        onRetry={() => setReloads((n) => n + 1)}
         primary={empty ? undefined : { label: t("messages.new"), icon: AddIcon, onClick: () => setChoosing(true) }}
       >
         {empty && <Tiles title={t("messages.startTitle")}>{starters}</Tiles>}
@@ -242,12 +258,12 @@ function GuildMessages({ guildId }: { guildId: string }) {
             ))}
           </Tiles>
         )}
-        {!!sent?.length && (
+        {sent.length > 0 && (
           <Tiles title={t("messages.sentTitle")} action={sent.length > RECENT && <Action label={t("messages.seeAll", { count: sent.length })} onClick={() => go({ view: "sent" })} />}>
             {sent.slice(0, RECENT).map(sentTile)}
           </Tiles>
         )}
-        {!!templates?.length && (
+        {templates.length > 0 && (
           <Tiles title={t("messages.templatesTitle")}>
             {templates.map((template) => (
               <Tile key={template.id} title={template.name} preview={<MessageThumb message={template.message} />} onOpen={() => go({ template: template.id })}
@@ -265,7 +281,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
         {choosing && (
           <Modal wide title={t("messages.new")} onClose={() => setChoosing(false)}>
             <Tiles>{starters}</Tiles>
-            {!!templates?.length && (
+            {templates.length > 0 && (
               <Tiles title={t("messages.yourTemplates")}>
                 {templates.map((template) => (
                   <Tile key={template.id} title={template.name} preview={<MessageThumb message={template.message} />} onOpen={() => compose(template.message)} />
@@ -281,9 +297,9 @@ function GuildMessages({ guildId }: { guildId: string }) {
 
 interface SentListProps {
   back: { label: string; onClick: () => void }
-  loading: boolean
-  error: string | null
-  onRetry: () => void
+  loading?: boolean
+  error?: string | null
+  onRetry?: () => void
   sent: SentMessage[]
   tile: (message: SentMessage) => React.ReactNode
   /** Ce que la recherche parcourt. */
@@ -296,7 +312,7 @@ function SentList({ sent, tile, label, ...page }: SentListProps) {
   const wanted = query.trim().toLowerCase()
   const found = sent.filter((m) => label(m).toLowerCase().includes(wanted))
   return (
-    <ListPage title={t("messages.sentTitle")} search={{ value: query, onChange: setQuery, placeholder: t("messages.searchSent") }} {...page}>
+    <ListPage title={t("messages.sentTitle")} search={{ value: query, onChange: setQuery, placeholder: t("messages.searchSent") }} shape="tiles" {...page}>
       {found.length === 0 ? <EmptyState icon={MessageIcon} title={t("messages.noResult")} /> : <Tiles>{found.map(tile)}</Tiles>}
     </ListPage>
   )

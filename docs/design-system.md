@@ -23,7 +23,7 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre ; `form` sur la page si elle s'ouvre depuis des réglages : leur brouillon reste signalé) |
 | Modifier un document tel qu'il sera vu (message Discord) | `EditorPage` + `EditorPanel` : le document à gauche, les réglages de l'élément choisi à droite (fenêtre du bas sur petit écran) ; en-tête d'une ligne : `mode` (`Segmented`, façon de voir) et `tools` (`EditorTools`, `Action iconOnly`) ; `EditorStage` porte le document (`narrow` : largeur d'un téléphone) et sa palette (`EditorDock` / `DockItem`) ; `panelAt` dit de quel côté le panneau glisse ; `form` met « Enregistrer » dans l'en-tête, jamais une barre posée sur le document |
-| Reconnaître des documents à leur allure (messages, modèles) | `CatalogPage` + `Tiles` / `Tile` (`preview` : le document en petit, `menu` : clic droit) |
+| Reconnaître des documents à leur allure (messages, modèles) | `CatalogPage` + `Tiles` / `Tile` (`preview` : le document en petit, `menu` : clic droit) ; `shape="tiles"` pour que le chargement leur ressemble |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |

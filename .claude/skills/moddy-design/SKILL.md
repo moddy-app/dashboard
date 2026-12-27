@@ -35,6 +35,7 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Champ sous son nom | Champ à droite de son nom |
 | Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite, en texte bleu, posée par le kit |
 | Barre « Modifications non enregistrées » posée sur un éditeur de document | « Enregistrer » dans l'en-tête (`form` d'`EditorPage`) |
+| Squelette de chargement d'une autre forme que la page | Les mêmes boîtes aux mêmes places (`shape` de `CatalogPage` et `ListPage`) |
 | Petits textes gris empilés sous un nom, avec une action en texte (« Sans fin », note, « Lever ») | `RecordRow` : nom et note à gauche, durée et bouton à droite |
 | Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
 | Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |

@@ -52,3 +52,9 @@ flèches et le menu restent là pour ça.
 « Enregistrer » et « Annuler les modifications » sont dans l'en-tête d'`EditorPage`, sans barre
 flottante (demande de Jules). La protection du brouillon est dans `hooks/use-unsaved-guard.ts`,
 partagée avec `UnsavedBar`. « Voir dans Discord » est passé dans le menu « … ».
+
+## Suite : chargement
+
+Le squelette a la forme de la page qui arrive (`shape` de `CatalogPage` et `ListPage`,
+`FiguresSkeleton`) : accueil de Messages, messages envoyés, vue d'ensemble du serveur. Une
+adresse d'éditeur montre l'éditeur en chargement, plus l'accueil.
