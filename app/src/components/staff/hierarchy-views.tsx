@@ -5,11 +5,13 @@ import { Action, EmptyState, Hierarchy, PrimaryAction, SettingsPage, type Settin
 import { TeamIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import {
+  addToPole,
   allGrades,
   canDrop,
   canDropLadder,
   exampleHierarchy,
   freeze,
+  joinPole,
   ladderFamily,
   moveGrade,
   moveLadder,
@@ -25,6 +27,7 @@ import {
   settle,
   shiftGrade,
   shiftLadders,
+  sortPole,
   STAFF_LIMITS,
   tidy,
 } from "@/lib/staff"
@@ -70,8 +73,13 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
 
   const role = (id: string) => roles.find((r) => String(r.id) === id)
   const botTop = roles.find((r) => String(r.tags?.bot_id ?? "") === import.meta.env.VITE_DISCORD_CLIENT_ID)?.position
-  const used = new Set(allGrades(config).map((g) => g.role_id))
-  const free = roles.filter((r) => String(r.id) !== guildId && !r.managed && !used.has(String(r.id)))
+  // Un rôle ne sert qu'une fois : grade, rôle commun ou rôle d'absence.
+  const gradeRoles = allGrades(config).map((g) => g.role_id)
+  const poleRoles = config.poles.flatMap((p) => p.role_ids)
+  const absent = config.absences.absent_role_id ?? ""
+  const without = (...taken: string[]) => roles.filter((r) => String(r.id) !== guildId && !r.managed && !taken.includes(String(r.id)))
+  const free = without(...gradeRoles, ...poleRoles, ...config.staff_role_ids, absent)
+  const position = (roleId: string) => roles.find((r) => String(r.id) === roleId)?.position ?? 0
   const count = (gradeIds: Set<string>) =>
     members ? members.filter((m) => m.posts.some((p) => gradeIds.has(p.grade_id))).length : undefined
 
@@ -95,7 +103,7 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
 
   const poles = config.poles.map((p, i) => {
     const total = count(new Set(config.ladders.filter((l) => l.pole_id === p.id).flatMap((l) => l.grades.map((g) => g.id))))
-    return { id: p.id, name: p.name, color: poleHex(p, i), note: total === undefined ? undefined : t(`${E}.members`, { count: total }) }
+    return { id: p.id, name: p.name, color: poleHex(p, i), roles: p.role_ids, note: total === undefined ? undefined : t(`${E}.members`, { count: total }) }
   })
 
   // Tout changement passe par ici : la carte peut revenir en arrière.
@@ -115,7 +123,7 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
     onChange(future[future.length - 1])
   }
   const addPole = (gradeId: string | null) => {
-    const pole = { id: newStaffId("pl"), name: t(`${E}.newPole`), color: POLE_COLORS[config.poles.length % POLE_COLORS.length] }
+    const pole = { id: newStaffId("pl"), name: t(`${E}.newPole`), color: POLE_COLORS[config.poles.length % POLE_COLORS.length], role_ids: [] }
     const next = { ...config, poles: [...config.poles, pole] }
     apply(gradeId ? setPole(next, gradeId, pole.id) : next)
     return pole.id
@@ -149,6 +157,12 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
           poles={poles}
           ladders={ladders}
           roles={free}
+          teamRoles={config.staff_role_ids}
+          onTeamRoles={(staff_role_ids) => apply({ ...config, staff_role_ids })}
+          commonChoices={(pole) => without(...gradeRoles, absent, ...(pole ? config.staff_role_ids : poleRoles))}
+          maxCommon={STAFF_LIMITS.common}
+          onAddToPole={(pole, roleId) => apply(addToPole(config, pole, roleId, position))}
+          onSortPole={(pole) => apply(sortPole(config, pole, position))}
           labels={{
             canvas: t(`${E}.title`),
             members: t(`${E}.membersTitle`),
@@ -175,6 +189,13 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
             add: { child: t(`${E}.addChild`), above: t(`${E}.addAbove`), below: t(`${E}.addBelow`) },
             addGrade: t(`${E}.grade`),
             addPole: t(`${E}.pole`),
+            addToPole: t(`${E}.addToPole`),
+            addToPoleHint: t(`${E}.addToPoleHint`),
+            sortPole: t(`${E}.sortPole`),
+            teamRoles: t(`${E}.teamRoles`),
+            teamRolesHint: t(`${E}.teamRolesHint`),
+            poleRoles: t(`${E}.poleRoles`),
+            poleRolesHint: t(`${E}.poleRolesHint`),
             full: allGrades(config).length >= STAFF_LIMITS.grades ? t(`${E}.gradesFull`) : undefined,
             changeRole: t(`${E}.role`),
             pole: t(`${E}.pole`),
@@ -196,9 +217,10 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
           onDropAway={(a, point) => apply(putGrade(setManager(freeze(config), a, null), a, point))}
           family={(ladder) => ladderFamily(config, ladder)}
           onMoveCards={(ids, dx, dy, pole) => {
-            const next = shiftLadders(config, ids, dx, dy)
-            const head = next.ladders.find((l) => l.id === ids[0])
-            apply(pole && head ? setPole(next, head.grades[0].id, pole) : next)
+            // Figée d'abord : changer de pôle ne doit pas rebattre toute la carte.
+            const start = freeze(config)
+            const head = start.ladders.find((l) => l.id === ids[0])
+            apply(shiftLadders(pole && head ? setPole(start, head.grades[0].id, pole) : start, ids, dx, dy))
           }}
           onManager={(id, manager) => {
             const ladder = config.ladders.find((l) => l.grades.some((g) => g.id === id))
@@ -216,12 +238,12 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
           }}
           onChangeRole={(id, roleId) => apply(setGradeRole(config, id, roleId))}
           onRemove={(id) => apply(removeGrade(config, id))}
-          onSetPole={(id, pole) => apply(setPole(config, id, pole))}
+          onSetPole={(id, pole) => apply(joinPole(config, id, pole, position))}
           onAddPole={config.poles.length < STAFF_LIMITS.poles ? addPole : undefined}
-          onPole={(id, { name, color }) =>
+          onPole={(id, { name, color, roles: common }) =>
             apply({
               ...config,
-              poles: config.poles.map((p) => (p.id === id ? { ...p, name: name ?? p.name, color: color ? parseInt(color.slice(1), 16) : p.color } : p)),
+              poles: config.poles.map((p) => (p.id === id ? { ...p, name: name ?? p.name, color: color ? parseInt(color.slice(1), 16) : p.color, role_ids: common ?? p.role_ids } : p)),
             })
           }
           onRemovePole={(id) => apply(removePole(config, id))}

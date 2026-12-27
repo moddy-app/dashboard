@@ -36,8 +36,12 @@ export interface Layout {
 
 export const isFree = (ladders: Pick<LayoutLadder, "x" | "y">[]) => ladders.some((l) => typeof l.x === "number" && typeof l.y === "number")
 
-export function layoutHierarchy(ladders: LayoutLadder[], poleIds: string[]): Layout {
-  return isFree(ladders) ? freeLayout(ladders, poleIds) : autoLayout(ladders, poleIds)
+/**
+ * `fixed` : ce qui garde sa place quand deux choses se gênent, le reste s'écarte.
+ * `null` : aucune ne s'écarte (pendant qu'une carte est tenue).
+ */
+export function layoutHierarchy(ladders: LayoutLadder[], poleIds: string[], fixed: string[] | null = []): Layout {
+  return isFree(ladders) ? freeLayout(ladders, poleIds, fixed) : autoLayout(ladders, poleIds)
 }
 
 function autoLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
@@ -133,8 +137,129 @@ function autoLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
 const overlaps = (a: Box, b: Box, gap: number) =>
   a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap
 
+const around = (boxes: Box[], id: string): Box => {
+  const x = Math.min(...boxes.map((b) => b.x))
+  const y = Math.min(...boxes.map((b) => b.y))
+  return { id, x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y }
+}
+
+interface Frame { poleId: string; roots: string[]; members: string[]; box: Box }
+
+/** Un rectangle par branche d'un pôle : ses cartes, et les pôles qu'elle contient. */
+function framesOf(ladders: LayoutLadder[], placed: Map<string, Box>): Frame[] {
+  const owner = new Map(ladders.flatMap((l) => l.grades.map((g) => [g.id, l] as const)))
+  const parentOf = (l: LayoutLadder) => (l.managerId ? owner.get(l.managerId) : undefined)
+  const frames: Frame[] = []
+  const seen = new Set<string>()
+  const surround = (roots: LayoutLadder[], poleId: string): Frame => {
+    const inside: Box[] = []
+    const frame: Frame = { poleId, roots: roots.map((l) => l.id), members: [], box: { id: `${poleId}-${roots[0].id}`, x: 0, y: 0, w: 0, h: 0 } }
+    frames.push(frame)
+    const visit = (l: LayoutLadder) => {
+      if (seen.has(l.id)) return
+      seen.add(l.id)
+      frame.members.push(l.id)
+      inside.push(placed.get(l.id) as Box)
+      const under = ladders.filter((k) => parentOf(k) === l && !seen.has(k.id))
+      under.filter((k) => k.poleId === poleId).forEach(visit)
+      for (const other of new Set(under.map((k) => k.poleId))) {
+        if (!other || other === poleId) continue
+        const nested = surround(under.filter((k) => k.poleId === other), other)
+        inside.push(nested.box)
+        frame.members.push(...nested.members)
+      }
+    }
+    roots.forEach(visit)
+    const b = around(inside, frame.box.id)
+    frame.box = { id: b.id, x: b.x - CHART.pad, y: b.y - CHART.poleTop, w: b.w + 2 * CHART.pad, h: b.h + CHART.poleTop + CHART.pad }
+    return frame
+  }
+  const depth = (l: LayoutLadder): number => {
+    let level = 0
+    for (let p = parentOf(l); p && level < 50; p = parentOf(p)) level++
+    return level
+  }
+  const starts = ladders.filter((l) => l.poleId && parentOf(l)?.poleId !== l.poleId)
+  // Les pôles contenus dans un autre sont dessinés avec lui, juste après.
+  for (const l of [...starts].sort((a, b) => depth(a) - depth(b))) {
+    if (seen.has(l.id)) continue
+    surround(starts.filter((k) => k.poleId === l.poleId && parentOf(k) === parentOf(l) && !seen.has(k.id)), l.poleId as string)
+  }
+  return frames
+}
+
+/**
+ * Rien ne se superpose : ce qui gêne monte ou descend, par blocs entiers (une
+ * carte, ou un pôle avec tout son contenu), et pousse à son tour ses voisins.
+ */
+function spread(ladders: LayoutLadder[], placed: Map<string, Box>, fixed: string[]) {
+  const way = new Map<string, 1 | -1>()
+  for (let turn = 0; turn < 300; turn++) {
+    const frames = framesOf(ladders, placed)
+    const units = [...frames, ...ladders.map((l) => ({ members: [l.id], box: placed.get(l.id) as Box }))].map((u) => {
+      const parent = frames
+        .filter((f) => f !== u && f.members.length > u.members.length - ("roots" in u ? 0 : 1) && u.members.every((m) => f.members.includes(m)))
+        .sort((a, b) => a.members.length - b.members.length)[0]
+      return { ...u, parent, still: u.members.some((m) => fixed.includes(m)), way: way.get(u.members[0]) }
+    })
+    units.sort((a, b) => a.box.y - b.box.y)
+    let hit = false
+    search: for (let i = 0; i < units.length; i++) {
+      for (let j = i + 1; j < units.length; j++) {
+        const [a, b] = [units[i], units[j]]
+        if (a.parent !== b.parent || !overlaps(a.box, b.box, CHART.gap - 1)) continue
+        // Celle du dessous s'écarte, sauf si elle est tenue ou si l'autre l'est déjà.
+        const upper = !a.still && (b.still || (a.way !== undefined && b.way === undefined && a.way === -1))
+        const [mover, other] = upper ? [a, b] : [b, a]
+        const middle = mover.box.y + mover.box.h / 2 < other.box.y + other.box.h / 2 ? -1 : 1
+        const direction = mover.way ?? other.way ?? (other.still ? middle : 1)
+        const dy = direction === 1 ? other.box.y + other.box.h + CHART.gap - mover.box.y : other.box.y - CHART.gap - mover.box.h - mover.box.y
+        for (const id of mover.members) {
+          const box = placed.get(id) as Box
+          placed.set(id, { ...box, y: box.y + dy })
+          way.set(id, direction)
+        }
+        hit = true
+        break search
+      }
+    }
+    if (!hit) return
+  }
+}
+
+/** Demi-colonne : une carte se met à côté d'une autre, ou centrée entre deux. */
+const STEP = { x: CHART.column / 2, y: 36, magnet: 28 }
+
+/**
+ * Où tombent les cartes lâchées : calées sur la grille, alignées avec leurs
+ * voisines, jamais perdues loin du reste. La première est celle qu'on tient.
+ */
+export function landing(ladders: LayoutLadder[], ids: string[], dx: number, dy: number): Map<string, { x: number; y: number }> {
+  const cards = layoutHierarchy(ladders, [], null).cards
+  const held = cards.filter((c) => ids.includes(c.id))
+  const others = cards.filter((c) => !ids.includes(c.id))
+  const head = cards.find((c) => c.id === ids[0])
+  if (!head) return new Map()
+  let [x, y] = [head.x + dx, head.y + dy]
+  if (others.length) {
+    const rest = around(others, "")
+    const own = around(held, "")
+    const within = (v: number, low: number, high: number) => Math.min(Math.max(v, low), high)
+    const [ox, oy] = [head.x - own.x, head.y - own.y]
+    x = within(x, rest.x - own.w - STEP.x + ox, rest.x + rest.w + STEP.x + ox)
+    y = within(y, rest.y - own.h - 4 * STEP.y + oy, rest.y + rest.h + 4 * STEP.y + oy)
+  }
+  x = Math.round(x / STEP.x) * STEP.x
+  const lines = others.flatMap((c) => [c.y, c.y + c.h / 2 - head.h / 2, c.y + c.h - head.h])
+  const line = lines.sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0]
+  y = line !== undefined && Math.abs(line - y) <= STEP.magnet ? line : Math.round(y / STEP.y) * STEP.y
+  const at = new Map(cards.map((c) => [c.id, ids.includes(c.id) ? { x: x + Math.round((c.x - head.x) / STEP.x) * STEP.x, y: c.y + y - head.y } : { x: Math.round(c.x / STEP.x) * STEP.x, y: c.y }]))
+  const settled = layoutHierarchy(ladders.map((l) => ({ ...l, ...at.get(l.id) })), [], ids)
+  return new Map(settled.cards.map((c) => [c.id, { x: Math.round(c.x), y: Math.round(c.y) }]))
+}
+
 /** Placement libre : chaque carte à sa position, les nouvelles près de leur responsable. */
-function freeLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
+function freeLayout(ladders: LayoutLadder[], poleIds: string[], fixed: string[] | null): Layout {
   const placed = new Map<string, Box>()
   const height = (l: LayoutLadder) => l.grades.length * CHART.row
   for (const l of ladders) {
@@ -161,12 +286,14 @@ function freeLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
     waiting = waiting.filter((l) => l !== next)
   }
 
+  if (fixed) spread(ladders, placed, fixed)
   const cards = ladders.map((l) => placed.get(l.id) as Box)
   const rows = ladders.flatMap((l) => {
     const box = placed.get(l.id) as Box
     return l.grades.map((g, i) => ({ id: g.id, x: box.x, y: box.y + i * CHART.row, ladder: l.id, follows: i > 0 }))
   })
 
+  let detour = Infinity
   const wires = ladders.flatMap((l): Wire[] => {
     const from = l.managerId ? owner.get(l.managerId) : undefined
     if (!from || from.ladder === l) return []
@@ -175,7 +302,14 @@ function freeLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
     const y1 = a.y + from.index * CHART.row + CHART.row / 2
     const y2 = b.y + b.h / 2
     if (b.x < a.x + a.w && a.x < b.x + b.w) {
-      // L'une sous l'autre : le trait part du bord de la carte.
+      // L'une sous l'autre : d'un bord à l'autre, ou par la gauche si le chemin
+      // traverserait une carte ou le nom du pôle.
+      const [left, wide] = [Math.min(a.x, b.x) + CHART.card / 2, Math.abs(a.x - b.x)]
+      const between = cards.some((c) => c !== a && c !== b && c.x < left + wide && left < c.x + c.w && c.y > Math.min(a.y, b.y) && c.y < Math.max(a.y, b.y))
+      if (a.x === b.x || between) {
+        detour = Math.min(detour, Math.min(a.x, b.x) - 36)
+        return [{ id: l.id, d: `M ${a.x} ${y1} C ${a.x - 44} ${y1} ${b.x - 44} ${y2} ${b.x} ${y2}` }]
+      }
       const down = b.y > a.y
       const top = down ? a.y + a.h : a.y
       const end = down ? b.y : b.y + b.h
@@ -190,47 +324,9 @@ function freeLayout(ladders: LayoutLadder[], poleIds: string[]): Layout {
     return [{ id: l.id, d: `M ${x1} ${y1} C ${m} ${y1} ${m} ${y2} ${x2} ${y2}` }]
   })
 
-  // Un rectangle par branche d'un pôle : ses cartes, et les pôles qu'elle contient.
-  const poles: PoleBox[] = []
-  const seen = new Set<string>()
-  const surround = (roots: LayoutLadder[], poleId: string): PoleBox => {
-    const inside: Box[] = []
-    const at = poles.length
-    poles.push({ id: "", poleId, x: 0, y: 0, w: 0, h: 0, roots: roots.map((l) => l.id) })
-    const visit = (l: LayoutLadder) => {
-      if (seen.has(l.id)) return
-      seen.add(l.id)
-      inside.push(placed.get(l.id) as Box)
-      const own = new Set(l.grades.map((g) => g.id))
-      const under = ladders.filter((k) => k.managerId !== null && own.has(k.managerId) && !seen.has(k.id))
-      under.filter((k) => k.poleId === poleId).forEach(visit)
-      for (const other of new Set(under.map((k) => k.poleId))) {
-        if (other && other !== poleId) inside.push(surround(under.filter((k) => k.poleId === other), other))
-      }
-    }
-    roots.forEach(visit)
-    const x = Math.min(...inside.map((b) => b.x)) - CHART.pad
-    const y = Math.min(...inside.map((b) => b.y)) - CHART.poleTop
-    const w = Math.max(...inside.map((b) => b.x + b.w)) + CHART.pad - x
-    const h = Math.max(...inside.map((b) => b.y + b.h)) + CHART.pad - y
-    poles[at] = { id: `${poleId}-${roots[0].id}`, poleId, x, y, w, h, roots: roots.map((l) => l.id) }
-    return poles[at]
-  }
-  const starts = ladders.filter((l) => l.poleId && parentOf(l)?.poleId !== l.poleId)
-  // Les pôles contenus dans un autre sont dessinés avec lui, juste après.
-  const depth = (l: LayoutLadder): number => {
-    let level = 0
-    for (let p = parentOf(l); p && level < 50; p = parentOf(p)) level++
-    return level
-  }
-  for (const l of [...starts].sort((a, b) => depth(a) - depth(b))) {
-    if (seen.has(l.id)) continue
-    const parent = parentOf(l)
-    surround(starts.filter((k) => k.poleId === l.poleId && parentOf(k) === parent && !seen.has(k.id)), l.poleId as string)
-  }
-
+  const poles: PoleBox[] = framesOf(ladders, placed).map((f) => ({ ...f.box, poleId: f.poleId, roots: f.roots }))
   const boxes = [...cards, ...poles]
-  const x = Math.min(...boxes.map((b) => b.x))
+  const x = Math.min(detour, ...boxes.map((b) => b.x))
   let bottom = Math.max(...boxes.map((b) => b.y + b.h))
   let right = Math.max(...boxes.map((b) => b.x + b.w))
   const y = Math.min(...boxes.map((b) => b.y))

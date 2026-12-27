@@ -43,14 +43,6 @@ export function RanksView({ config, onChange, ...page }: Props) {
           </Section>
           <Section>
             <SwitchRow label={t(`${E}.reason`)} value={ranks.reason_required} onChange={(reason_required) => change({ reason_required })} />
-            <RoleRow
-              label={t(`${E}.staffRole`)}
-              description={t(`${E}.staffRoleHint`)}
-              value={config.staff_role_id}
-              onChange={(staff_role_id) => onChange({ ...config, staff_role_id })}
-              placeholder={t(`${E}.noRole`)}
-              optional
-            />
           </Section>
         </>
       )}

@@ -3047,7 +3047,14 @@
         "detach": "Take out of the card",
         "color": "Colour",
         "rename": "Rename",
-        "tidy": "Tidy up"
+        "tidy": "Tidy up",
+        "addToPole": "Add ranks",
+        "addToPoleHint": "Placed in the order of your Discord roles. You can move them.",
+        "sortPole": "Sort in Discord order",
+        "teamRoles": "Team roles",
+        "teamRolesHint": "Given to all staff, removed when they leave the team.",
+        "poleRoles": "Shared roles",
+        "poleRolesHint": "Given to the whole division, removed when they leave it."
       },
       "ranks": {
         "title": "Ranks",
@@ -3059,10 +3066,7 @@
         "logChannel": "Log channel",
         "none": "None",
         "notify": "Notify the person by DM",
-        "reason": "Require a reason",
-        "staffRole": "Shared role",
-        "staffRoleHint": "Given with the first post, removed with the last",
-        "noRole": "No role"
+        "reason": "Require a reason"
       },
       "absences": {
         "title": "Time off",

@@ -27,3 +27,6 @@
 - Déployer bot et backend avant le dashboard, sinon les positions sont perdues à l'enregistrement.
 - Alt pendant le glissement : la carte seule, position uniquement. Une branche qui a déjà son pôle le garde quand sa carte mère en change (même règle dans le bot, `rules.set_pole`).
 - Sous-pages : blanc réduit au-dessus du lien de retour (`space.pageBack`), pour tout le kit.
+- Placement rangé : `landing()` cale sur la grille, `spread()` écarte ce qui gêne (`hierarchy-layout.ts`). 720 opérations au hasard sans superposition, même résultat que `chart.py` sur 60 cartes.
+- Rôles communs : à l'équipe (barre du haut) et à un pôle (barre du pôle ou clic droit), 5 au plus.
+- Ordre Discord par défaut dans un pôle (`addToPole`, `joinPole`), « Ranger dans l'ordre de Discord » (`sortPole`). Un grade posé à la souris reste où on le pose.

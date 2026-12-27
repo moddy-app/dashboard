@@ -25,8 +25,8 @@ import {
 } from "@/components/ui/context-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CHART, layoutHierarchy } from "@/components/kit/hierarchy-layout"
-import { AddIcon, ArrowDownIcon, ArrowUpIcon, EditIcon, FitIcon, GripIcon, ManagerIcon, PaletteIcon, PaletteSwatchIcon, RedoIcon, SwitchIcon, TidyIcon, TrashIcon, UndoIcon, UsersIcon, ZoomInIcon, ZoomOutIcon } from "@/components/kit/icons"
+import { CHART, landing, layoutHierarchy } from "@/components/kit/hierarchy-layout"
+import { AddIcon, ArrowDownIcon, ArrowUpIcon, EditIcon, FitIcon, GripIcon, ManagerIcon, PaletteIcon, PaletteSwatchIcon, RedoIcon, SortIcon, SwitchIcon, TidyIcon, TrashIcon, UndoIcon, UsersIcon, ZoomInIcon, ZoomOutIcon } from "@/components/kit/icons"
 import type { KitIcon } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
 import type { Role } from "@/types/api"
@@ -55,7 +55,16 @@ export type HierarchyPlace = { mode: HierarchyDrop; targetId: string } | null
 interface Point { x: number; y: number }
 
 interface HierarchyProps {
-  poles: { id: string; name: string; color: string; note?: string }[]
+  poles: { id: string; name: string; color: string; note?: string; roles: string[] }[]
+  /** Rôles communs à toute l'équipe. Ceux d'un pôle sont dans `poles[].roles`. */
+  teamRoles: string[]
+  onTeamRoles: (roles: string[]) => void
+  /** Rôles qui peuvent être communs à l'équipe (`null`) ou à un pôle. */
+  commonChoices: (poleId: string | null) => Role[]
+  maxCommon: number
+  onAddToPole: (poleId: string, roleId: string) => void
+  /** Remet le pôle dans l'ordre des rôles Discord. */
+  onSortPole: (poleId: string) => void
   ladders: HierarchyLadder[]
   /** Rôles encore libres, proposés à l'ajout. */
   roles: Role[]
@@ -81,6 +90,13 @@ interface HierarchyProps {
     add: Record<HierarchyDrop, string>
     addGrade: string
     addPole: string
+    addToPole: string
+    addToPoleHint: string
+    sortPole: string
+    teamRoles: string
+    teamRolesHint: string
+    poleRoles: string
+    poleRolesHint: string
     full?: string
     changeRole: string
     pole: string
@@ -116,7 +132,7 @@ interface HierarchyProps {
   onSetPole: (gradeId: string, poleId: string | null) => void
   /** Crée un pôle, pour ce grade ou vide, et rend son id. */
   onAddPole?: (gradeId: string | null) => string
-  onPole: (poleId: string, change: { name?: string; color?: string }) => void
+  onPole: (poleId: string, change: { name?: string; color?: string; roles?: string[] }) => void
   onRemovePole: (poleId: string) => void
   members: (gradeId: string) => string[] | undefined
   onUndo?: () => void
@@ -129,6 +145,8 @@ interface Drag {
   cards?: string[]
   dx: number
   dy: number
+  /** La souris s'est posée : on montre où la carte va tomber. */
+  rest?: { x: number; y: number }
   x: number
   y: number
   hint: string
@@ -145,6 +163,10 @@ const MARGIN = 72
 const tint = (color: string, share: number) => `color-mix(in oklab, ${color} ${share}%, var(--background))`
 const ink = (color: string) => `color-mix(in oklab, ${color} 50%, var(--foreground))`
 const clamp = (zoom: number) => Math.min(1.5, Math.max(0.3, zoom))
+
+/** Les progressions, celle qu'on tient déjà dans le pôle où elle va tomber. */
+const joined = (ladders: HierarchyLadder[], drag: Drag) =>
+  drag.pole ? ladders.map((l) => (l.id === drag.cards?.[0] ? { ...l, poleId: drag.pole ?? null } : l)) : ladders
 
 /** Petit bouton d'icône avec son nom au survol. */
 function Tool({ icon: Icon, label, onClick, disabled }: { icon: KitIcon; label: string; onClick?: () => void; disabled?: boolean }) {
@@ -173,7 +195,7 @@ export function Hierarchy(props: HierarchyProps) {
   const { poles, ladders, labels } = props
   const canvas = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<Selection>(null)
-  const [adding, setAdding] = useState<HierarchyDrop | "root" | "here" | "role" | null>(null)
+  const [adding, setAdding] = useState<HierarchyDrop | "root" | "here" | "role" | "poleGrades" | "poleRoles" | "teamRoles" | null>(null)
   /** Où le clic droit ou le double clic a eu lieu, sur la carte. */
   const [spot, setSpot] = useState<Point>({ x: 0, y: 0 })
   const [menuOn, setMenuOn] = useState<Selection>(null)
@@ -191,17 +213,27 @@ export function Hierarchy(props: HierarchyProps) {
   const ladderOf = (gradeId: string) => ladders.find((l) => l.grades.some((g) => g.id === gradeId))
   const poleIds = poles.map((p) => p.id)
   const still = layoutHierarchy(ladders, poleIds)
-  // Pendant le glissement, les cartes prises suivent la souris.
-  const layout = drag?.cards
-    ? layoutHierarchy(
-        ladders.map((l) => {
-          const box = still.cards.find((c) => c.id === l.id)
-          const held = drag.cards?.includes(l.id)
-          return { ...l, x: (box?.x ?? 0) + (held ? drag.dx : 0), y: (box?.y ?? 0) + (held ? drag.dy : 0) }
-        }),
-        poleIds
-      )
-    : still
+  // Une carte tenue suit la souris. Dès que la souris se pose, les autres
+  // s'écartent et sa place apparaît en pointillés, comme des icônes qu'on range.
+  const placed = ladders.map((l) => {
+    const box = still.cards.find((c) => c.id === l.id)
+    return { ...l, x: box?.x ?? 0, y: box?.y ?? 0 }
+  })
+  const slots = drag?.cards && drag.rest && !drag.target ? landing(joined(placed, drag), drag.cards, drag.dx, drag.dy) : null
+  const layout = !drag?.cards
+    ? still
+    : slots
+      ? layoutHierarchy(joined(ladders, drag).map((l) => ({ ...l, ...slots.get(l.id) })), poleIds, drag.cards)
+      : layoutHierarchy(
+          placed.map((l) => (drag.cards?.includes(l.id) ? { ...l, x: l.x + drag.dx, y: l.y + drag.dy } : l)),
+          poleIds,
+          null
+        )
+  /** Une carte tenue reste sous la souris, même quand sa place est montrée ailleurs. */
+  const float = <T extends { id: string; x: number; y: number }>(item: T, from: T[], ladderId: string): T => {
+    const origin = slots && drag?.cards?.includes(ladderId) ? from.find((o) => o.id === item.id) : undefined
+    return origin && drag ? { ...item, x: origin.x + drag.dx, y: origin.y + drag.dy } : item
+  }
   const poleOf = new Map(poles.map((p) => [p.id, p]))
   // Un élément disparu (annulation, abandon) n'est plus sélectionné.
   const selected = picked && (picked.kind === "grade" ? grades : poleOf).has(picked.id) ? picked : null
@@ -254,10 +286,12 @@ export function Hierarchy(props: HierarchyProps) {
   }, [])
 
   const row = selected?.kind === "grade" ? layout.rows.find((r) => r.id === selected.id) : undefined
-  const rowX = row?.x
-  const rowY = row?.y
+  const poleBox = selected?.kind === "pole" ? layout.poles.find((b) => b.poleId === selected.id) : undefined
+  const isPole = poleBox !== undefined
+  const rowX = (row ?? poleBox)?.x
+  const rowY = (row ?? poleBox)?.y
   useEffect(() => {
-    // Le grade qu'on vient d'ajouter ou d'atteindre au clavier reste à l'écran.
+    // Ce qu'on sélectionne reste à l'écran, avec la place de sa barre d'actions.
     if (rowX === undefined || rowY === undefined) return
     setCamera((c) => {
       const box = canvas.current?.getBoundingClientRect()
@@ -265,10 +299,12 @@ export function Hierarchy(props: HierarchyProps) {
       const left = c.x + rowX * c.zoom, right = left + CHART.card * c.zoom
       const top = c.y + rowY * c.zoom, bottom = top + CHART.row * c.zoom
       const dx = left < 16 ? 16 - left : right > box.width - 48 ? Math.max(box.width - 48 - right, 16 - left) : 0
-      const dy = top < 128 ? 128 - top : bottom > box.height - 96 ? box.height - 96 - bottom : 0
+      // Sur mobile, la barre d'un pôle tient sur deux lignes.
+      const above = isPole && box.width < 640 ? 172 : 128
+      const dy = top < above ? above - top : bottom > box.height - 96 ? box.height - 96 - bottom : 0
       return dx || dy ? { ...c, x: c.x + dx, y: c.y + dy } : c
     })
-  }, [rowX, rowY, selected?.id])
+  }, [rowX, rowY, isPole, selected?.id])
 
   const focusCanvas = () => canvas.current?.focus({ preventScroll: true })
   const select = (next: Selection) => {
@@ -337,6 +373,7 @@ export function Hierarchy(props: HierarchyProps) {
     if (cards && !cards.length) return
     const origin = { x: event.clientX, y: event.clientY }
     // Alt ne change que la position : ni responsable, ni pôle.
+    let resting = 0
     const alone = !id && event.altKey
     const allowed = (target: string) => (id ? props.canDrop(id, target) : single && cards ? props.canDropCard(cards[0], target) : false)
     moved.current = false
@@ -366,10 +403,20 @@ export function Hierarchy(props: HierarchyProps) {
             next.hint = labels.dropPole(poleOf.get(pole)?.name ?? "")
           }
         }
+        // Un petit tremblement ne remet pas les voisines en place.
+        const rest = dragRef.current?.rest
+        if (rest && !next.target && Math.hypot(e.clientX - rest.x, e.clientY - rest.y) < 14) next.rest = rest
         dragRef.current = next
         setDrag(next)
+        window.clearTimeout(resting)
+        resting = window.setTimeout(() => {
+          if (!dragRef.current) return
+          dragRef.current = { ...dragRef.current, rest: { x: e.clientX, y: e.clientY } }
+          setDrag(dragRef.current)
+        }, 140)
       },
       (dropped) => {
+        window.clearTimeout(resting)
         const done = dragRef.current
         dragRef.current = null
         setDrag(null)
@@ -462,6 +509,19 @@ export function Hierarchy(props: HierarchyProps) {
     </Popover>
   )
 
+  /** Liste qui reste ouverte : on y coche ou ajoute plusieurs rôles d'affilée. */
+  const manyRoles = (mode: "poleGrades" | "poleRoles" | "teamRoles", trigger: ReactNode, hint: string, list: { roles: Role[]; selected?: string[]; onSelect: (id: string) => void }) => (
+    <Popover open={adding === mode} onOpenChange={(open) => setAdding(open ? mode : null)}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent align="start" className="w-72 gap-0 p-0">
+        <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">{hint}</p>
+        <RoleChoice {...list} max={list.selected && props.maxCommon} />
+      </PopoverContent>
+    </Popover>
+  )
+  const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter((r) => r !== id) : [...list, id])
+  const count = (list: string[]) => list.length > 0 && <span className="text-muted-foreground tabular-nums">{list.length}</span>
+
   const handle = (mode: HierarchyDrop, x: number, y: number) => (
     <div key={mode} data-tools className="absolute top-0 left-0 z-20 animate-in duration-150 fade-in-0 zoom-in-75 motion-reduce:animate-none" style={{ translate: `${x - 14}px ${y - 14}px` }}>
       {chooseRole(
@@ -529,8 +589,8 @@ export function Hierarchy(props: HierarchyProps) {
   const toolbar = (x: number, top: number, bottom: number, children: ReactNode) => (
     <div
       data-tools
-      className={cn(PANEL, "absolute top-0 left-0 z-30 animate-in duration-150 fade-in-0 motion-reduce:animate-none")}
-      style={{ translate: `${Math.max(x, 8)}px ${top > 116 ? top - 62 : bottom + 22}px` }}
+      className={cn(PANEL, "absolute left-(--x) z-30 w-max max-w-[calc(100%-1rem)] animate-in flex-wrap duration-150 fade-in-0 motion-reduce:animate-none @max-[640px]/kit:left-2")}
+      style={{ ["--x" as string]: `${Math.max(x, 8)}px`, ...(top > 116 ? { top: top - 22, translate: "0 -100%" } : { top: bottom + 22 }) }}
     >
       {children}
     </div>
@@ -546,7 +606,18 @@ export function Hierarchy(props: HierarchyProps) {
       const p = at(box.x, box.y)
       return toolbar(p.x, p.y + 6, p.y + CHART.poleTop * view.zoom, (
         <>
-          <ColorPicker value={pole.color} onChange={(color) => color && props.onPole(pole.id, { color })} />
+          <div className="w-36">
+            <ColorPicker value={pole.color} onChange={(color) => color && props.onPole(pole.id, { color })} />
+          </div>
+          {manyRoles("poleGrades", (
+            <Button type="button" variant="ghost" size="sm" disabled={full} title={labels.full}>
+              <AddIcon data-icon="inline-start" />
+              {labels.addToPole}
+            </Button>
+          ), labels.addToPoleHint, { roles: props.roles, onSelect: (id) => props.onAddToPole(pole.id, id) })}
+          {manyRoles("poleRoles", (
+            <Button type="button" variant="ghost" size="sm">{labels.poleRoles}{count(pole.roles)}</Button>
+          ), labels.poleRolesHint, { roles: props.commonChoices(pole.id), selected: pole.roles, onSelect: (id) => props.onPole(pole.id, { roles: toggled(pole.roles, id) }) })}
           <Tool icon={TrashIcon} label={labels.removePole} onClick={remove} />
         </>
       ))
@@ -576,6 +647,10 @@ export function Hierarchy(props: HierarchyProps) {
       const pole = poleOf.get(menuOn.id)
       return (
         <>
+          <ContextMenuItem disabled={full} onSelect={later(() => { select(menuOn); setAdding("poleGrades") })}><AddIcon />{labels.addToPole}</ContextMenuItem>
+          <ContextMenuItem onSelect={later(() => { select(menuOn); setAdding("poleRoles") })}><UsersIcon />{labels.poleRoles}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => props.onSortPole(menuOn.id)}><SortIcon />{labels.sortPole}</ContextMenuItem>
+          <ContextMenuSeparator />
           <ContextMenuItem onSelect={later(() => select(menuOn))}><EditIcon />{labels.rename}</ContextMenuItem>
           <ContextMenuSub>
             <ContextMenuSubTrigger><PaletteIcon />{labels.color}</ContextMenuSubTrigger>
@@ -755,7 +830,7 @@ export function Hierarchy(props: HierarchyProps) {
         select(on?.kind === "grade" ? on : null)
       }}
       className={cn(
-        "relative h-[calc(100dvh-15rem)] min-h-[440px] touch-none overflow-hidden rounded-3xl bg-background outline-none select-none",
+        "relative h-[calc(100dvh-15rem)] min-h-[440px] touch-none overflow-clip rounded-3xl bg-background outline-none select-none",
         panning ? "cursor-grabbing" : "cursor-grab"
       )}
       style={{
@@ -774,7 +849,7 @@ export function Hierarchy(props: HierarchyProps) {
             data-pole={box.poleId}
             data-held={box.roots.some(held) || undefined}
             onPointerDown={startDrag({ cards: [...new Set(box.roots.flatMap(props.family))] })}
-            className={cn("absolute top-0 left-0 cursor-grab rounded-3xl", drag?.cards ? "" : MOVE, (drag?.pole === box.poleId || selected?.id === box.poleId) && "ring-2 ring-primary dark:ring-ring")}
+            className={cn("absolute top-0 left-0 cursor-grab rounded-3xl", drag?.cards && !slots ? "" : MOVE, (drag?.pole === box.poleId || selected?.id === box.poleId) && "ring-2 ring-primary dark:ring-ring")}
             style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h, backgroundColor: tint(poleOf.get(box.poleId)?.color ?? "gray", 14) }}
           >
             {poleTitle(box.poleId)}
@@ -787,13 +862,21 @@ export function Hierarchy(props: HierarchyProps) {
               key={w.id}
               d={w.d}
               fill="none"
-              className={cn("stroke-foreground/20", !drag?.cards && "transition-[d] duration-200 ease-out motion-reduce:transition-none")}
+              className={cn("stroke-foreground/20", (!drag?.cards || slots) && "transition-[d] duration-200 ease-out motion-reduce:transition-none")}
               style={{ d: `path("${w.d}")` }}
               strokeWidth={2}
             />
           ))}
         </svg>
-        {layout.cards.map((c) => (
+        {slots && layout.cards.filter((c) => held(c.id)).map((c) => (
+          <div
+            key={`slot-${c.id}`}
+            aria-hidden
+            className="absolute top-0 left-0 animate-in rounded-2xl border-2 border-dashed border-primary/60 bg-primary/5 duration-150 fade-in-0 motion-reduce:animate-none dark:border-ring"
+            style={{ transform: `translate(${c.x}px, ${c.y}px)`, width: c.w, height: c.h }}
+          />
+        ))}
+        {layout.cards.map((c) => float(c, still.cards, c.id)).map((c) => (
           <div
             key={c.id}
             aria-hidden
@@ -803,7 +886,7 @@ export function Hierarchy(props: HierarchyProps) {
           />
         ))}
         {/* Une ligne par grade, à part des cartes : elle glisse d'une carte à l'autre. */}
-        {[...layout.rows].sort((a, b) => a.id.localeCompare(b.id)).map((r) => (
+        {layout.rows.map((r) => float(r, still.rows, r.ladder)).sort((a, b) => a.id.localeCompare(b.id)).map((r) => (
           <div key={r.id} data-held={held(r.ladder) || undefined} className={cn("absolute top-0 left-0", motion(r.ladder), held(r.ladder) && "z-10", held(r.ladder) && drag?.target && "opacity-50")} style={{ transform: `translate(${r.x}px, ${r.y}px)`, width: CHART.card }}>
             {gradeRow(grades.get(r.id) as HierarchyGrade, r.follows)}
           </div>
@@ -828,6 +911,13 @@ export function Hierarchy(props: HierarchyProps) {
           <PaletteSwatchIcon data-icon="inline-start" />
           {labels.addPole}
         </Button>
+        {manyRoles("teamRoles", (
+          <Button type="button" variant="ghost" size="sm" aria-label={labels.teamRoles}>
+            <UsersIcon data-icon="inline-start" />
+            <span className="@max-[640px]/kit:hidden">{labels.teamRoles}</span>
+            {count(props.teamRoles)}
+          </Button>
+        ), labels.teamRolesHint, { roles: props.commonChoices(null), selected: props.teamRoles, onSelect: (id) => props.onTeamRoles(toggled(props.teamRoles, id)) })}
       </div>
       <div data-tools className={cn(PANEL, "absolute top-3 right-3 z-20")}>
         <Tool icon={UndoIcon} label={labels.undo} disabled={!props.onUndo} onClick={props.onUndo} />
@@ -836,7 +926,9 @@ export function Hierarchy(props: HierarchyProps) {
           <Tool icon={ZoomOutIcon} label={labels.zoomOut} onClick={() => zoomBy(0.8)} />
           <Tool icon={ZoomInIcon} label={labels.zoomIn} onClick={() => zoomBy(1.25)} />
         </span>
-        <Tool icon={TidyIcon} label={labels.tidy} disabled={!props.onTidy} onClick={props.onTidy} />
+        <span className="contents @max-[640px]/kit:hidden">
+          <Tool icon={TidyIcon} label={labels.tidy} disabled={!props.onTidy} onClick={props.onTidy} />
+        </span>
         <Tool icon={FitIcon} label={labels.fit} onClick={() => setCamera(fitted(0))} />
       </div>
 
@@ -893,10 +985,13 @@ function RoleSwap({ open, onOpenChange, label, roles, onSelect, onClosed }: { op
 /** Le nom du pôle, modifiable sur place : Entrée ou un clic ailleurs valide. */
 function PoleName({ name, label, color, onCommit, onDone }: { name: string; label: string; color: string; onCommit: (name: string) => void; onDone: () => void }) {
   const [draft, setDraft] = useState(name)
+  const input = useRef<HTMLInputElement>(null)
+  // Sans défilement : c'est la carte qui se déplace, pas la page.
+  useEffect(() => input.current?.focus({ preventScroll: true }), [])
   const commit = () => draft.trim() && draft.trim() !== name && onCommit(draft.trim())
   return (
     <input
-      autoFocus
+      ref={input}
       aria-label={label}
       value={draft}
       maxLength={45}

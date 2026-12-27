@@ -4,6 +4,8 @@ export interface StaffPole {
   id: string
   name: string
   color: number | null
+  /** Donnés à toute personne qui a un poste dans le pôle. */
+  role_ids: string[]
 }
 
 export interface StaffGrade {
@@ -26,7 +28,8 @@ export interface StaffLadder {
 export interface StaffConfig {
   poles: StaffPole[]
   ladders: StaffLadder[]
-  staff_role_id: string | null
+  /** Donnés à toute personne qui a un poste. */
+  staff_role_ids: string[]
   ranks: {
     enabled: boolean
     announce_channel_id: string | null

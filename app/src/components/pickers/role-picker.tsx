@@ -130,16 +130,22 @@ function RoleList({
 }
 
 /** La liste seule, à poser dans un `Popover` déjà ouvert (carte mentale). */
-export function RoleChoice({ roles, onSelect }: { roles: Role[]; onSelect: (id: string) => void }) {
+export function RoleChoice({ roles, selected = [], max, onSelect }: {
+  roles: Role[]
+  /** Choix multiple : `onSelect` coche ou décoche. */
+  selected?: string[]
+  max?: number
+  onSelect: (id: string) => void
+}) {
   const { selectable } = useSelectableRoles(roles, false)
   return (
     <RoleList
       roles={selectable}
-      selected={[]}
-      unknown={[]}
+      selected={selected}
+      unknown={selected.filter((id) => !roles.some((r) => r.id === id))}
       onSelect={onSelect}
-      onSelectUnknown={() => {}}
-      isDisabled={() => false}
+      onSelectUnknown={onSelect}
+      isDisabled={(r) => max !== undefined && selected.length >= max && !selected.includes(r.id)}
     />
   )
 }

@@ -3047,7 +3047,14 @@
         "detach": "Sortir de la carte",
         "color": "Couleur",
         "rename": "Renommer",
-        "tidy": "Ranger automatiquement"
+        "tidy": "Ranger automatiquement",
+        "addToPole": "Ajouter des grades",
+        "addToPoleHint": "Placés dans l'ordre des rôles Discord. Vous pourrez les déplacer.",
+        "sortPole": "Ranger dans l'ordre de Discord",
+        "teamRoles": "Rôles de l'équipe",
+        "teamRolesHint": "Donnés à tout le staff, retirés à la sortie de l'équipe.",
+        "poleRoles": "Rôles communs",
+        "poleRolesHint": "Donnés à tout le pôle, retirés à la sortie du pôle."
       },
       "ranks": {
         "title": "Rangs",
@@ -3059,10 +3066,7 @@
         "logChannel": "Salon de journal",
         "none": "Aucun",
         "notify": "Prévenir la personne en message privé",
-        "reason": "Motif obligatoire",
-        "staffRole": "Rôle commun",
-        "staffRoleHint": "Donné avec le premier poste, retiré avec le dernier",
-        "noRole": "Aucun rôle"
+        "reason": "Motif obligatoire"
       },
       "absences": {
         "title": "Absences",
