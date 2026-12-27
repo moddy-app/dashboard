@@ -7,6 +7,7 @@ import { GuildOverviewPage } from "@/pages/GuildOverviewPage"
 import { GuildCasesPage } from "@/pages/GuildCasesPage"
 import { GuildTicketsPage } from "@/pages/GuildTicketsPage"
 import { GuildAppealsPage } from "@/pages/GuildAppealsPage"
+import { GuildMessagesPage } from "@/pages/GuildMessagesPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
@@ -41,6 +42,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
   { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
   { path: "servers/:guildId/surveillance", element: <GuildSurveillancePage /> },
+  { path: "servers/:guildId/messages", element: <GuildMessagesPage /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },

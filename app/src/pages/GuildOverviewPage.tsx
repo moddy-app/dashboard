@@ -7,6 +7,7 @@ import {
   CatalogGrid,
   CatalogPage,
   Figures,
+  FiguresSkeleton,
   LinkRow,
   ListRow,
   Person,
@@ -86,7 +87,7 @@ export function GuildOverviewPage() {
   // pu perdre sa précision (snowflake lu en nombre).
   const listed = guilds.find((g) => String(g.id) === selectedGuildId)
   const name = guildDetail?.name ?? listed?.name ?? t("dashboard.breadcrumb.overview")
-  if (isLoadingGuild || !guildDetail || !selectedGuildId) return <CatalogPage title={name} loading />
+  if (isLoadingGuild || !guildDetail || !selectedGuildId) return <CatalogPage title={name} image={{ src: selectedGuildId ? getGuildIconUrl(selectedGuildId, listed?.icon ?? null) : null }} figures={<FiguresSkeleton count={2} />} loading />
 
   const base = `/servers/${selectedGuildId}`
   // `/discord` ne renvoie pas les attributs : ils viennent de la liste des serveurs.
@@ -147,7 +148,7 @@ export function GuildOverviewPage() {
       )}
 
       {yours.length > 0 && (
-        <CatalogGrid title={t("guildOverview.modules.yours")}>
+      <CatalogGrid title={t("guildOverview.modules.yours")}>
           {yours.map(({ def, status }) => (
             <CatalogCard
               key={def.id}
@@ -157,7 +158,7 @@ export function GuildOverviewPage() {
               status={<Status tone={TONE[status]} label={t(`modules.status.${status}`)} />}
             />
           ))}
-        </CatalogGrid>
+      </CatalogGrid>
       )}
 
       {others.length > 0 && (

@@ -7,6 +7,7 @@ import {
   CasesIcon,
   CrownIcon,
   FormsIcon,
+  MessageIcon,
   ModulesIcon,
   OverviewIcon,
   SearchIcon,
@@ -125,6 +126,13 @@ export function AppSidebar({
           url: `/servers/${selectedGuildId}/cases`,
           icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
+        },
+        // Les messages perso : une page à part entière, pas un module à activer.
+        {
+          title: t("messages.title"),
+          url: `/servers/${selectedGuildId}/messages`,
+          icon: MessageIcon,
+          isActive: location.pathname === `/servers/${selectedGuildId}/messages`,
         },
         // Les appels reçus, à part de la configuration du module.
         ...(getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured"

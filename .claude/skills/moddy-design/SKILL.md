@@ -34,6 +34,8 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Cadre épais, chargé, multiplication des traits | Barre latérale, onglets et feuille d'un seul tenant |
 | Champ sous son nom | Champ à droite de son nom |
 | Bouton plein ou grand à côté d'un titre de section (« Tout voir ») | Action petite, en texte bleu, posée par le kit |
+| Barre « Modifications non enregistrées » posée sur un éditeur de document | « Enregistrer » dans l'en-tête (`form` d'`EditorPage`) |
+| Squelette de chargement d'une autre forme que la page | Les mêmes boîtes aux mêmes places (`shape` de `CatalogPage` et `ListPage`) |
 | Petits textes gris empilés sous un nom, avec une action en texte (« Sans fin », note, « Lever ») | `RecordRow` : nom et note à gauche, durée et bouton à droite |
 | Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
 | Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |
@@ -77,7 +79,15 @@ Une erreur sur une sous-page se signale aussi sur la ligne qui y mène.
   page toute noire et grise « fait triste » : état en pastille teintée, action en bleu,
   fond légèrement bleuté.
 - **Une seule librairie d'icônes, Lucide**, en noir, jamais en gris.
-- **Animations** : celles de shadcn (fondu, léger zoom, 100 à 200 ms), rien d'autre.
+- **Animations** : celles de shadcn (fondu, léger zoom, 100 à 200 ms), déjà dans le kit.
+  Dans un éditeur, Jules en veut davantage : un élément glisse vers sa nouvelle place,
+  un réglage se déplie (`Reveal`), le panneau glisse vers la sous-page. Toujours pour
+  montrer ce qui vient de changer, jamais en décor, et rien si la personne a réduit
+  les animations.
+- **Un éditeur se manipule** : tout se glisse, et le clic droit propose les mêmes
+  actions que le panneau. Pour choisir parmi des actions, une grille d'icônes
+  (`PickGrid`), puis seulement les réglages de ce qui est choisi : jamais une pile
+  d'interrupteurs.
 - **Un état s'écrit** : point et mot (`Status`), jamais un point seul, sauf
   dans la barre latérale.
 - **Une seule action principale**, et le danger en dernier, seul dans sa carte,

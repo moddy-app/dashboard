@@ -22,6 +22,8 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 | Configurer un module | `ModulePage` (titre, état, pause et réinitialisation viennent du registre ; `resetNote` dit ce que la réinitialisation ne supprime pas) |
 | Autres réglages, page d'édition (`back`) | `SettingsPage` |
 | Consulter des données | `ListPage` + `ListGroup` / `ListRow` (`tag` : ce qui distingue une ligne, à côté du titre ; `form` sur la page si elle s'ouvre depuis des réglages : leur brouillon reste signalé) |
+| Modifier un document tel qu'il sera vu (message Discord) | `EditorPage` + `EditorPanel` : le document à gauche, les réglages de l'élément choisi à droite (fenêtre du bas sur petit écran) ; en-tête d'une ligne : `mode` (`Segmented`, façon de voir) et `tools` (`EditorTools`, `Action iconOnly`) ; `EditorStage` porte le document (`narrow` : largeur d'un téléphone) et sa palette (`EditorDock` / `DockItem`) ; `panelAt` dit de quel côté le panneau glisse ; `form` met « Enregistrer » dans l'en-tête, jamais une barre posée sur le document |
+| Reconnaître des documents à leur allure (messages, modèles) | `CatalogPage` + `Tiles` / `Tile` (`preview` : le document en petit, `menu` : clic droit) ; `shape="tiles"` pour que le chargement leur ressemble |
 | Traiter des dossiers un par un | `SplitPage` + `SplitRow` / `Detail` (voir « Dossiers ») |
 | Paramètres de la personne connectée | `SettingsWindow` |
 | Lire un document hors du cadre (archive de ticket) | `ReaderPage` + `Property` (`related` : ses autres parties, chacune sur sa page) ; `StandalonePage` pour le chargement et les erreurs |
@@ -34,6 +36,10 @@ une grille de 4 px (la racine est à 106,25 %) et poser un fond gris léger.
 Dans une page de réglages : `Section`, puis des lignes `SwitchRow`, `SelectRow`,
 `TextRow`, `ChannelRow(s)`, `RoleRow(s)`, `ColorRow`, `MessageRow`,
 `DiscordMessageRow`, `PreviewRow`, `InfoRow`, `LinkRow`, `ItemRow`, `DangerRow`.
+Un réglage qui en ouvre d'autres les déplie avec `Reveal`. Quelques couleurs fixes :
+`SwatchRow`. Plusieurs choses possibles, dont on ne prend que certaines (ce que fait
+un bouton) : `PickGrid` pour choisir, puis une `StepCard` par choix, avec ses seuls
+réglages, dans `Steps`. Une fenêtre qui montre un document : `ModalPreview`.
 Un aperçu qui suit la saisie (profil du bot) passe par la prop `preview` de la page.
 
 Dans une page de données : `Figures` pour deux à quatre chiffres (`to` ouvre leur
@@ -71,7 +77,8 @@ page sans la dominer :
 - barre repliée, une section (« Modules ») s'ouvre en menu à côté de son icône ;
 - le « + » ouvre la recherche : la page choisie prend un nouvel onglet, ou affiche
   celui où elle est déjà ouverte ;
-- les animations reprennent celles de shadcn (fondu et léger zoom, 100 à 200 ms) et
+- les animations reprennent celles de shadcn (fondu et léger zoom, 100 à 200 ms ; dans un
+  éditeur, jusqu'à 320 ms pour un élément qui change de place) et
   s'effacent si la personne a réduit les animations de son système ;
 - au zoom à deux doigts, le cadre ne se recalcule pas (`useViewportHeight`) ;
 - les modules n'ont pas d'icône dans la barre, et un point n'apparaît que pour

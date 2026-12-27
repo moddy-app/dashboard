@@ -138,7 +138,7 @@ export function addTab(state: TabsState, path: string): TabsState {
 }
 
 /** Paramètres d'URL qui désignent l'élément édité : en changer abandonne le brouillon. */
-const DRAFT_PARAMS = ["item", "message"]
+const DRAFT_PARAMS = ["item", "message", "template"]
 
 /** Une sous-page du même brouillon : rien n'est perdu, on laisse passer. */
 export function keepsDraft(from: Location, to: Location): boolean {
