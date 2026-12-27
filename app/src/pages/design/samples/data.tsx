@@ -351,6 +351,7 @@ export function LauncherSample() {
       person={{ name: "Jules" }}
       title="Bonjour Jules"
       description="Quel serveur voulez-vous gérer ?"
+      refresh={{ label: "Actualiser la liste", onClick: () => undefined, pending: false }}
       search={{ value: query, onChange: setQuery, placeholder: "Rechercher un serveur", onSubmit: () => undefined }}
     >
       <LauncherGrid>

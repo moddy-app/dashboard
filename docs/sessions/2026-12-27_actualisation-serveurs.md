@@ -5,7 +5,7 @@ Actualiser la liste des serveurs à chaque chargement du dashboard et proposer u
 
 ## Fait
 - Chargement de la page : la liste enregistrée s'affiche, puis est réalignée sur Discord en arrière-plan. Au plus une fois toutes les 10 s par navigateur, et jamais juste après une installation.
-- Accueil : bouton « Actualiser la liste ».
+- Accueil : petite icône « Actualiser la liste » après la description (`refresh` de `LauncherPage`), qui tourne pendant l'actualisation. Un premier bouton avec texte a été jugé trop visible.
 - Menu des serveurs, paramètres et écran d'installation : même action, sans recharger la page, donc sans perdre de brouillon. Le résultat est annoncé (actualisée, Discord muet, échec).
 - Un serveur ouvert par son adresse et absent de l'ancienne liste se recharge dès qu'il y entre.
 
