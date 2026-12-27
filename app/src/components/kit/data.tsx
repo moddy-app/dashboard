@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { PersonAvatar, type Tone } from "@/components/kit/elements"
-import { BackIcon, OpenRowIcon } from "@/components/kit/icons"
+import { BackIcon, OpenRowIcon, RefreshIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
 import type { KitIcon, KitPerson } from "@/components/kit/types"
 import { cn } from "@/lib/utils"
@@ -230,9 +231,43 @@ export function CatalogCard({ icon: Icon, title, description, status, to }: Cata
 
 /* ---------------------------------------------------------- page d'accueil */
 
-/** Destinations de la page d'accueil : on les reconnaît à leur image. */
-export function LauncherGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 @[420px]/kit:grid-cols-2 @[680px]/kit:grid-cols-3">{children}</div>
+interface RefreshActionProps {
+  label: string
+  onClick: () => void
+  pending: boolean
+}
+
+/** Actualiser une liste : petite icône discrète, qui tourne pendant l'actualisation. */
+export function RefreshAction({ label, onClick, pending }: RefreshActionProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-foreground"
+          aria-label={label}
+          aria-busy={pending}
+          // Pas de `disabled` : l'icône pâlirait à chaque chargement de la page.
+          onClick={pending ? undefined : onClick}
+        >
+          <RefreshIcon className={cn(pending && "animate-spin motion-reduce:animate-none")} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Destinations de la page d'accueil : on les reconnaît à leur image. `refresh` se place après la dernière. */
+export function LauncherGrid({ refresh, children }: { refresh?: RefreshActionProps; children: ReactNode }) {
+  return (
+    <div className={cn("flex flex-col items-center", space.heading)}>
+      <div className="grid w-full grid-cols-1 gap-3 @[420px]/kit:grid-cols-2 @[680px]/kit:grid-cols-3">{children}</div>
+      {refresh && <RefreshAction {...refresh} />}
+    </div>
+  )
 }
 
 interface LauncherTileProps {

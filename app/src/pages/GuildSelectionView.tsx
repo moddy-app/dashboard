@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router-dom"
 
-import { Action, EmptyState, LauncherGrid, LauncherPage, LauncherTile, LinkRow, Section, Status, Tag } from "@/components/kit"
+import { Action, EmptyState, LauncherGrid, LauncherPage, LauncherTile, LinkRow, RefreshAction, Section, Status, Tag } from "@/components/kit"
 import { AddIcon, CrownIcon, SearchIcon, ServersIcon } from "@/components/kit/icons"
 import { SanctionNotice } from "@/components/violations/sanction-notice"
 import { VerifiedBadge } from "@/components/verified-badge"
@@ -33,13 +33,13 @@ export function GuildSelectionView() {
   const found = servers.filter((s) => plain(s.name ?? "").includes(plain(query.trim())))
   const invite = () => window.open(INVITE_URL, "_blank", "noopener,noreferrer")
   const name = getDisplayName(user)
+  const refresh = { label: t("teamSwitcher.refreshServers"), onClick: refreshGuildList, pending: isRefreshingGuilds }
 
   return (
     <LauncherPage
       person={{ name, image: getAvatarUrl(user.user_id, user.avatar, user.avatar_url) }}
       title={t("guildSelection.greeting", { name })}
       description={t(servers.length > 0 ? "guildSelection.description" : "guildSelection.descriptionEmpty")}
-      refresh={{ label: t("teamSwitcher.refreshServers"), onClick: refreshGuildList, pending: isRefreshingGuilds }}
       search={
         servers.length >= SEARCH_FROM
           ? {
@@ -60,12 +60,17 @@ export function GuildSelectionView() {
           icon={ServersIcon}
           title={t("dashboard.noServer.title")}
           description={t("dashboard.noServer.description")}
-          action={<Action icon={AddIcon} label={t("dashboard.noServer.addModdy")} onClick={invite} />}
+          action={
+            <>
+              <Action icon={AddIcon} label={t("dashboard.noServer.addModdy")} onClick={invite} />
+              <RefreshAction {...refresh} />
+            </>
+          }
         />
       ) : found.length === 0 ? (
         <EmptyState icon={SearchIcon} title={t("guildSelection.noMatch", { query: query.trim() })} />
       ) : (
-        <LauncherGrid>
+        <LauncherGrid refresh={refresh}>
           {found.map(({ id, name: title, icon, level }) => {
             const kind = resolveVerifiedKind(attributes.get(id), undefined)
             const restricted = level === "suspended" || level === "limited"

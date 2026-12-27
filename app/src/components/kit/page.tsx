@@ -13,10 +13,9 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { UnsavedBar } from "@/components/unsaved-bar"
 import { Notice, PersonAvatar } from "@/components/kit/elements"
-import { BackIcon, ErrorIcon, RefreshIcon, SearchIcon } from "@/components/kit/icons"
+import { BackIcon, ErrorIcon, SearchIcon } from "@/components/kit/icons"
 import { space } from "@/components/kit/space"
 import type { KitBack, KitForm, KitIcon, KitPerson, KitPrimaryAction } from "@/components/kit/types"
 import { useTrail } from "@/contexts/WorkspaceContext"
@@ -387,14 +386,12 @@ interface LauncherPageProps {
   primary?: KitPrimaryAction
   /** `<Action>`, à côté du bouton principal. */
   actions?: ReactNode
-  /** Petite icône après la description, qui tourne pendant l'actualisation. */
-  refresh?: { label: string; onClick: () => void; pending: boolean }
   /** `<LauncherGrid>` puis des `<Section>`. */
   children: ReactNode
 }
 
 /** Page d'arrivée : qui l'on est, puis où l'on va. */
-export function LauncherPage({ title, description, person, search, primary, actions, refresh, children }: LauncherPageProps) {
+export function LauncherPage({ title, description, person, search, primary, actions, children }: LauncherPageProps) {
   return (
     <PageRoot>
       <div className={cn("mx-auto flex max-w-[784px] flex-col", space.page, space.sections)}>
@@ -402,29 +399,7 @@ export function LauncherPage({ title, description, person, search, primary, acti
           <PersonAvatar {...person} size="hero" />
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl leading-9 font-medium text-balance">{title}</h1>
-            <p className="text-base text-pretty text-muted-foreground">
-              {description}
-              {refresh && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      // Marges négatives : le bouton ne change pas la hauteur de la ligne.
-                      className="-my-2 ml-1 align-middle text-foreground"
-                      aria-label={refresh.label}
-                      aria-busy={refresh.pending}
-                      // Pas de `disabled` : l'icône pâlirait à chaque chargement de la page.
-                      onClick={refresh.pending ? undefined : refresh.onClick}
-                    >
-                      <RefreshIcon className={cn(refresh.pending && "animate-spin motion-reduce:animate-none")} />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{refresh.label}</TooltipContent>
-                </Tooltip>
-              )}
-            </p>
+            <p className="text-base text-pretty text-muted-foreground">{description}</p>
           </div>
           {(primary || actions) && (
             <div className={cn("flex flex-wrap items-center justify-center", space.group)}>
