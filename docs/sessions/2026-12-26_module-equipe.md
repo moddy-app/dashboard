@@ -18,3 +18,10 @@
 ## Icône du module Équipe
 
 À la demande de Jules, le module utilise Material `construction` (deux outils croisés), absent de Lucide : seule exception, dans `components/kit/construction-icon.tsx`.
+
+## 2026-12-27 : la hiérarchie devient une carte mentale
+
+- Fenêtres `GradeModal`, `PoleModal` et `Fiche` supprimées : ajout par « + » autour du grade, barre d'actions, clic droit, pôle renommé sur place, clavier, annuler / rétablir.
+- Placement libre : `ladders[].x/y` (facultatifs, acceptés par le backend et le bot). Le premier déplacement fige toutes les cartes (`freeze`), « Ranger automatiquement » les efface (`tidy`), une carte qui grandit pousse celles du dessous (`settle`).
+- Testé dans Chromium avec une API fictive (clair, sombre, 390 px), corps du `PUT` contrôlé. Pas testé : vrai serveur, appui long sur un vrai téléphone.
+- Déployer bot et backend avant le dashboard, sinon les positions sont perdues à l'enregistrement.

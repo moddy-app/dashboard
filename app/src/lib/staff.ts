@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/auth"
+import { CHART, isFree, layoutHierarchy } from "@/components/kit/hierarchy-layout"
 import type { Role } from "@/types/api"
 import type { StaffConfig, StaffGrade, StaffLadder } from "@/types/staff"
 
@@ -26,6 +27,7 @@ export function normalizeStaffConfig(raw: unknown): StaffConfig {
           pole_id: id(ladder.pole_id),
           manager_grade_id: id(ladder.manager_grade_id),
           grades: list(ladder.grades).map((g) => ({ id: String(rec(g).id), role_id: String(rec(g).role_id) })),
+          ...(typeof ladder.x === "number" && typeof ladder.y === "number" ? { x: ladder.x, y: ladder.y } : {}),
         }
       })
       .filter((l) => l.grades.length > 0),
@@ -133,6 +135,95 @@ export function moveGrade(config: StaffConfig, gradeId: string, targetId: string
     })
   }
   return paintPole({ ...config, ladders }, gradeId, pole)
+}
+
+/** Nouveau grade autour de `targetId`, ou en branche à part. Rend aussi son id. */
+export function placeGrade(config: StaffConfig, roleId: string, place: { mode: DropMode; targetId: string } | null) {
+  const next = addGrade(config, roleId, { managerId: null, poleId: null })
+  const gradeId = next.ladders[next.ladders.length - 1].grades[0].id
+  return { gradeId, config: place ? moveGrade(next, gradeId, place.targetId, place.mode) : next }
+}
+
+export const setGradeRole = (config: StaffConfig, gradeId: string, roleId: string): StaffConfig => ({
+  ...config,
+  ladders: config.ladders.map((l) => ({ ...l, grades: l.grades.map((g) => (g.id === gradeId ? { ...g, role_id: roleId } : g)) })),
+})
+
+/** Toute une progression, d'un geste : gérée par la cible, ou accolée à elle. */
+export function moveLadder(config: StaffConfig, ladderId: string, targetId: string, mode: DropMode): StaffConfig {
+  const moved = config.ladders.find((l) => l.id === ladderId)
+  const host = findGrade(config, targetId)
+  if (!moved || !host || !canDropLadder(config, ladderId, targetId)) return config
+  const pole = host.ladder.pole_id ?? moved.pole_id
+  if (mode === "child") {
+    const last = { ...moved, manager_grade_id: targetId }
+    return setPole({ ...config, ladders: [...config.ladders.filter((l) => l !== moved), last] }, moved.grades[0].id, pole)
+  }
+  const at = host.index + (mode === "below" ? 1 : 0)
+  const ladders = config.ladders
+    .filter((l) => l !== moved)
+    .map((l) => (l === host.ladder ? { ...l, grades: [...l.grades.slice(0, at), ...moved.grades, ...l.grades.slice(at)] } : l))
+  return moved.grades.reduce((c, g) => paintPole(c, g.id, pole), { ...config, ladders })
+}
+
+export function canDropLadder(config: StaffConfig, ladderId: string, targetId: string): boolean {
+  const own = config.ladders.find((l) => l.id === ladderId)?.grades ?? []
+  return own.every((g) => canDrop(config, g.id, targetId))
+}
+
+/** Une progression et tout ce qui en dépend : elles se déplacent ensemble. */
+export function ladderFamily(config: StaffConfig, ladderId: string): string[] {
+  const ladder = config.ladders.find((l) => l.id === ladderId)
+  return ladder ? [ladderId, ...ladder.grades.flatMap((g) => laddersUnder(config, g.id).map((l) => l.id))] : []
+}
+
+const layoutOf = (config: StaffConfig) =>
+  layoutHierarchy(config.ladders.map((l) => ({ ...l, poleId: l.pole_id, managerId: l.manager_grade_id })), [])
+
+export const placedByHand = (config: StaffConfig): boolean => isFree(config.ladders)
+
+/** Fige la position de chaque carte : à partir de là, le placement est libre. */
+export function freeze(config: StaffConfig): StaffConfig {
+  const at = new Map(layoutOf(config).cards.map((c) => [c.id, c]))
+  return { ...config, ladders: config.ladders.map((l) => ({ ...l, x: Math.round(at.get(l.id)?.x ?? 0), y: Math.round(at.get(l.id)?.y ?? 0) })) }
+}
+
+export const shiftLadders = (config: StaffConfig, ids: string[], dx: number, dy: number): StaffConfig => {
+  const fixed = freeze(config)
+  return { ...fixed, ladders: fixed.ladders.map((l) => (ids.includes(l.id) ? { ...l, x: Math.round((l.x ?? 0) + dx), y: Math.round((l.y ?? 0) + dy) } : l)) }
+}
+
+export function putGrade(config: StaffConfig, gradeId: string, point: { x: number; y: number }): StaffConfig {
+  const ladderId = findGrade(config, gradeId)?.ladder.id
+  const fixed = freeze(config)
+  return { ...fixed, ladders: fixed.ladders.map((l) => (l.id === ladderId ? { ...l, x: Math.round(point.x), y: Math.round(point.y) } : l)) }
+}
+
+/** Retour au placement automatique. */
+export const tidy = (config: StaffConfig): StaffConfig => ({
+  ...config,
+  ladders: config.ladders.map(({ id, pole_id, manager_grade_id, grades }) => ({ id, pole_id, manager_grade_id, grades })),
+})
+
+/**
+ * Après un changement en placement libre : une carte qui a grandi pousse celles
+ * qu'elle recouvrirait, et les nouvelles cartes gardent la place qu'on leur a trouvée.
+ */
+export function settle(previous: StaffConfig, next: StaffConfig): StaffConfig {
+  if (!isFree(next.ladders)) return next
+  const before = new Map(previous.ladders.map((l) => [l.id, l.grades.length]))
+  let result = freeze(next)
+  for (const grown of result.ladders) {
+    const extra = grown.grades.length - (before.get(grown.id) ?? grown.grades.length)
+    if (extra <= 0) continue
+    const x = grown.x ?? 0
+    const oldBottom = (grown.y ?? 0) + (grown.grades.length - extra) * CHART.row
+    const below = result.ladders.filter((l) => l.id !== grown.id && Math.abs((l.x ?? 0) - x) < CHART.card && (l.y ?? 0) >= oldBottom)
+    const room = Math.min(...below.map((l) => l.y ?? 0)) - oldBottom
+    const push = extra * CHART.row + CHART.gap - room
+    if (below.length && push > 0) result = shiftLadders(result, below.map((l) => l.id), 0, push)
+  }
+  return result
 }
 
 /** Une branche à part, gérée par `managerId` ; un grade seul quitte sa progression. */

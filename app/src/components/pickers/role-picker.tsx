@@ -129,6 +129,21 @@ function RoleList({
   )
 }
 
+/** La liste seule, à poser dans un `Popover` déjà ouvert (carte mentale). */
+export function RoleChoice({ roles, onSelect }: { roles: Role[]; onSelect: (id: string) => void }) {
+  const { selectable } = useSelectableRoles(roles, false)
+  return (
+    <RoleList
+      roles={selectable}
+      selected={[]}
+      unknown={[]}
+      onSelect={onSelect}
+      onSelectUnknown={() => {}}
+      isDisabled={() => false}
+    />
+  )
+}
+
 export interface RolePickerProps extends BaseRoleProps {
   value: string | null
   onChange: (value: string | null) => void

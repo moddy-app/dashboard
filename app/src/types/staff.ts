@@ -18,6 +18,9 @@ export interface StaffLadder {
   manager_grade_id: string | null
   /** Du plus haut au plus bas. */
   grades: StaffGrade[]
+  /** Position sur la carte ; absente tant que le placement est automatique. */
+  x?: number
+  y?: number
 }
 
 export interface StaffConfig {

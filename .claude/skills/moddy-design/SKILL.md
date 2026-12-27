@@ -38,6 +38,7 @@ Chacun de ces points a été rejeté par Jules sur une vraie page.
 | Page presque vide pour un simple choix ou un petit formulaire | Fenêtre (`Modal`). Jules les encourage pour les actions courtes |
 | Fenêtre remplie comme une page (titres de section, compteurs), ou au contraire à plat, sans encadrés | Fond gris léger, `ModalText` encadré, réglages regroupés dans la carte de `ModalFields`, page floutée derrière |
 | Fenêtre à rallonge, ou panneau latéral, pour régler un élément complet | Sa propre page, avec retour |
+| Sur un schéma (organigramme), une fenêtre pour chaque action, un placement imposé | Agir directement dessus, comme dans un outil de carte mentale : « + » autour de l'élément, clic droit, nom modifiable sur place, position libre |
 | Écran de chargement travaillé (logo, phrases) | Un simple `Spinner` centré |
 | Icônes grises, ou venant de plusieurs librairies | Lucide, noires |
 | Paramètres du compte en onglets | `SettingsWindow` : menu à gauche, une section à droite (modèle shadcn `sidebar-13`) |

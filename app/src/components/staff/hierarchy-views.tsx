@@ -1,53 +1,43 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import {
-  Action,
-  ColorRow,
-  DangerRow,
-  EmptyState,
-  Hierarchy,
-  InfoRow,
-  Modal,
-  ModalFields,
-  ModalOption,
-  Notice,
-  PrimaryAction,
-  RoleRow,
-  SelectRow,
-  SettingsPage,
-  TextRow,
-  type HierarchyMenuItem,
-  type SettingsPageProps,
-} from "@/components/kit"
-import { AddIcon, ArrowDownIcon, ArrowUpIcon, ManagerIcon, PaletteSwatchIcon, TeamIcon, TrashIcon } from "@/components/kit/icons"
+import { Action, EmptyState, Hierarchy, PrimaryAction, SettingsPage, type SettingsPageProps } from "@/components/kit"
+import { TeamIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import {
-  addGrade,
   allGrades,
   canDrop,
+  canDropLadder,
   exampleHierarchy,
-  findGrade,
-  gradesUnder,
+  freeze,
+  ladderFamily,
   moveGrade,
+  moveLadder,
   newStaffId,
+  placedByHand,
+  placeGrade,
+  putGrade,
   removeGrade,
   removePole,
+  setGradeRole,
   setManager,
   setPole,
+  settle,
   shiftGrade,
+  shiftLadders,
   STAFF_LIMITS,
+  tidy,
 } from "@/lib/staff"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { getTeamMembers } from "@/services/team"
-import { roleColorToHex, type Role } from "@/types/api"
+import { roleColorToHex } from "@/types/api"
 import type { StaffConfig, StaffPole, TeamMember } from "@/types/staff"
 
 const E = "modules.staff.hierarchy"
 const POLE_COLORS = [0x22a566, 0x2f74e6, 0xd9553b, 0x8a56d8, 0xc98a0e]
 
-const poleHex = (pole: StaffPole, index: number) =>
-  `#${(pole.color ?? POLE_COLORS[index % POLE_COLORS.length]).toString(16).padStart(6, "0")}`
+const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`
+const poleHex = (pole: StaffPole, index: number) => hex(pole.color ?? POLE_COLORS[index % POLE_COLORS.length])
 
 interface Props {
   config: StaffConfig
@@ -57,15 +47,16 @@ interface Props {
   back: SettingsPageProps["back"]
 }
 
-type Open = { kind: "add" } | { kind: "grade" } | { kind: "newGrade" } | { kind: "pole"; id: string | null } | { kind: "fiche"; id: string } | null
-
 export function HierarchyView({ config, onChange, form, notice, back }: Props) {
   const { t } = useTranslation()
   // Au doigt, tout passe par le menu « … » : rien à glisser.
   const touch = useMediaQuery("(pointer: coarse)")
   const { roles, selectedGuildId } = useGuildContext()
   const guildId = selectedGuildId as string
-  const [open, setOpen] = useState<Open>(null)
+  const [past, setPast] = useState<StaffConfig[]>([])
+  const [future, setFuture] = useState<StaffConfig[]>([])
+  // Carte vide, commencée à la main.
+  const [started, setStarted] = useState(false)
   const [members, setMembers] = useState<TeamMember[] | null>(null)
 
   useEffect(() => {
@@ -79,10 +70,8 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
 
   const role = (id: string) => roles.find((r) => String(r.id) === id)
   const botTop = roles.find((r) => String(r.tags?.bot_id ?? "") === import.meta.env.VITE_DISCORD_CLIENT_ID)?.position
-  const nameOf = (gradeId: string) => {
-    const found = findGrade(config, gradeId)
-    return found ? (role(found.grade.role_id)?.name ?? t(`${E}.missingRole`)) : ""
-  }
+  const used = new Set(allGrades(config).map((g) => g.role_id))
+  const free = roles.filter((r) => String(r.id) !== guildId && !r.managed && !used.has(String(r.id)))
   const count = (gradeIds: Set<string>) =>
     members ? members.filter((m) => m.posts.some((p) => gradeIds.has(p.grade_id))).length : undefined
 
@@ -90,8 +79,10 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
     id: l.id,
     poleId: config.poles.some((p) => p.id === l.pole_id) ? l.pole_id : null,
     managerId: l.manager_grade_id,
+    x: l.x,
+    y: l.y,
     grades: l.grades.map((g) => {
-      const r: Role | undefined = role(g.role_id)
+      const r = role(g.role_id)
       return {
         id: g.id,
         name: r?.name ?? t(`${E}.missingRole`),
@@ -107,59 +98,49 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
     return { id: p.id, name: p.name, color: poleHex(p, i), note: total === undefined ? undefined : t(`${E}.members`, { count: total }) }
   })
 
-  const menu = (gradeId: string): HierarchyMenuItem[] => {
-    const found = findGrade(config, gradeId)
-    if (!found) return []
-    const { ladder, index } = found
-    return [
-      { label: t(`${E}.open`), icon: TeamIcon, onSelect: () => setOpen({ kind: "fiche", id: gradeId }) },
-      {
-        label: t(`${E}.changeManager`),
-        icon: ManagerIcon,
-        items: [
-          { label: t(`${E}.nobody`), onSelect: () => onChange(setManager(config, gradeId, null)), disabled: !ladder.manager_grade_id && ladder.grades.length === 1 },
-          ...allGrades(config)
-            .filter((g) => canDrop(config, gradeId, g.id))
-            .map((g) => ({ label: nameOf(g.id), onSelect: () => onChange(setManager(config, gradeId, g.id)) })),
-        ],
-      },
-      { label: t(`${E}.up`), icon: ArrowUpIcon, disabled: index === 0, onSelect: () => onChange(shiftGrade(config, gradeId, -1)) },
-      { label: t(`${E}.down`), icon: ArrowDownIcon, disabled: index === ladder.grades.length - 1, onSelect: () => onChange(shiftGrade(config, gradeId, 1)) },
-      {
-        label: t(`${E}.changePole`),
-        icon: PaletteSwatchIcon,
-        disabled: config.poles.length === 0,
-        items: [
-          { label: t(`${E}.noPole`), onSelect: () => onChange(setPole(config, gradeId, null)), disabled: !ladder.pole_id },
-          ...config.poles.map((p) => ({ label: p.name, onSelect: () => onChange(setPole(config, gradeId, p.id)), disabled: ladder.pole_id === p.id })),
-        ],
-      },
-      { label: t(`${E}.remove`), icon: TrashIcon, destructive: true, onSelect: () => onChange(removeGrade(config, gradeId)) },
-    ]
+  // Tout changement passe par ici : la carte peut revenir en arrière.
+  const apply = (next: StaffConfig) => {
+    setPast((list) => [...list.slice(-49), config])
+    setFuture([])
+    onChange(settle(config, next))
+  }
+  const undo = () => {
+    setFuture((list) => [...list, config])
+    setPast((list) => list.slice(0, -1))
+    onChange(past[past.length - 1])
+  }
+  const redo = () => {
+    setPast((list) => [...list, config])
+    setFuture((list) => list.slice(0, -1))
+    onChange(future[future.length - 1])
+  }
+  const addPole = (gradeId: string | null) => {
+    const pole = { id: newStaffId("pl"), name: t(`${E}.newPole`), color: POLE_COLORS[config.poles.length % POLE_COLORS.length] }
+    const next = { ...config, poles: [...config.poles, pole] }
+    apply(gradeId ? setPole(next, gradeId, pole.id) : next)
+    return pole.id
   }
 
   const empty = config.ladders.length === 0 && config.poles.length === 0
-  const full = allGrades(config).length >= STAFF_LIMITS.grades
 
   return (
     <SettingsPage
       title={t(`${E}.title`)}
-      description={empty ? undefined : t(touch ? `${E}.hintTouch` : `${E}.hint`)}
+      description={empty && !started ? undefined : t(touch ? `${E}.hintTouch` : `${E}.hint`)}
       back={back}
       form={form}
       notice={notice}
-      primary={empty ? undefined : { label: t(`${E}.add`), icon: AddIcon, onClick: () => setOpen({ kind: "add" }) }}
       width="wide"
     >
-      {empty ? (
+      {empty && !started ? (
         <EmptyState
           icon={TeamIcon}
           title={t(`${E}.emptyTitle`)}
           description={t(`${E}.emptyDescription`)}
           action={
             <>
-              <PrimaryAction label={t(`${E}.example`)} onClick={() => onChange(exampleHierarchy(config, roles, guildId, t(`${E}.examplePole`)))} />
-              <Action label={t(`${E}.addGrade`)} icon={AddIcon} onClick={() => setOpen({ kind: "newGrade" })} />
+              <PrimaryAction label={t(`${E}.example`)} onClick={() => apply(exampleHierarchy(config, roles, guildId, t(`${E}.examplePole`)))} />
+              <Action label={t(`${E}.blank`)} onClick={() => setStarted(true)} />
             </>
           }
         />
@@ -167,192 +148,88 @@ export function HierarchyView({ config, onChange, form, notice, back }: Props) {
         <Hierarchy
           poles={poles}
           ladders={ladders}
+          roles={free}
           labels={{
-            menu: (name) => t(`${E}.menu`, { name }),
+            canvas: t(`${E}.title`),
             members: t(`${E}.membersTitle`),
-            editPole: (name) => t(`${E}.editPoleNamed`, { name }),
+            noMembers: t(`${E}.none`),
             emptyPole: t(`${E}.emptyPole`),
-            nowhere: t(`${E}.drop.nowhere`),
+            away: t(`${E}.drop.away`),
+            move: t(`${E}.move`),
+            grip: t(`${E}.grip`),
+            addHere: t(`${E}.addHere`),
+            managedBy: t(`${E}.managedBy`),
+            nobody: t(`${E}.nobody`),
+            up: t(`${E}.up`),
+            down: t(`${E}.down`),
+            detach: t(`${E}.detach`),
+            color: t(`${E}.color`),
+            rename: t(`${E}.rename`),
+            tidy: t(`${E}.tidy`),
             drop: {
               child: (name) => t(`${E}.drop.child`, { name }),
               above: (name) => t(`${E}.drop.above`, { name }),
               below: (name) => t(`${E}.drop.below`, { name }),
             },
             dropPole: (name) => t(`${E}.drop.pole`, { name }),
+            add: { child: t(`${E}.addChild`), above: t(`${E}.addAbove`), below: t(`${E}.addBelow`) },
+            addGrade: t(`${E}.grade`),
+            addPole: t(`${E}.pole`),
+            full: allGrades(config).length >= STAFF_LIMITS.grades ? t(`${E}.gradesFull`) : undefined,
+            changeRole: t(`${E}.role`),
+            pole: t(`${E}.pole`),
+            noPole: t(`${E}.noPole`),
+            newPole: t(`${E}.newPole`),
+            renamePole: (name) => t(`${E}.renamePole`, { name }),
+            remove: t(`${E}.remove`),
+            removePole: t(`${E}.removePole`),
+            undo: t(`${E}.undo`),
+            redo: t(`${E}.redo`),
+            zoomIn: t(`${E}.zoomIn`),
+            zoomOut: t(`${E}.zoomOut`),
+            fit: t(`${E}.fit`),
           }}
           canDrop={(a, b) => canDrop(config, a, b)}
-          onDrop={(a, b, mode) => onChange(moveGrade(config, a, b, mode))}
-          onDropPole={(a, pole) => onChange(setPole(config, a, pole))}
-          onOpen={(id) => setOpen({ kind: "fiche", id })}
-          onEditPole={(id) => setOpen({ kind: "pole", id })}
-          menu={menu}
+          onDrop={(a, b, mode) => apply(moveGrade(config, a, b, mode))}
+          canDropCard={(ladder, target) => canDropLadder(config, ladder, target)}
+          onDropCard={(ladder, target, mode) => apply(moveLadder(config, ladder, target, mode))}
+          onDropAway={(a, point) => apply(putGrade(setManager(freeze(config), a, null), a, point))}
+          family={(ladder) => ladderFamily(config, ladder)}
+          onMoveCards={(ids, dx, dy, pole) => {
+            const next = shiftLadders(config, ids, dx, dy)
+            const head = next.ladders.find((l) => l.id === ids[0])
+            apply(pole && head ? setPole(next, head.grades[0].id, pole) : next)
+          }}
+          onManager={(id, manager) => {
+            const ladder = config.ladders.find((l) => l.grades.some((g) => g.id === id))
+            if (!ladder) return
+            if (manager) apply(moveLadder(config, ladder.id, manager, "child"))
+            else apply({ ...config, ladders: config.ladders.map((l) => (l === ladder ? { ...l, manager_grade_id: null } : l)) })
+          }}
+          onShift={(id, step) => apply(shiftGrade(config, id, step))}
+          onTidy={placedByHand(config) ? () => apply(tidy(config)) : undefined}
+          colors={POLE_COLORS.map(hex)}
+          onAdd={(roleId, place, point) => {
+            const added = placeGrade(point ? freeze(config) : config, roleId, place)
+            apply(point ? putGrade(added.config, added.gradeId, point) : added.config)
+            return added.gradeId
+          }}
+          onChangeRole={(id, roleId) => apply(setGradeRole(config, id, roleId))}
+          onRemove={(id) => apply(removeGrade(config, id))}
+          onSetPole={(id, pole) => apply(setPole(config, id, pole))}
+          onAddPole={config.poles.length < STAFF_LIMITS.poles ? addPole : undefined}
+          onPole={(id, { name, color }) =>
+            apply({
+              ...config,
+              poles: config.poles.map((p) => (p.id === id ? { ...p, name: name ?? p.name, color: color ? parseInt(color.slice(1), 16) : p.color } : p)),
+            })
+          }
+          onRemovePole={(id) => apply(removePole(config, id))}
+          members={(id) => members?.filter((m) => m.posts.some((p) => p.grade_id === id)).map((m) => m.name)}
+          onUndo={past.length ? undo : undefined}
+          onRedo={future.length ? redo : undefined}
         />
-      )}
-
-      {open?.kind === "add" && (
-        <Modal title={t(`${E}.add`)} onClose={() => setOpen(null)}>
-          <ModalFields>
-            <ModalOption
-              icon={TeamIcon}
-              label={t(`${E}.addGrade`)}
-              description={full ? t(`${E}.gradesFull`) : t(`${E}.addGradeHint`)}
-              disabled={full}
-              onClick={() => setOpen({ kind: "newGrade" })}
-            />
-            <ModalOption
-              icon={PaletteSwatchIcon}
-              label={t(`${E}.addPole`)}
-              description={t(`${E}.addPoleHint`)}
-              disabled={config.poles.length >= STAFF_LIMITS.poles}
-              onClick={() => setOpen({ kind: "pole", id: null })}
-            />
-          </ModalFields>
-        </Modal>
-      )}
-      {open?.kind === "newGrade" && (
-        <GradeModal config={config} nameOf={nameOf} onClose={() => setOpen(null)} onSubmit={(next) => { onChange(next); setOpen(null) }} />
-      )}
-      {open?.kind === "pole" && (
-        <PoleModal config={config} poleId={open.id} onClose={() => setOpen(null)} onSubmit={(next) => { onChange(next); setOpen(null) }} />
-      )}
-      {open?.kind === "fiche" && findGrade(config, open.id) && (
-        <Fiche config={config} gradeId={open.id} nameOf={nameOf} members={members} onClose={() => setOpen(null)} />
       )}
     </SettingsPage>
-  )
-}
-
-function GradeModal({ config, nameOf, onClose, onSubmit }: { config: StaffConfig; nameOf: (id: string) => string; onClose: () => void; onSubmit: (next: StaffConfig) => void }) {
-  const { t } = useTranslation()
-  const [roleId, setRoleId] = useState<string | null>(null)
-  const [after, setAfter] = useState("")
-  const [manager, setManagerId] = useState("")
-  const [pole, setPoleId] = useState("")
-  const [tried, setTried] = useState(false)
-  const { roles, selectedGuildId } = useGuildContext()
-  const used = new Set(allGrades(config).map((g) => g.role_id))
-  const free = roles.filter((r) => String(r.id) !== selectedGuildId && !r.managed && !used.has(String(r.id)))
-  const grades = allGrades(config).map((g) => ({ value: g.id, label: nameOf(g.id) }))
-
-  const submit = () => {
-    if (!roleId) return setTried(true)
-    onSubmit(addGrade(config, roleId, after ? { after } : { managerId: manager || null, poleId: pole || null }))
-  }
-
-  return (
-    <Modal title={t(`${E}.addGrade`)} onClose={onClose} submit={{ label: t(`${E}.add`), onClick: submit }}>
-      <ModalFields>
-        <RoleRow
-          label={t(`${E}.role`)}
-          value={roleId}
-          onChange={setRoleId}
-          roles={free}
-          placeholder={t(`${E}.pickRole`)}
-          error={tried && !roleId ? t(`${E}.pickRole`) : undefined}
-        />
-        {grades.length > 0 && (
-          <SelectRow
-            label={t(`${E}.after`)}
-            description={t(`${E}.afterHint`)}
-            value={after || "none"}
-            onChange={(v) => setAfter(v === "none" ? "" : v)}
-            options={[{ value: "none", label: t(`${E}.newBranch`) }, ...grades]}
-          />
-        )}
-        {!after && grades.length > 0 && (
-          <SelectRow
-            label={t(`${E}.managedBy`)}
-            value={manager || "none"}
-            onChange={(v) => {
-              setManagerId(v === "none" ? "" : v)
-              setPoleId(findGrade(config, v)?.ladder.pole_id ?? pole)
-            }}
-            options={[{ value: "none", label: t(`${E}.nobody`) }, ...grades]}
-          />
-        )}
-        {!after && config.poles.length > 0 && (
-          <SelectRow
-            label={t(`${E}.pole`)}
-            value={pole || "none"}
-            onChange={(v) => setPoleId(v === "none" ? "" : v)}
-            options={[{ value: "none", label: t(`${E}.noPole`) }, ...config.poles.map((p) => ({ value: p.id, label: p.name }))]}
-          />
-        )}
-      </ModalFields>
-    </Modal>
-  )
-}
-
-function PoleModal({ config, poleId, onClose, onSubmit }: { config: StaffConfig; poleId: string | null; onClose: () => void; onSubmit: (next: StaffConfig) => void }) {
-  const { t } = useTranslation()
-  const existing = config.poles.find((p) => p.id === poleId)
-  const [name, setName] = useState(existing?.name ?? "")
-  const [color, setColor] = useState(poleHex(existing ?? { id: "", name: "", color: null }, config.poles.length))
-  const [tried, setTried] = useState(false)
-
-  const submit = () => {
-    if (!name.trim()) return setTried(true)
-    const pole = { id: existing?.id ?? newStaffId("pl"), name: name.trim(), color: parseInt(color.slice(1), 16) }
-    onSubmit({ ...config, poles: existing ? config.poles.map((p) => (p.id === pole.id ? pole : p)) : [...config.poles, pole] })
-  }
-
-  return (
-    <Modal
-      title={t(existing ? `${E}.editPole` : `${E}.addPole`)}
-      onClose={onClose}
-      submit={{ label: t(existing ? `${E}.validate` : `${E}.add`), onClick: submit }}
-    >
-      <ModalFields>
-        <TextRow
-          label={t(`${E}.poleName`)}
-          value={name}
-          onChange={setName}
-          placeholder={t(`${E}.polePlaceholder`)}
-          maxLength={STAFF_LIMITS.poleName}
-          error={tried && !name.trim() ? t(`${E}.poleNameRequired`) : undefined}
-        />
-        <ColorRow label={t(`${E}.color`)} value={color} onChange={(hex) => hex && setColor(hex)} />
-      </ModalFields>
-      {existing && (
-        <ModalFields>
-          <DangerRow
-            label={t(`${E}.removePole`)}
-            action={t(`${E}.delete`)}
-            confirm={{ title: t(`${E}.removePoleTitle`, { name: existing.name }), description: t(`${E}.removePoleDescription`) }}
-            onConfirm={() => onSubmit(removePole(config, existing.id))}
-          />
-        </ModalFields>
-      )}
-    </Modal>
-  )
-}
-
-/** Ce qu'un grade peut faire, et qui le tient. */
-function Fiche({ config, gradeId, nameOf, members, onClose }: { config: StaffConfig; gradeId: string; nameOf: (id: string) => string; members: TeamMember[] | null; onClose: () => void }) {
-  const { t } = useTranslation()
-  const found = findGrade(config, gradeId)
-  if (!found) return null
-  const { ladder, index } = found
-  const holders = members?.filter((m) => m.posts.some((p) => p.grade_id === gradeId))
-  const names = (ids: string[]) => ids.map(nameOf).join(", ")
-  const under = [...gradesUnder(config, gradeId)]
-  const shown = holders?.slice(0, 8).map((m) => m.name)
-
-  return (
-    <Modal title={nameOf(gradeId)} onClose={onClose}>
-      <ModalFields>
-        {holders && (
-          <InfoRow
-            label={t(`${E}.membersTitle`)}
-            value={holders.length === 0 ? t(`${E}.none`) : [...(shown ?? []), ...(holders.length > 8 ? [`+${holders.length - 8}`] : [])].join(", ")}
-          />
-        )}
-        <InfoRow label={t(`${E}.managedBy`)} value={ladder.manager_grade_id ? nameOf(ladder.manager_grade_id) : t(`${E}.adminsOnly`)} />
-        <InfoRow label={t(`${E}.promotedTo`)} value={index > 0 ? names(ladder.grades.slice(0, index).reverse().map((g) => g.id)) : t(`${E}.topGrade`)} />
-        <InfoRow label={t(`${E}.demotedTo`)} value={index < ladder.grades.length - 1 ? names(ladder.grades.slice(index + 1).map((g) => g.id)) : t(`${E}.bottomGrade`)} />
-        <InfoRow label={t(`${E}.manages`)} value={under.length ? names(under) : t(`${E}.none`)} />
-      </ModalFields>
-      {members === null && <Notice tone="info" title={t(`${E}.noMembers`)} />}
-    </Modal>
   )
 }
