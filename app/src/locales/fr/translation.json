@@ -2733,7 +2733,7 @@
     },
     "recruitment": {
       "name": "Recrutement",
-      "description": "Une annonce avec vos postes, un formulaire sur le site pour chacun, et les candidatures dans un forum.",
+      "description": "Une annonce avec vos postes, un formulaire pour chacun, et les candidatures reçues dans un forum.",
       "saved": "Recrutement enregistré",
       "viewApplications": "Voir les candidatures",
       "resetNote": "Les candidatures reçues sont conservées.",
@@ -3031,7 +3031,12 @@
       "editStep": "Modifier l'étape",
       "up": "Monter",
       "down": "Descendre",
-      "duplicate": "Dupliquer"
+      "duplicate": "Dupliquer",
+      "preview": "Aperçu",
+      "previewTitle": "Ce que voit le candidat",
+      "previewDescription": "Vous pouvez essayer, rien n'est envoyé.",
+      "questionNumber": "Question {{index}}",
+      "questionSection": "Énoncé"
     },
     "staff": {
       "name": "Équipe",
@@ -4758,7 +4763,7 @@
       "withdrawn": "Retirée"
     },
     "emptyTitle": "Aucune candidature",
-    "emptyDescription": "Les candidatures envoyées sur le site apparaîtront ici.",
+    "emptyDescription": "Les candidatures reçues apparaîtront ici.",
     "noMatchTitle": "Aucune candidature ici",
     "noMatchDescription": "Aucune ne correspond à ces filtres.",
     "pick": "Choisissez une candidature",
@@ -5380,15 +5385,12 @@
     "failed": "La candidature n'est pas partie",
     "refresh": "Actualiser",
     "withdraw": "Retirer ma candidature",
-    "withdrawAction": "Retirer",
     "withdrawTitle": "Retirer cette candidature ?",
     "withdrawText": "L'équipe ne l'examinera plus.",
-    "nextTitle": "Et maintenant ?",
-    "nextText": "La réponse arrive en message privé sur Discord et par e-mail. Vous pouvez aussi revenir sur ce lien.",
+    "nextText": "L'équipe ne l'a pas encore examinée. La réponse arrivera en message privé sur Discord et par e-mail.",
     "status": {
       "pending": {
-        "title": "Candidature envoyée",
-        "text": "L'équipe ne l'a pas encore examinée."
+        "title": "Candidature envoyée"
       },
       "accepted": {
         "title": "Candidature acceptée",
@@ -5437,6 +5439,11 @@
       "requirements_unmet": "Une condition obligatoire n'est plus remplie.",
       "confirmation_missing": "Cochez les confirmations obligatoires.",
       "not_pending": "Cette candidature n'est plus en attente."
-    }
+    },
+    "hints": {
+      "length": "{{value}} / {{count}} caractères minimum",
+      "multiple": "Plusieurs réponses possibles"
+    },
+    "teamAnswer": "Réponse de l'équipe"
   }
 }

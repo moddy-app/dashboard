@@ -13,12 +13,14 @@ import {
   ModalOption,
   MoreMenu,
   NumberRow,
+  QuestionField,
   Section,
   SelectRow,
   SettingsPage,
   SwitchRow,
   TextListRow,
   TextRow,
+  useSort,
   type KitBack,
   type KitIcon,
   type SettingsPageProps,
@@ -35,10 +37,12 @@ import {
   LinkIcon,
   NumberIcon,
   ParagraphIcon,
-  RatingIcon,
+  SurveillanceIcon,
+  GaugeIcon,
   ToggleIcon,
   TrashIcon,
 } from "@/components/kit/icons"
+import { answerHint } from "@/lib/job"
 import { isMultiple, localKey, move, newQuestion, QUESTION_FORMATS, QUESTION_TYPES, RECRUITMENT_LIMITS as MAX, withType, type RecruitmentIssue } from "@/lib/recruitment"
 import type { QuestionFormat, RecruitmentQuestion, RecruitmentQuestionType, RecruitmentSection } from "@/types/recruitment"
 
@@ -50,7 +54,7 @@ const TYPE_ICON: Record<RecruitmentQuestionType, KitIcon> = {
   choice: ChecklistIcon,
   yes_no: ToggleIcon,
   date: CalendarIcon,
-  scale: RatingIcon,
+  scale: GaugeIcon,
   link: LinkIcon,
 }
 
@@ -77,6 +81,23 @@ export function FormViews({ sections, onChange, place, onPlace, issues, page }: 
   const [adding, setAdding] = useState<number | null>(null)
   /** Étape en cours d'édition ; égale au nombre d'étapes pour une nouvelle. */
   const [step, setStep] = useState<number | null>(null)
+  const [preview, setPreview] = useState(false)
+  // Une question se glisse dans son étape ou dans une autre ; « Ajouter » reçoit en fin d'étape.
+  const reorder = (id: string, target: string, side: "before" | "after") => {
+    const moved = sections.flatMap((x) => x.questions).find((q) => q.key === id)
+    const to = sections.find((x) => x.key === target || x.questions.some((q) => q.key === target))
+    if (!moved || !to || (to.questions.length >= MAX.questions && !to.questions.includes(moved))) return
+    onChange(
+      sections.map((x) => {
+        const questions = x.questions.filter((q) => q.key !== id)
+        if (x !== to) return { ...x, questions }
+        const at = target === x.key ? questions.length : questions.findIndex((q) => q.key === target) + (side === "after" ? 1 : 0)
+        return { ...x, questions: [...questions.slice(0, at), moved, ...questions.slice(at)] }
+      })
+    )
+  }
+  const sort = useSort(reorder)
+
   const title = t(`${E}.formTitle`)
   const setQuestions = (s: number, questions: RecruitmentQuestion[]) => onChange(sections.map((x, i) => (i === s ? { ...x, questions } : x)))
   const question = place && sections[place.step]?.questions[place.question]
@@ -87,6 +108,7 @@ export function FormViews({ sections, onChange, place, onPlace, issues, page }: 
     return (
       <QuestionView
         key={question.key}
+        index={place.question}
         question={question}
         issues={issues.filter((i) => i.section === place.step && i.question === place.question).map((i) => i.key)}
         onChange={(next) => setQuestions(place.step, siblings.map((q, i) => (i === place.question ? next : q)))}
@@ -127,7 +149,14 @@ export function FormViews({ sections, onChange, place, onPlace, issues, page }: 
       <SettingsPage
         title={title}
         description={sections.length > 1 ? t(`${E}.formDescription`) : undefined}
-        actions={sections.length > 0 && sections.length < MAX.sections && <Action label={t(`${E}.addStep`)} icon={AddIcon} onClick={() => setStep(sections.length)} />}
+        actions={
+          sections.length > 0 && (
+            <>
+              {sections.some((x) => x.questions.length > 0) && <Action label={t(`${E}.preview`)} icon={SurveillanceIcon} onClick={() => setPreview(true)} />}
+              {sections.length < MAX.sections && <Action label={t(`${E}.addStep`)} icon={AddIcon} onClick={() => setStep(sections.length)} />}
+            </>
+          )
+        }
         {...page}
       >
         {sections.length === 0 ? (
@@ -165,15 +194,27 @@ export function FormViews({ sections, onChange, place, onPlace, issues, page }: 
                     description={issue ? t(`${E}.errors.${issue.key}`) : q.format ? t(`${E}.formats.${q.format}`) : t(`${E}.types.${q.type}`)}
                     tag={q.required ? undefined : t(`${E}.optional`)}
                     onOpen={() => onPlace({ step: s, question: i })}
+                    sort={sort(q.key ?? `${s}:${i}`)}
                   />
                 )
               })}
-              {section.questions.length < MAX.questions && <AddRow label={t(`${E}.addQuestion`)} onClick={() => setAdding(s)} />}
+              {section.questions.length < MAX.questions && <AddRow label={t(`${E}.addQuestion`)} onClick={() => setAdding(s)} sort={sort(section.key ?? String(s), { fixed: true })} />}
             </Section>
           ))
         )}
       </SettingsPage>
 
+      {preview && (
+        <Modal title={t(`${E}.previewTitle`)} description={t(`${E}.previewDescription`)} onClose={() => setPreview(false)}>
+          {sections.map((section, s) => (
+            <ModalFields key={section.key} title={section.title || t(`${E}.untitledStep`, { index: s + 1 })} note={sections.length > 1 ? t("kit.survey.step", { index: s + 1, count: sections.length }) : undefined}>
+              {section.questions.map((q) => (
+                <Try key={q.key} question={q} />
+              ))}
+            </ModalFields>
+          ))}
+        </Modal>
+      )}
       {adding !== null && (
         <Modal title={t(`${E}.addQuestion`)} onClose={() => setAdding(null)}>
           <ModalFields>
@@ -199,6 +240,14 @@ export function FormViews({ sections, onChange, place, onPlace, issues, page }: 
       )}
     </>
   )
+}
+
+/** La question telle que le candidat la voit ; on peut y répondre, rien n'est gardé. */
+function Try({ question }: { question: RecruitmentQuestion }) {
+  const { t } = useTranslation()
+  const [value, setValue] = useState<string | string[]>("")
+  const answer = isMultiple(question) ? (Array.isArray(value) ? value : []) : typeof value === "string" ? value : ""
+  return <QuestionField question={{ ...question, label: question.label || t(`${E}.untitledQuestion`), choices: question.choices.filter(Boolean) }} value={answer} onChange={setValue} hint={answerHint(question, answer, t)} />
 }
 
 interface StepModalProps {
@@ -235,6 +284,7 @@ function StepModal({ initial, onClose, onSubmit, onRemove }: StepModalProps) {
 }
 
 interface QuestionViewProps {
+  index: number
   question: RecruitmentQuestion
   issues: string[]
   onChange: (question: RecruitmentQuestion) => void
@@ -247,7 +297,7 @@ interface QuestionViewProps {
 }
 
 /** Une question : ce qu'on demande, puis les seuls réglages de son type. */
-function QuestionView({ question, issues, onChange, onMove, first, last, onDuplicate, onRemove, page }: QuestionViewProps) {
+function QuestionView({ index, question, issues, onChange, onMove, first, last, onDuplicate, onRemove, page }: QuestionViewProps) {
   const { t } = useTranslation()
   const change = (next: Partial<RecruitmentQuestion>) => onChange({ ...question, ...next })
   const error = (key: string) => (issues.includes(key) ? t(`${E}.errors.${key}`) : undefined)
@@ -272,7 +322,7 @@ function QuestionView({ question, issues, onChange, onMove, first, last, onDupli
 
   return (
     <SettingsPage
-      title={question.label || t(`${E}.untitledQuestion`)}
+      title={t(`${E}.questionNumber`, { index: index + 1 })}
       actions={
         <MoreMenu
           items={[
@@ -285,7 +335,11 @@ function QuestionView({ question, issues, onChange, onMove, first, last, onDupli
       }
       {...page}
     >
-      <Section>
+      <Section title={t(`${E}.previewTitle`)}>
+        {/* Un autre type de réponse repart d'un champ vide. */}
+        <Try key={`${type}:${format}`} question={question} />
+      </Section>
+      <Section title={t(`${E}.questionSection`)}>
         <TextRow label={t(`${E}.question`)} value={question.label} onChange={(label) => change({ label })} placeholder={t(`${E}.questionPlaceholder.${type}`)} maxLength={MAX.question} error={error("questionLabel")} />
         <TextRow label={t(`${E}.help`)} description={t(`${E}.helpDescription`)} value={question.help} onChange={(help) => change({ help })} placeholder={t(`${E}.optionalPlaceholder`)} maxLength={MAX.help} />
         <SwitchRow label={t(`${E}.required`)} value={question.required} onChange={(required) => change({ required })} />

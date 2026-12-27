@@ -90,3 +90,19 @@ export function answerText(
   }
   return values.join(', ')
 }
+
+/** Ce qu'une question accepte, dit avant l'envoi. */
+export function answerHint(question: RecruitmentQuestion, answer: Answer, t: TFunction): string | undefined {
+  const { type, min, max } = question
+  if (type === 'text' && min) {
+    const count = typeof answer === 'string' ? answer.trim().length : 0
+    return count >= min ? undefined : t('job.hints.length', { value: count, count: min })
+  }
+  if (type === 'number' && (min !== null || max !== null)) {
+    return bare(t(`job.problems.${min !== null && max !== null ? 'between' : min !== null ? 'min' : 'max'}`, { min, max }))
+  }
+  if (isMultiple(question)) return min === null && max === null ? t('job.hints.multiple') : bare(t('job.problems.picks', { context: min === null ? 'max' : max === null ? 'min' : min === max ? 'exact' : 'between', min, max }))
+}
+
+/** Une aide sous un champ ne porte pas de point. */
+const bare = (text: string) => text.replace(/\.$/, '')

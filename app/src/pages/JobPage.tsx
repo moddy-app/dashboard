@@ -4,25 +4,25 @@ import { useParams } from "react-router-dom"
 
 import {
   Action,
-  ActionRow,
-  CheckRow,
   ConfirmDialog,
   EmptyState,
   Notice,
+  PreviewRow,
   QuestionField,
   Questions,
   RecordRow,
   Section,
   StandalonePage,
+  SurveyCheck,
   SurveyPage,
   type KitIcon,
   type Tone,
 } from "@/components/kit"
-import { BanIcon, CheckIcon, DurationIcon, ErrorIcon, RecruitmentIcon, UsersIcon } from "@/components/kit/icons"
+import { BanIcon, CalendarIcon, CheckIcon, DurationIcon, ErrorIcon, FormsIcon, RecruitmentIcon, UsersIcon } from "@/components/kit/icons"
 import { useAuth } from "@/hooks/useAuth"
 import { useViewportHeight } from "@/hooks/useViewportHeight"
 import { ApiError, login, logout } from "@/lib/auth"
-import { answerProblem, emptyAnswers, readDraft, writeDraft } from "@/lib/job"
+import { answerHint, answerProblem, emptyAnswers, readDraft, writeDraft } from "@/lib/job"
 import { logger } from "@/lib/logger"
 import { describeRequirement } from "@/lib/requirements"
 import { getJob, sendApplication, withdrawApplication, type JobRef } from "@/services/recruitment"
@@ -166,18 +166,19 @@ function Status({ job, notice, onRefresh, onWithdraw }: StatusProps) {
   const icon = status === "accepted" ? CheckIcon : status === "pending" ? DurationIcon : BanIcon
   const tone: Tone = status === "accepted" ? "success" : status === "refused" ? "danger" : status === "pending" ? "warning" : "neutral"
   return (
-    <SurveyPage from={{ name: job.guild?.name ?? "", image: job.guild?.icon_url }} title={job.position?.name ?? ""} notice={notice}>
-      <Section>
-        <RecordRow icon={icon} tone={tone} label={t(`${E}.status.${status}.title`)} note={reason || t(`${E}.status.${status}.text`)} />
-      </Section>
-      {status === "pending" && (
-        <Section title={t(`${E}.nextTitle`)}>
-          <ActionRow label={t(`${E}.nextText`)}>
-            <Action label={t(`${E}.refresh`)} onClick={onRefresh} />
-          </ActionRow>
-          <ActionRow label={t(`${E}.withdraw`)}>
-            <Action label={t(`${E}.withdrawAction`)} onClick={() => setAsking(true)} />
-          </ActionRow>
+    <SurveyPage
+      from={{ name: [job.guild?.name, job.position?.name].filter(Boolean).join(" · "), image: job.guild?.icon_url }}
+      cover={[]}
+      mark={{ icon, tone }}
+      title={t(`${E}.status.${status}.title`)}
+      description={t(status === "pending" ? `${E}.nextText` : `${E}.status.${status}.text`)}
+      notice={notice}
+      back={status === "pending" ? { label: t(`${E}.withdraw`), onClick: () => setAsking(true) } : undefined}
+      next={status === "pending" ? { label: t(`${E}.refresh`), onClick: onRefresh } : undefined}
+    >
+      {reason && (
+        <Section title={t(`${E}.teamAnswer`)}>
+          <PreviewRow>{reason}</PreviewRow>
         </Section>
       )}
       <ConfirmDialog open={asking} onOpenChange={setAsking} title={t(`${E}.withdrawTitle`)} description={t(`${E}.withdrawText`)} action={t(`${E}.withdraw`)} onConfirm={onWithdraw} />
@@ -221,15 +222,18 @@ function Form({ job, reference, notice, onSend }: FormProps) {
   const from = { name: job.guild?.name ?? "", image: job.guild?.icon_url }
 
   if (step < 0) {
-    const facts = [
-      position.places ? t(`${E}.places`, { count: position.places }) : null,
-      position.closes_at ? t(`${E}.closesAt`, { date: new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date(position.closes_at)) }) : null,
-    ].filter(Boolean)
+    const count = form.sections.reduce((n, s) => n + s.questions.length, 0)
+    const cover = [
+      { icon: FormsIcon, label: t("modules.recruitment.questionCount", { count }) },
+      ...(position.places ? [{ icon: UsersIcon, label: t(`${E}.places`, { count: position.places }) }] : []),
+      ...(position.closes_at ? [{ icon: CalendarIcon, label: t(`${E}.closesAt`, { date: new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date(position.closes_at)) }) }] : []),
+    ]
     return (
       <SurveyPage
         from={from}
         title={position.name}
-        description={[position.description, facts.join(" · ")].filter(Boolean).join("\n") || undefined}
+        description={position.description || undefined}
+        cover={cover}
         notice={notice || (unmet && (
           <Notice tone="warning" title={t(`${E}.unmetTitle`)}>
             {t(`${E}.unmetText`)}
@@ -250,12 +254,13 @@ function Form({ job, reference, notice, onSend }: FormProps) {
           </Section>
         )}
         {custom.length > 0 && (
-          <Section title={t(`${E}.confirmTitle`)} description={tried && toConfirm ? undefined : t(`${E}.confirmText`)}>
+          <Section title={t(`${E}.confirmTitle`)} description={t(`${E}.confirmText`)}>
             {custom.map((r) => (
-              <CheckRow
+              <SurveyCheck
                 key={r.id}
                 label={r.text ?? ""}
-                description={tried && r.strict && !confirmed.includes(r.id) ? t(`${E}.confirmMissing`) : r.strict ? undefined : t(`${E}.optional`)}
+                error={tried && r.strict && !confirmed.includes(r.id) ? t(`${E}.confirmMissing`) : undefined}
+                hint={r.strict ? undefined : t(`${E}.optional`)}
                 value={confirmed.includes(r.id)}
                 onChange={(on) => keep(answers, on ? [...confirmed, r.id] : confirmed.filter((id) => id !== r.id))}
               />
@@ -303,6 +308,7 @@ function Form({ job, reference, notice, onSend }: FormProps) {
               value={answers[step][i]}
               onChange={(value) => keep(answers.map((s, n) => (n === step ? s.map((a, k) => (k === i ? value : a)) : s)), confirmed)}
               maxLength={question.type === "link" ? 500 : question.format === "short" ? form.max_short : form.max_long}
+              hint={answerHint(question, answers[step][i], t)}
               error={problem ? t(`${E}.problems.${problem.key}`, problem) : undefined}
             />
           )

@@ -27,9 +27,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { AddIcon, CloseIcon, ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
+import { AddIcon, CloseIcon, GripIcon, ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
 import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
+import type { SortHandlers } from "@/components/kit/sort"
 import { space } from "@/components/kit/space"
 import { PersonAvatar } from "@/components/kit/elements"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
@@ -627,10 +628,20 @@ export function GuildRow({ value, onChange, guilds, noneLabel, ...row }: GuildRo
   )
 }
 
+const sortEvents = (sort?: SortHandlers) =>
+  sort && { onDragOver: sort.onDragOver, onDragLeave: sort.onDragLeave, onDrop: sort.onDrop, onDragEnd: sort.onDragEnd }
+
+/** Là où la ligne déplacée va tomber. */
+function DropLine({ side }: { side?: "before" | "after" | null }) {
+  if (!side) return null
+  return <span aria-hidden className={cn("pointer-events-none absolute inset-x-0 z-20 h-0.5 rounded-full bg-primary", side === "before" ? "-top-px" : "-bottom-px")} />
+}
+
 /** Dernière ligne d'une liste qui s'allonge sur place : l'ajout se fait là où il va apparaître. */
-export function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+export function AddRow({ label, onClick, sort }: { label: string; onClick: () => void; sort?: SortHandlers }) {
   return (
-    <div className="flex py-2">
+    <div className="relative flex py-2" {...sortEvents(sort)}>
+      <DropLine side={sort?.drop} />
       <Button type="button" variant="ghost" size="sm" onClick={onClick} className="-ml-3 text-link hover:text-link">
         <AddIcon data-icon="inline-start" />
         {label}
@@ -658,6 +669,8 @@ interface ItemRowProps {
   /** Écriture en cours : l'interrupteur attend. */
   pending?: boolean
   onOpen: () => void
+  /** Ordre modifiable en glissant la ligne : `useSort()`. */
+  sort?: SortHandlers
 }
 
 /** Élément d'une collection : toute la ligne l'ouvre, l'interrupteur reste à part. */
@@ -673,10 +686,19 @@ export function ItemRow({
   onEnabledChange,
   pending,
   onOpen,
+  sort,
 }: ItemRowProps) {
   const off = enabled === false
   return (
-    <Item className={cn("flex-nowrap gap-4 rounded-none border-x-0 border-t-0 border-border px-0 last:border-b-0", space.row, OPENABLE)}>
+    <Item
+      draggable={sort?.onDragStart ? true : undefined}
+      onDragStart={sort?.onDragStart}
+      {...sortEvents(sort)}
+      className={cn("group/item flex-nowrap gap-4 rounded-none border-x-0 border-t-0 border-border px-0 last:border-b-0", space.row, OPENABLE, sort?.dragging && "opacity-40")}
+    >
+      <DropLine side={sort?.drop} />
+      {/* Dans la marge de la carte : la poignée ne décale rien. */}
+      {sort && <GripIcon aria-hidden className="absolute top-1/2 -left-4 size-3.5 -translate-y-1/2 cursor-grab text-muted-foreground opacity-0 transition-opacity group-hover/item:opacity-100" />}
       {Icon && (
         <ItemMedia className={cn("translate-y-0! self-center!", off && "opacity-50")}>
           <Avatar className="size-8">

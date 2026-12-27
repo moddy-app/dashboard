@@ -14,12 +14,30 @@ import {
   RolesRow,
   Section,
   SelectRow,
+  type KitIcon,
 } from "@/components/kit"
+import { BanIcon, BoostIcon, CakeIcon, CalendarIcon, DurationIcon, EconomyIcon, FingerprintIcon, InfractionIcon, LevelsIcon, MentionIcon, SelectIcon, TagIcon, UserAddIcon } from "@/components/kit/icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { newRequirement, RECRUITMENT_LIMITS, REPEATABLE, REQUIREMENT_GROUPS, splitDays,
   durationField, UNIT_DAYS } from "@/lib/recruitment"
 import { describeRequirement } from "@/lib/requirements"
 import type { Requirement, RequirementType, RequirementTypes } from "@/types/recruitment"
+
+const TYPE_ICON: Record<RequirementType, KitIcon> = {
+  level: LevelsIcon,
+  balance: EconomyIcon,
+  invites: UserAddIcon,
+  server_days: CalendarIcon,
+  account_days: CakeIcon,
+  role: MentionIcon,
+  not_role: BanIcon,
+  no_sanction: InfractionIcon,
+  boosting: BoostIcon,
+  server_tag: TagIcon,
+  altguard: FingerprintIcon,
+  cooldown: DurationIcon,
+  custom: SelectIcon,
+}
 
 const E = "modules.recruitment.requirements"
 
@@ -39,6 +57,7 @@ export function Requirements({ value, onChange, available }: Props) {
   const row = (r: Requirement) => (
     <ItemRow
       key={r.id}
+      icon={TYPE_ICON[r.type]}
       title={describeRequirement(r, t, roleName, available?.currency?.name)}
       tag={r.strict ? undefined : t(`${E}.indicative`)}
       onOpen={() => setEditing(r)}
@@ -76,6 +95,7 @@ export function Requirements({ value, onChange, available }: Props) {
                 return (
                   <ModalOption
                     key={type}
+                    icon={TYPE_ICON[type]}
                     label={t(`${E}.types.${type}`)}
                     description={why ?? undefined}
                     disabled={Boolean(why)}

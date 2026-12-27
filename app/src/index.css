@@ -51,6 +51,8 @@
 }
 
 .dark {
+  /* Calendriers et barres de défilement du navigateur. */
+  color-scheme: dark;
     --background: oklch(0.155 0.01 264);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.212 0.016 264);

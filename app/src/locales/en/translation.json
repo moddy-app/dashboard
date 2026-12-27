@@ -2733,7 +2733,7 @@
     },
     "recruitment": {
       "name": "Recruitment",
-      "description": "An announcement with your positions, a form on the website for each, and applications in a forum.",
+      "description": "An announcement with your positions, a form for each, and the applications in a forum.",
       "saved": "Recruitment saved",
       "viewApplications": "View applications",
       "resetNote": "Applications already received are kept.",
@@ -3031,7 +3031,12 @@
       "editStep": "Edit step",
       "up": "Move up",
       "down": "Move down",
-      "duplicate": "Duplicate"
+      "duplicate": "Duplicate",
+      "preview": "Preview",
+      "previewTitle": "What the candidate sees",
+      "previewDescription": "You can try it, nothing is sent.",
+      "questionNumber": "Question {{index}}",
+      "questionSection": "Wording"
     },
     "staff": {
       "name": "Team",
@@ -4758,7 +4763,7 @@
       "withdrawn": "Withdrawn"
     },
     "emptyTitle": "No applications",
-    "emptyDescription": "Applications sent on the website will show up here.",
+    "emptyDescription": "Applications you receive will show up here.",
     "noMatchTitle": "Nothing here",
     "noMatchDescription": "No application matches these filters.",
     "pick": "Pick an application",
@@ -5380,15 +5385,12 @@
     "failed": "The application was not sent",
     "refresh": "Refresh",
     "withdraw": "Withdraw my application",
-    "withdrawAction": "Withdraw",
     "withdrawTitle": "Withdraw this application?",
     "withdrawText": "The team will no longer review it.",
-    "nextTitle": "What happens next?",
-    "nextText": "The answer arrives in a Discord direct message and by email. You can also come back to this link.",
+    "nextText": "The team has not reviewed it yet. The answer will arrive in a Discord direct message and by email.",
     "status": {
       "pending": {
-        "title": "Application sent",
-        "text": "The team has not reviewed it yet."
+        "title": "Application sent"
       },
       "accepted": {
         "title": "Application accepted",
@@ -5437,6 +5439,11 @@
       "requirements_unmet": "A required condition is no longer met.",
       "confirmation_missing": "Tick the required confirmations.",
       "not_pending": "This application is no longer pending."
-    }
+    },
+    "hints": {
+      "length": "{{value}} / {{count}} characters minimum",
+      "multiple": "Several answers possible"
+    },
+    "teamAnswer": "The team's answer"
   }
 }
