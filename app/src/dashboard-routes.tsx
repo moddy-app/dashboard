@@ -25,6 +25,8 @@ import { TempVoicePage } from "@/pages/modules/TempVoicePage"
 import { EconomyPage } from "@/pages/modules/EconomyPage"
 import { LevelsPage } from "@/pages/modules/LevelsPage"
 import { SanctionAppealsPage } from "@/pages/modules/SanctionAppealsPage"
+import { SurveillancePage } from "@/pages/modules/SurveillancePage"
+import { GuildSurveillancePage } from "@/pages/GuildSurveillancePage"
 import { StaffPage } from "@/pages/StaffPage"
 import { PremiumPage } from "@/pages/PremiumPage"
 import { BillingRedirectPage } from "@/pages/BillingRedirectPage"
@@ -38,6 +40,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/cases", element: <GuildCasesPage /> },
   { path: "servers/:guildId/tickets", element: <GuildTicketsPage /> },
   { path: "servers/:guildId/appeals", element: <GuildAppealsPage /> },
+  { path: "servers/:guildId/surveillance", element: <GuildSurveillancePage /> },
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
@@ -59,6 +62,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/modules/levels", element: <LevelsPage /> },
   { path: "servers/:guildId/modules/economy", element: <EconomyPage /> },
   { path: "servers/:guildId/modules/sanction_appeals", element: <SanctionAppealsPage /> },
+  { path: "servers/:guildId/modules/surveillance", element: <SurveillancePage /> },
   { path: "staff", element: <StaffPage /> },
   { path: "premium", element: <PremiumPage /> },
   { path: "billing", element: <BillingRedirectPage /> },

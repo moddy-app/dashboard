@@ -22,6 +22,7 @@ const KIT_PAGES = [
   'src/components/tickets/ticket-lists.tsx',
   'src/pages/GuildTicketsPage.tsx',
   'src/pages/GuildAppealsPage.tsx',
+  'src/pages/GuildSurveillancePage.tsx',
   'src/components/appeals/*.tsx',
   'src/components/cases/case-appeal.tsx',
   'src/pages/TranscriptPage.tsx',

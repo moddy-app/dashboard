@@ -1030,7 +1030,11 @@
           "reports_ignore": "Report ignored",
           "reports_accept": "Report accepted",
           "user_note_add": "Note added",
-          "user_note_remove": "Note removed"
+          "user_note_remove": "Note removed",
+          "surveillance_open": "Surveillance opened",
+          "surveillance_pause": "Surveillance paused",
+          "surveillance_resume": "Surveillance resumed",
+          "surveillance_end": "Surveillance ended"
         },
         "channels": {
           "channel_create": "Channel create",
@@ -1231,7 +1235,11 @@
           "reports_ignore": "A report was ignored",
           "reports_accept": "A report was accepted",
           "user_note_add": "A note was added to a user",
-          "user_note_remove": "A note was removed from a user"
+          "user_note_remove": "A note was removed from a user",
+          "surveillance_open": "A surveillance was opened",
+          "surveillance_pause": "A surveillance was paused",
+          "surveillance_resume": "A surveillance was resumed",
+          "surveillance_end": "A surveillance was ended"
         },
         "channels": {
           "channel_create": "Channel created",
@@ -2717,6 +2725,39 @@
         "active": "Module resumed.",
         "paused": "Module paused.",
         "simulation": "Simulation mode enabled."
+      }
+    },
+    "surveillance": {
+      "name": "Surveillance",
+      "description": "Follow one member's activity for a limited time.",
+      "saved": "Surveillance settings saved",
+      "viewList": "See surveillances",
+      "resetNote": "Running surveillances are ended.",
+      "duties": {
+        "title": "Before you turn it on",
+        "reason": "Watch a member only for a specific, legitimate reason.",
+        "inform": "Your members should know that their activity can be watched.",
+        "retention": "You are responsible for the data collected and how long it is kept."
+      },
+      "alertTitle": "Alerts",
+      "alertDescription": "A forum, roles to ping, or both.",
+      "forum": "Forum",
+      "forumDescription": "One post per watched member. Keep it for the staff.",
+      "noForum": "No forum",
+      "pingRoles": "Roles to ping",
+      "pingRolesDescription": "Needed to be pinged on the server logs.",
+      "addRole": "Add a role",
+      "rulesTitle": "Rules",
+      "staffRoles": "Allowed roles",
+      "staffRolesDescription": "Besides members with Manage Server.",
+      "maxDuration": "Maximum duration",
+      "retention": "Kept after the end",
+      "retentionDescription": "Then deleted, forum post included.",
+      "days": "days",
+      "errors": {
+        "nothing_set": "Choose a forum or a role to ping.",
+        "days": "Between 1 and 90 days.",
+        "discordCheckTitle": "Discord refused these settings"
       }
     }
   },
@@ -4259,5 +4300,23 @@
     "confirmTitle": "Close without saving?",
     "confirmDescription": "Your changes to \"{{name}}\" will be lost.",
     "confirmAction": "Close tab"
+  },
+  "surveillance": {
+    "title": "Surveillances",
+    "description": "They are opened and ended in Discord with /surveillance.",
+    "configure": "Settings",
+    "statusLabel": "Status",
+    "all": "All",
+    "withCount": "{{label}} ({{count}})",
+    "status": {
+      "active": "Running",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "openedBy": "Opened by {{name}}",
+    "emptyTitle": "No surveillance",
+    "emptyDescription": "Members watched with /surveillance appear here.",
+    "noMatchTitle": "Nothing here",
+    "noMatchDescription": "No surveillance has this status."
   }
 }
