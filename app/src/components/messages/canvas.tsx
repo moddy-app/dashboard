@@ -34,7 +34,7 @@ import {
   StrikeIcon,
 } from "@/components/kit/icons"
 import type { KitIcon } from "@/components/kit/types"
-import { DayDivider, DiscordWindow } from "@/components/messages/discord-window"
+import { DiscordWindow } from "@/components/messages/discord-window"
 import { BLOCK_ICONS } from "@/components/messages/labels"
 import { MentionPicker } from "@/components/messages/mention-picker"
 import { NodeMenu } from "@/components/messages/node-menu"
@@ -60,7 +60,6 @@ import {
   type DraftIndex,
 } from "@/lib/custom-messages"
 import { cn } from "@/lib/utils"
-import type { Channel } from "@/types/api"
 
 // Le message tel que Discord l'affiche, sauf qu'on le modifie en cliquant dessus.
 
@@ -88,14 +87,13 @@ interface CanvasProps {
   identity: Identity
   time: string
   theme: "dark" | "light"
-  channel?: Channel
-  /** Remplace le salon en haut quand on écrit la réponse d'un bouton. */
+  /** Barre du haut quand on écrit la réponse d'un bouton. */
   header?: ReactNode
   dragging: string | null
   setDragging: (key: string | null) => void
 }
 
-export function Canvas({ identity, time, theme, channel, header, dragging, setDragging }: CanvasProps) {
+export function Canvas({ identity, time, theme, header, dragging, setDragging }: CanvasProps) {
   const { t } = useTranslation()
   const { editor, issues } = useEditorContext()
   const root = useRef<HTMLDivElement>(null)
@@ -111,7 +109,7 @@ export function Canvas({ identity, time, theme, channel, header, dragging, setDr
 
   return (
     <CanvasContext.Provider value={{ dragging, setDragging, spot: shown, setSpot, bar }}>
-      <DiscordWindow theme={theme} channel={channel} header={header}>
+      <DiscordWindow theme={theme} header={header}>
         <NodeMenu nodeKey={menu}>
         <div
           ref={root}
@@ -138,9 +136,8 @@ export function Canvas({ identity, time, theme, channel, header, dragging, setDr
           // Cliquer à côté du message ne sélectionne plus rien.
           onClick={() => editor.select(null)}
         >
-          {/* La barre d'outils se pose sur la date : rien ne bouge quand elle arrive. */}
-          <div ref={setBar} className="pointer-events-none sticky top-2 z-20 mx-2 flex h-0 justify-center" />
-          <DayDivider />
+          {/* La barre d'outils a sa place au-dessus du message : rien ne bouge quand elle arrive. */}
+          <div ref={setBar} className="pointer-events-none sticky top-2 z-20 mx-2 mb-15 flex h-0 justify-center" />
         <MessageFrame
           {...identity}
           time={time}

@@ -8,32 +8,34 @@ interface DiscordWindowProps {
   theme: "dark" | "light"
   /** Le salon où ira le message ; absent, un salon sans nom choisi. */
   channel?: Channel
-  /** Remplace le salon dans la barre du haut : « Réponse à … ». */
+  /** Le salon autour du message : son nom en haut, son champ en bas. Pour l'essai seulement. */
+  inChannel?: boolean
+  /** Dans la barre du haut : « Réponse à … ». */
   header?: ReactNode
-  /** Le champ où l'on écrirait, en bas. */
-  input?: boolean
   bodyRef?: Ref<HTMLDivElement>
   children: ReactNode
 }
 
-/** Le client Discord autour du message : son salon en haut, son champ en bas. */
-export function DiscordWindow({ theme, channel, header, input, bodyRef, children }: DiscordWindowProps) {
+/** Le fond de Discord, et son salon quand on essaie le message. */
+export function DiscordWindow({ theme, channel, inChannel, header, bodyRef, children }: DiscordWindowProps) {
   const { t } = useTranslation()
   const name = channel?.name ?? t("messages.discord.channel")
   return (
     <div className={`dmsg d-window ${theme === "dark" ? "d-dark" : "d-light"}`}>
-      <div className="d-topbar">
-        {header ?? (
-          <>
-            <DiscordIcon name={channelIcon(channel?.type)} size={24} />
-            <strong>{name}</strong>
-          </>
-        )}
-      </div>
+      {(header || inChannel) && (
+        <div className="d-topbar">
+          {header ?? (
+            <>
+              <DiscordIcon name={channelIcon(channel?.type)} size={24} />
+              <strong>{name}</strong>
+            </>
+          )}
+        </div>
+      )}
       <div ref={bodyRef} className="d-body">
         {children}
       </div>
-      {input && (
+      {inChannel && (
         <div aria-hidden className="d-input">
           <span className="d-plus" />
           <span className="d-input-text">{t("messages.discord.input", { channel: name })}</span>

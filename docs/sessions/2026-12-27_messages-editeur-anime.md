@@ -15,8 +15,8 @@ glisser-déposer, le clic droit, et la correction de la vue téléphone.
   de la barre et de la vue d'ensemble.
 - **Accueil** : vignettes du vrai message réduit (`Tiles`, `MessageThumb`), modèles de
   départ montrés en images, clic droit sur chaque vignette.
-- **Éditeur** : en-tête d'une ligne, salon Discord complet autour du message
-  (`discord-window.tsx`), palette d'éléments en bas (clic ou glisser).
+- **Éditeur** : en-tête d'une ligne, le message seul sur le fond de Discord,
+  palette d'éléments en bas (clic ou glisser).
 - **À droite d'un texte** : depuis le panneau, le « + » du texte, le clic droit, ou en y
   glissant une image ou un bouton. C'est le bloc `section`, déjà géré par le bot.
 - **Glisser-déposer** : blocs, boutons, images et parties repliables. `use-editor.ts`
@@ -26,7 +26,8 @@ glisser-déposer, le clic droit, et la correction de la vue téléphone.
   navigateur reste (coller, orthographe).
 - **Panneau** : ce que fait un clic se choisit dans une grille, puis seuls les réglages de
   ce choix s'affichent. Mise en forme du texte en boutons (`text-format.ts`).
-- **Essayer** : trois points avant la réponse, réponses et parties repliables animées. Un
+- **Essayer** : salon Discord autour du message (`discord-window.tsx`), seulement ici : Jules
+  n'en veut pas dans « Modifier ». Trois points avant la réponse, réponses et parties repliables animées. Un
   bouton sans réglage le dit au lieu de ne rien faire.
 - **Téléphone** : une image pas encore choisie avait une largeur fixe de 350 px et débordait
   du cadre. Elle suit la largeur du message.

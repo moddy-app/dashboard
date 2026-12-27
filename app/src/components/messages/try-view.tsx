@@ -125,7 +125,7 @@ export function TryView({ draft, identity, moddy, time, guildName, channel: here
   }
 
   return (
-    <DiscordWindow theme={theme} channel={here} input bodyRef={body}>
+    <DiscordWindow theme={theme} channel={here} inChannel bodyRef={body}>
       <div className="flex min-h-full flex-col justify-end pb-6">
       <ChannelStart channel={here} />
       <DayDivider />

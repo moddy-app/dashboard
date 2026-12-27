@@ -456,7 +456,6 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
                 identity={inReply ? moddy : identity}
                 time={time}
                 theme={theme}
-                channel={channel}
                 dragging={dragging}
                 setDragging={setDragging}
                 header={
