@@ -246,11 +246,11 @@ export const newReply = (): Doc => ({ key: nextKey(), blocks: [newBlock("text")]
 
 const click = (mode: ClickMode): Clickable => ({ key: nextKey(), mode, url: "", reply: null, effects: [] })
 
-export function newButton(mode: ClickMode = "link", label = ""): DraftButton {
+export function newButton(mode: ClickMode = "act", label = ""): DraftButton {
   return { ...click(mode), label, emoji: null, style: mode === "act" ? "primary" : "secondary", disabled: false, menu: [] }
 }
 
-export const newAction = (mode: ClickMode = "link"): DraftAction => ({ ...click(mode), label: "", description: "", emoji: null, danger: false })
+export const newAction = (mode: ClickMode = "act"): DraftAction => ({ ...click(mode), label: "", description: "", emoji: null, danger: false })
 export const newOption = (): DraftOption => ({ ...click("act"), label: "", description: "", emoji: null })
 export const newEntry = (): DraftEntry => ({
   key: nextKey(),

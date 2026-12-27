@@ -19,6 +19,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
@@ -26,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
+import { CloseIcon, ExternalIcon, OpenRowIcon } from "@/components/kit/icons"
 import { QuietActions } from "@/components/kit/quiet"
 import { FieldRow, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
@@ -69,10 +70,113 @@ export function Section({ title, description, action, children }: SectionProps) 
           )}
         </div>
       )}
-      <Card className={cn("@container/card gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
+      <Card className={cn("@container/card gap-0 divide-y py-0 [&>*:has(+[data-reveal][data-state=closed])]:border-b-0! shadow-xs ring-0", space.inset)}>
         {children}
       </Card>
     </section>
+  )
+}
+
+interface PickGridProps {
+  title?: string
+  description?: string
+  /** Un problème à corriger : rien n'est choisi alors qu'il le faut. */
+  error?: string
+  options: { label: string; icon: KitIcon; onClick: () => void; disabled?: boolean; hint?: string }[]
+  /** Garde le curseur dans le champ de texte qu'on met en forme. */
+  keepFocus?: boolean
+}
+
+/** Des choix à toucher, avec leur icône : on voit d'un coup d'œil tout ce qui est possible. */
+export function PickGrid({ title, description, error, options, keepFocus }: PickGridProps) {
+  const id = useId()
+  return (
+    <section aria-labelledby={title ? id : undefined} className={cn("flex flex-col", space.heading)}>
+      {title && (
+        <div className={cn("flex flex-col", space.hint, space.inset)}>
+          <h2 id={id} className="text-lg leading-7 font-medium">
+            {title}
+          </h2>
+          {description && <p className="text-pretty text-muted-foreground">{description}</p>}
+          {error && <p className="animate-in text-destructive fade-in-0">{error}</p>}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {options.map(({ label, icon: Icon, onClick, disabled, hint }) => (
+          <button
+            key={label}
+            type="button"
+            title={hint}
+            disabled={disabled}
+            onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
+            onClick={onClick}
+            className="flex min-h-13 animate-in items-center gap-3 rounded-2xl bg-card px-4 py-2 text-left text-sm leading-5 font-medium text-pretty shadow-xs transition-[background-color,scale,box-shadow] duration-200 outline-none fade-in-0 zoom-in-97 hover:bg-accent hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-97 disabled:pointer-events-none disabled:opacity-50"
+          >
+            <Icon aria-hidden className="size-5 shrink-0" />
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** Les `StepCard` choisies, sous un seul titre. */
+export function Steps({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className={cn("flex flex-col", space.heading)}>
+      <div className={cn("flex flex-col", space.hint, space.inset)}>
+        <h2 id={id} className="text-lg leading-7 font-medium">
+          {title}
+        </h2>
+        {error && <p className="text-destructive">{error}</p>}
+      </div>
+      <div className="flex flex-col gap-2">{children}</div>
+    </section>
+  )
+}
+
+interface StepCardProps {
+  icon: KitIcon
+  title: string
+  description?: string
+  /** Nom du bouton qui retire cette étape. */
+  removeLabel: string
+  onRemove: () => void
+  children: ReactNode
+}
+
+/** Une chose choisie dans une `PickGrid`, avec ses seuls réglages, et de quoi la retirer. */
+export function StepCard({ icon: Icon, title, description, removeLabel, onRemove, children }: StepCardProps) {
+  return (
+    <Card className={cn("@container/card animate-in gap-0 divide-y py-0 shadow-xs ring-0 duration-250 fade-in-0 slide-in-from-top-2", space.inset)}>
+      <div className="flex min-h-14 items-center gap-3 py-2">
+        <Icon aria-hidden className="size-5 shrink-0" />
+        <div className={cn("flex min-w-0 flex-1 flex-col", space.hint)}>
+          <span className="text-base leading-6 font-medium">{title}</span>
+          {description && <span className="leading-5 text-pretty text-muted-foreground">{description}</span>}
+        </div>
+        <Button type="button" variant="ghost" size="icon-sm" className="-mr-2" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+          <CloseIcon />
+        </Button>
+      </div>
+      {children}
+    </Card>
+  )
+}
+
+/** Des lignes qui dépendent de celle du dessus : elles se déplient quand elles servent. */
+export function Reveal({ open, children }: { open: boolean; children: ReactNode }) {
+  // En se refermant, les lignes gardent ce qu'elles montraient.
+  const [shown, setShown] = useState(children)
+  if (open && shown !== children) setShown(children)
+  return (
+    <Collapsible open={open} data-reveal="">
+      <CollapsibleContent className="-mx-4 overflow-hidden px-4 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        <div className="divide-y [&>*:has(+[data-reveal][data-state=closed])]:border-b-0!">{open ? children : shown}</div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -390,6 +494,8 @@ const OPENABLE =
   "relative isolate outline-none before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:transition-colors hover:before:bg-accent/60 focus-visible:before:bg-accent"
 
 interface LinkRowProps {
+  /** Quand la ligne ouvre un élément que son icône fait reconnaître. */
+  icon?: KitIcon
   label: string
   description?: string
   /** Résumé de ce qu'on trouvera derrière : « 2 rôles », « Par défaut ». */
@@ -403,10 +509,11 @@ interface LinkRowProps {
 }
 
 /** Réglage trop grand pour une ligne : son résumé, et on l'ouvre. */
-export function LinkRow({ label, description, value, error, to, href, onClick }: LinkRowProps) {
+export function LinkRow({ icon: Icon, label, description, value, error, to, href, onClick }: LinkRowProps) {
   const OpenIcon = href ? ExternalIcon : OpenRowIcon
   const body = (
     <>
+      {Icon && <Icon aria-hidden className="-mr-2 size-5 shrink-0" />}
       <FieldContent className={cn("min-w-0", space.hint)}>
         <FieldTitle className="text-base leading-6 font-medium">{label}</FieldTitle>
         {description && <FieldDescription className="mt-0! leading-5">{description}</FieldDescription>}

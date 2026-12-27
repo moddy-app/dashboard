@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { Action, ChannelRow, EditorFrame, EditorPage, EditorTools, Modal, ModalFields, ModalText, MoreMenu, Segmented, type KitBack } from "@/components/kit"
+import { Action, ChannelRow, DockItem, EditorDock, EditorPage, EditorStage, EditorTools, Modal, ModalFields, ModalPreview, ModalText, MoreMenu, Segmented, type KitBack } from "@/components/kit"
 import {
   BracesIcon,
   ComputerIcon,
@@ -15,23 +15,27 @@ import {
   NoteIcon,
   PhoneIcon,
   RedoIcon,
+  ResetIcon,
   SendIcon,
   SunIcon,
   UndoIcon,
 } from "@/components/kit/icons"
 import { DiscordContext } from "@/components/discord-message"
 import { Canvas, type Identity } from "@/components/messages/canvas"
+import { ReplyHeader } from "@/components/messages/discord-window"
 import { Inspector } from "@/components/messages/inspector-views"
+import { BLOCK_ICONS } from "@/components/messages/labels"
+import { MessageThumb } from "@/components/messages/message-thumb"
 import { JsonModal } from "@/components/messages/json-modal"
 import { TryView } from "@/components/messages/try-view"
-import { EditorContext, useEditor } from "@/components/messages/use-editor"
+import { EditorContext, newKey, useEditor } from "@/components/messages/use-editor"
 import { useMessageError } from "@/components/messages/use-message-error"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useDraftGuard } from "@/contexts/WorkspaceContext"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useBotProfile } from "@/hooks/useBotProfile"
 import { getDisplayName, getGuildIconUrl } from "@/lib/auth"
-import { keyAtField, LIMITS, ROOT, SENDER, summary, toDraft, toMessage, validate, type CustomMessage, type MessageTemplate, type SentMessage } from "@/lib/custom-messages"
+import { allowedBlocks, keyAtField, LIMITS, ROOT, SENDER, summary, toDraft, toMessage, validate, type CustomMessage, type MessageTemplate, type SentMessage } from "@/lib/custom-messages"
 import { dropDraft, keepDraft } from "@/lib/message-drafts"
 import { logger } from "@/lib/logger"
 import { createTemplate, editCustomMessage, sendCustomMessage, updateTemplate } from "@/services/custom-messages"
@@ -164,6 +168,10 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
   }
 
   /* ----------------------------------------------------------------- actions */
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  /** Change pour recommencer l'essai depuis le début. */
+  const [tries, setTries] = useState(0)
   const [asking, setAsking] = useState<"send" | "template" | "json" | null>(null)
   const [channelId, setChannelId] = useState<string | null>(null)
   const [templateName, setTemplateName] = useState("")
@@ -277,13 +285,21 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
   const owner = index.docs.get(editor.doc.key)?.owner
   const ownerNode = owner ? index.places.get(owner)?.node : null
   const ownerLabel = ownerNode && "label" in ownerNode && ownerNode.label ? ownerNode.label : t("messages.button.title")
+  const channel = channels.find((c) => c.id === (subject.type === "sent" ? subject.message.channel_id : channelId))
+  // La profondeur dit au panneau de quel côté glisser.
+  const depth = useMemo(() => {
+    if (editor.selected === SENDER) return 1
+    let n = 0
+    for (let at = editor.place; at; at = index.places.get(at.parent) ?? null) n += 1
+    return n + (inReply ? 5 : 0)
+  }, [editor.selected, editor.place, index, inReply])
   const inline = editor.place?.kind === "text" || (editor.place?.kind === "block" && "content" in editor.place.node)
 
   const askSend = () => check() && setAsking("send")
 
   return (
     <DiscordContext.Provider value={discord}>
-      <EditorContext.Provider value={{ editor, issues }}>
+      <EditorContext.Provider value={{ editor, issues, field }}>
         <EditorPage
           title={title}
           back={back}
@@ -344,41 +360,41 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
               />
             </>
           }
-          toolbar={
+          mode={
             <>
-              <EditorTools>
+              <Segmented
+                label={t("messages.view.label")}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next)
+                  if (next === "try") openDoc(ROOT)
+                }}
+                options={[
+                  { value: "edit", label: t("messages.view.edit") },
+                  { value: "try", label: t("messages.view.try") },
+                ]}
+              />
+              {issues.length > 0 && <Action label={t("messages.issues", { count: issues.length })} icon={ErrorIcon} onClick={showNext} />}
+            </>
+          }
+          tools={
+            <EditorTools>
+              {mode === "edit" ? (
+                <>
+                  <Action iconOnly icon={UndoIcon} label={t("messages.undo")} onClick={() => editor.undo?.()} disabled={!editor.undo} />
+                  <Action iconOnly icon={RedoIcon} label={t("messages.redo")} onClick={() => editor.redo?.()} disabled={!editor.redo} />
+                </>
+              ) : (
+                <Action iconOnly icon={ResetIcon} label={t("messages.try.restart")} onClick={() => setTries((n) => n + 1)} />
+              )}
+              <Action
+                iconOnly
+                icon={theme === "dark" ? SunIcon : MoonIcon}
+                label={t(theme === "dark" ? "messages.view.light" : "messages.view.dark")}
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              />
+              {wide && (
                 <Segmented
-                  label={t("messages.view.label")}
-                  value={mode}
-                  onChange={(next) => {
-                    setMode(next)
-                    if (next === "try") openDoc(ROOT)
-                  }}
-                  options={[
-                    { value: "edit", label: t("messages.view.edit") },
-                    { value: "try", label: t("messages.view.try") },
-                  ]}
-                />
-                {mode === "edit" && (
-                  <>
-                    <Action iconOnly icon={UndoIcon} label={t("messages.undo")} onClick={() => editor.undo?.()} disabled={!editor.undo} />
-                    <Action iconOnly icon={RedoIcon} label={t("messages.redo")} onClick={() => editor.redo?.()} disabled={!editor.redo} />
-                  </>
-                )}
-                {inReply && mode === "edit" && <Action label={t("messages.backToMessage", { name: ownerLabel })} icon={UndoIcon} onClick={() => (owner ? select(owner) : openDoc(ROOT))} />}
-                {issues.length > 0 && <Action label={t("messages.issues", { count: issues.length })} icon={ErrorIcon} onClick={showNext} />}
-              </EditorTools>
-              <EditorTools>
-                <Segmented
-                  label={t("messages.view.theme")}
-                  value={theme}
-                  onChange={setTheme}
-                  options={[
-                    { value: "dark", label: t("messages.view.dark"), icon: MoonIcon },
-                    { value: "light", label: t("messages.view.light"), icon: SunIcon },
-                  ]}
-                />
-                {wide && <Segmented
                   label={t("messages.view.screen")}
                   value={screen}
                   onChange={setScreen}
@@ -386,17 +402,73 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
                     { value: "computer", label: t("messages.view.computer"), icon: ComputerIcon },
                     { value: "phone", label: t("messages.view.phone"), icon: PhoneIcon },
                   ]}
-                />}
-              </EditorTools>
-            </>
+                />
+              )}
+            </EditorTools>
           }
-          panel={mode === "edit" ? <Inspector senderLocked={subject.type === "sent"} guild={{ name: guildName, icon: guildIcon }} tickets={tickets} /> : undefined}
+          panel={
+            mode === "edit" ? (
+              <Inspector
+                senderLocked={subject.type === "sent"}
+                guild={{ name: guildName, icon: guildIcon }}
+                tickets={tickets}
+                destination={isNew ? { value: channelId, onChange: setChannelId } : undefined}
+              />
+            ) : undefined
+          }
+          panelAt={{ id: `${editor.doc.key}:${editor.selected ?? ""}`, depth }}
           panelOpen={editor.selected !== null && !inline}
           onPanelClose={() => editor.select(null)}
         >
-          <EditorFrame narrow={screen === "phone"}>
-            {mode === "edit" ? <Canvas identity={inReply ? moddy : identity} time={time} theme={theme} /> : <TryView draft={draft} identity={identity} moddy={moddy} time={time} guildName={guildName} />}
-          </EditorFrame>
+          <EditorStage
+            narrow={screen === "phone"}
+            raised={!isNew && dirty}
+            dock={
+              mode === "edit" && (
+                <EditorDock label={t("messages.dock.label")}>
+                  {allowedBlocks(index, editor.doc.key).map((type) => {
+                    const target = editor.target(type)
+                    return (
+                      <DockItem
+                        key={type}
+                        icon={BLOCK_ICONS[type]}
+                        label={t(`messages.dock.${type}`)}
+                        title={t(`messages.blocks.${type}`)}
+                        hint={t(`messages.blockHints.${type}`)}
+                        disabled={!target}
+                        onClick={() => target && editor.insert(target.list, target.at, type)}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "copyMove"
+                          e.dataTransfer.setData("text/plain", t(`messages.blocks.${type}`))
+                          setTimeout(() => setDragging(newKey(type)))
+                        }}
+                        onDragEnd={() => setDragging(null)}
+                      />
+                    )
+                  })}
+                </EditorDock>
+              )
+            }
+          >
+            {mode === "edit" ? (
+              <Canvas
+                key={editor.doc.key}
+                identity={inReply ? moddy : identity}
+                time={time}
+                theme={theme}
+                channel={channel}
+                dragging={dragging}
+                setDragging={setDragging}
+                header={
+                  inReply ? (
+                    <ReplyHeader name={ownerLabel} onBack={() => (owner ? select(owner) : openDoc(ROOT))} />
+                  ) : undefined
+                }
+              />
+            ) : (
+              <TryView key={tries} draft={draft} identity={identity} moddy={moddy} time={time} guildName={guildName} channel={channel} />
+            )}
+          </EditorStage>
         </EditorPage>
 
         {asking === "send" && (
@@ -406,6 +478,9 @@ export function Composer({ guildId, subject, initial, back, onSent, onEdited, on
             onClose={() => setAsking(null)}
             submit={{ label: t("messages.send"), onClick: send, pending: saving, disabled: !channelId }}
           >
+            <ModalPreview>
+              <MessageThumb message={toMessage(draft)} />
+            </ModalPreview>
             <ModalFields>
               <ChannelRow label={t("messages.channel")} value={channelId} onChange={setChannelId} types={["text", "announcement", "voice", "stage", "thread"]} placeholder={t("messages.pickChannel")} />
             </ModalFields>

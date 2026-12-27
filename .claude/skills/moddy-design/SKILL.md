@@ -77,7 +77,15 @@ Une erreur sur une sous-page se signale aussi sur la ligne qui y mène.
   page toute noire et grise « fait triste » : état en pastille teintée, action en bleu,
   fond légèrement bleuté.
 - **Une seule librairie d'icônes, Lucide**, en noir, jamais en gris.
-- **Animations** : celles de shadcn (fondu, léger zoom, 100 à 200 ms), rien d'autre.
+- **Animations** : celles de shadcn (fondu, léger zoom, 100 à 200 ms), déjà dans le kit.
+  Dans un éditeur, Jules en veut davantage : un élément glisse vers sa nouvelle place,
+  un réglage se déplie (`Reveal`), le panneau glisse vers la sous-page. Toujours pour
+  montrer ce qui vient de changer, jamais en décor, et rien si la personne a réduit
+  les animations.
+- **Un éditeur se manipule** : tout se glisse, et le clic droit propose les mêmes
+  actions que le panneau. Pour choisir parmi des actions, une grille d'icônes
+  (`PickGrid`), puis seulement les réglages de ce qui est choisi : jamais une pile
+  d'interrupteurs.
 - **Un état s'écrit** : point et mot (`Status`), jamais un point seul, sauf
   dans la barre latérale.
 - **Une seule action principale**, et le danger en dernier, seul dans sa carte,

@@ -88,9 +88,10 @@ export function Obscured({ on, className = "", children }: { on: boolean; classN
   const { t } = useTranslation()
   const { interactive } = useContext(DiscordContext)
   const [shown, setShown] = useState(false)
-  if (!on || (shown && interactive)) return <>{children}</>
+  if (!on) return <>{children}</>
+  const open = shown && interactive
   return (
-    <div className={`d-obscured ${className}`} onClick={interactive ? () => setShown(true) : undefined}>
+    <div className={`d-obscured ${open ? "d-shown" : ""} ${className}`} onClick={interactive ? () => setShown(true) : undefined}>
       <div className="d-blurred">{children}</div>
       <span className="d-spoiler-label">{t("messages.discord.spoiler")}</span>
     </div>
@@ -122,19 +123,25 @@ export function Section({ control, accessory, children }: { control: boolean; ac
       const probe = text.cloneNode(true) as HTMLElement
       probe.style.cssText = "position:absolute;visibility:hidden;width:max-content"
       root.append(probe)
-      const natural = Math.ceil(probe.getBoundingClientRect().width)
+      // Une vignette est réduite : tout se mesure en pixels du message.
+      const scale = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth || 1 : 1
+      const size = (el: HTMLElement) => {
+        const { width, height } = el.getBoundingClientRect()
+        return { width: width / scale, height: height / scale }
+      }
+      const natural = Math.ceil(size(probe).width)
       probe.remove()
-      const box = () => side.getBoundingClientRect()
+      const box = () => size(side)
       sizer.style.width = `${Math.ceil(natural + 12 + box().width)}px`
-      if (root.getBoundingClientRect().width < LIMITED && box().width > 200) side.classList.add("d-limited")
+      if (root.offsetWidth < LIMITED && box().width > 200) side.classList.add("d-limited")
       if (control) {
         root.classList.replace("d-wrap", "d-line")
-        if (text.getBoundingClientRect().height <= box().height) return
+        if (size(text).height <= box().height) return
         root.classList.replace("d-line", "d-wrap")
       }
       gap.style.width = `${box().width}px`
       gap.style.height = `${box().height}px`
-      root.classList.toggle("d-below", text.getBoundingClientRect().height > box().height)
+      root.classList.toggle("d-below", size(text).height > box().height)
       root.style.minHeight = `${box().height}px`
     }
     layout()
@@ -215,12 +222,24 @@ export function Gallery({ cells }: { cells: ReactNode[] }) {
   )
 }
 
-export function ButtonContent({ label, emoji, link }: { label: string; emoji: string | null; link: boolean }) {
+export function ButtonContent({ label, emoji, link, waiting }: { label: string; emoji: string | null; link: boolean; waiting?: boolean }) {
   return (
-    <span className="d-button-content">
+    <span className={`d-button-content ${waiting ? "d-waiting" : ""}`}>
+      {waiting && <Dots />}
       {emoji && <DiscordEmoji value={emoji} className={label ? "d-with-label" : ""} />}
       {label && <span className="d-button-label">{label}</span>}
       {link && <DiscordIcon name="launch" className="d-launch" size={16} />}
+    </span>
+  )
+}
+
+/** Les trois points de Discord pendant que le bot répond. */
+export function Dots() {
+  return (
+    <span className="d-dots">
+      <i />
+      <i />
+      <i />
     </span>
   )
 }
@@ -234,5 +253,16 @@ export function FoldHeader({ label, description, open }: { label: string; descri
       </div>
       <DiscordIcon name="chevron-large" className={open ? "" : "d-folded"} size={20} />
     </>
+  )
+}
+
+/** Le contenu d'une partie repliable, qui se déplie au lieu d'apparaître. */
+export function FoldPanel({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className={`d-fold-room ${open ? "d-open" : ""}`} inert={!open}>
+      <div>
+        <div className="d-fold-panel">{children}</div>
+      </div>
+    </div>
   )
 }

@@ -4171,7 +4171,6 @@
     "pickChannel": "Pick a channel",
     "undo": "Undo",
     "redo": "Redo",
-    "backToMessage": "Back to “{{name}}”",
     "issues_one": "{{count}} thing to fix",
     "issues_other": "{{count}} things to fix",
     "fixFirst_one": "One thing to fix first",
@@ -4181,7 +4180,6 @@
       "label": "View",
       "edit": "Edit",
       "try": "Try",
-      "theme": "Discord theme",
       "dark": "Dark Discord",
       "light": "Light Discord",
       "screen": "Screen size",
@@ -4206,7 +4204,7 @@
       "text": "Text",
       "separator": "Separator",
       "gallery": "Images",
-      "section": "Text and image",
+      "section": "Text with an element beside it",
       "buttons": "Buttons",
       "select": "Select menu",
       "collapsible": "Collapsible parts",
@@ -4231,7 +4229,8 @@
       "size": "Message size",
       "texts": "Characters",
       "components": "Elements",
-      "of": "{{count}} of {{max}}"
+      "of": "{{count}} of {{max}}",
+      "content": "Content"
     },
     "sender": {
       "title": "Sender",
@@ -4261,7 +4260,6 @@
       "large": "Large"
     },
     "section": {
-      "right": "On the right",
       "moreText": "Another text",
       "moreTextHint": "Under the first one, 3 at most."
     },
@@ -4283,14 +4281,12 @@
       "title": "Button",
       "label": "Text",
       "emoji": "Emoji",
-      "does": "On click",
       "url": "Link address",
       "color": "Color",
-      "disabled": "Disabled"
+      "disabled": "Disabled",
+      "disabledHint": "The button stays visible, but greyed out."
     },
     "mode": {
-      "link": "Opens a link",
-      "act": "Does something",
       "menu": "“…” menu"
     },
     "modeShort": {
@@ -4316,10 +4312,9 @@
     },
     "action": {
       "title": "Menu action",
-      "list": "Menu actions",
       "number": "Action {{number}}",
-      "does": "On click",
-      "danger": "In red"
+      "danger": "In red",
+      "more": "Another action"
     },
     "entry": {
       "title": "Collapsible part",
@@ -4333,13 +4328,20 @@
     },
     "click": {
       "title": "When clicked",
-      "role": "Give or remove a role",
+      "role": "Give a role",
       "message": "Write in a channel",
       "ticket": "Open a ticket",
-      "reply": "Reply to the person",
-      "replyHint": "Only they will see the reply.",
+      "reply": "Reply",
+      "replyHint": "Only the person who clicks sees it.",
       "writeReply": "Reply",
-      "replyEmpty": "to write"
+      "replyEmpty": "to write",
+      "pick": "Choose what happens. You can add more.",
+      "also": "Also do",
+      "otherRole": "Other roles",
+      "link": "Open a link",
+      "menu": "Open a menu",
+      "menuHint": "Several actions behind a single button.",
+      "remove": "Remove “{{name}}”"
     },
     "effectShort": {
       "role_one": "{{count}} role",
@@ -4359,8 +4361,6 @@
       "roles": "Roles",
       "pickRoles": "Pick roles",
       "sensitive": "grants powers",
-      "moreRoles": "Other roles",
-      "moreRolesHint": "To give some and remove others in one click.",
       "channel": "Channel",
       "text": "Message",
       "textHint": "{user} mentions the person, {username} writes their name, {server} the server's.",
@@ -4379,24 +4379,11 @@
       "linkText": "text",
       "emoji": "Emoji",
       "mention": "Mention a channel or a role",
-      "names": {
-        "title": "Heading",
-        "small": "Small text",
-        "bold": "Bold",
-        "list": "List",
-        "quote": "Quote",
-        "link": "Link",
-        "spoiler": "Hidden text"
-      },
-      "examples": {
-        "title": "# Heading",
-        "small": "-# text",
-        "bold": "**text**",
-        "list": "- text",
-        "quote": "> text",
-        "link": "[text](address)",
-        "spoiler": "||text||"
-      }
+      "hint": "Select words in the message, then pick a style.",
+      "small": "Small text",
+      "list": "List",
+      "quote": "Quote",
+      "spoiler": "Hidden text"
     },
     "mention": {
       "search": "Search a channel or a role",
@@ -4411,10 +4398,16 @@
       "select": "Make a selection",
       "unknownRole": "unknown-role",
       "unknownChannel": "unknown",
-      "server": "Server"
+      "server": "Server",
+      "channel": "channel",
+      "input": "Message #{{channel}}",
+      "welcome": "Welcome to #{{channel}}!",
+      "start": "This is the start of the #{{channel}} channel."
     },
     "try": {
-      "postedIn": "In the channel"
+      "postedIn": "In the channel",
+      "restart": "Start the test again",
+      "notReady": "Choose what this click does first, in “Edit”."
     },
     "starters": {
       "empty": {
@@ -4481,8 +4474,6 @@
     "sent": "Message sent",
     "edited": "Message updated",
     "open": "View in Discord",
-    "noSentTitle": "No messages yet",
-    "noSentText": "Announcement, rules, role picker: write it here, Moddy posts it.",
     "noText": "Message without text",
     "useTemplate": "Use this template",
     "deleteTemplate": "Delete the template",
@@ -4568,6 +4559,29 @@
       "ticket": "Your ticket is open: {{target}}.",
       "attribution": "{{user}}, with “{{label}}”",
       "no_label": "Button"
+    },
+    "replyTo": "Reply to “{{name}}”",
+    "startTitle": "Where to start",
+    "edit": "Edit",
+    "addBefore": "Add before",
+    "addAfter": "Add after",
+    "beside": {
+      "title": "To the right of the text",
+      "show": "Show",
+      "none": "Nothing",
+      "add": "Put on the right",
+      "drop": "To the right of the text"
+    },
+    "dock": {
+      "label": "Elements to add",
+      "text": "Text",
+      "section": "Beside",
+      "buttons": "Buttons",
+      "select": "Menu",
+      "gallery": "Images",
+      "separator": "Line",
+      "collapsible": "Folds",
+      "container": "Frame"
     }
   }
 }

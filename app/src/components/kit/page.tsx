@@ -91,7 +91,8 @@ export function Heading({ title, image, description, status, actions, primary, b
   )
 }
 
-function PrimaryButton({ label, icon: Icon, onClick, pending, disabled }: KitPrimaryAction) {
+/** Interne au kit. */
+export function PrimaryButton({ label, icon: Icon, onClick, pending, disabled }: KitPrimaryAction) {
   return (
     <Button type="button" onClick={onClick} disabled={disabled || pending}>
       {pending ? <Spinner data-icon="inline-start" /> : Icon && <Icon data-icon="inline-start" />}

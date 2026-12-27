@@ -2,38 +2,41 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
 
-import { Action, ConfirmDialog, EmptyState, ItemRow, ListPage, Modal, ModalFields, ModalOption, Section, SettingsPage, type KitIcon } from "@/components/kit"
-import { AddIcon, AnnounceIcon, EditIcon, FileIcon, FoldIcon, HelpIcon, MessageIcon, NoteIcon, ScaleIcon, UsersIcon } from "@/components/kit/icons"
+import { Action, CatalogPage, ConfirmDialog, EmptyState, ListPage, Modal, Tile, Tiles } from "@/components/kit"
+import { AddIcon, CopyIcon, DeleteIcon, EditIcon, ExternalIcon, MessageIcon } from "@/components/kit/icons"
+import { DiscordContext } from "@/components/discord-message"
 import { Composer, type Subject } from "@/components/messages/composer"
-import { buildStarter, STARTERS, type Starter } from "@/components/messages/starters"
+import { MessageThumb } from "@/components/messages/message-thumb"
+import { buildStarter, STARTERS } from "@/components/messages/starters"
 import { useMessageError } from "@/components/messages/use-message-error"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { emptyDraft, summary, toMessage, type CustomMessage, type MessageTemplate, type SentMessage } from "@/lib/custom-messages"
-import { listDrafts } from "@/lib/message-drafts"
+import { useDark } from "@/hooks/use-dark"
+import { getDisplayName } from "@/lib/auth"
+import { dropDraft, listDrafts } from "@/lib/message-drafts"
 import { logger } from "@/lib/logger"
 import { deleteTemplate, listSentMessages, listTemplates } from "@/services/custom-messages"
 import { resolveMembers } from "@/services/members"
-
-const STARTER_ICONS: Record<Starter, KitIcon> = { announcement: AnnounceIcon, rules: ScaleIcon, roles: UsersIcon, faq: FoldIcon, support: HelpIcon }
 
 /** Un message pas encore envoyé, dans l'URL. */
 const DRAFT = "draft-"
 
 /** Messages affichés sur l'accueil ; les autres derrière « Tout voir ». */
-const RECENT = 5
+const RECENT = 6
 
 /** Messages publiés par Moddy au nom du serveur : composer, envoyer, modifier. */
 export function GuildMessagesPage() {
   const { t } = useTranslation()
   const { selectedGuildId, guildError, isGuildReady, refreshGuildData } = useGuildContext()
-  if (guildError || !isGuildReady) return <SettingsPage title={t("messages.title")} error={guildError} onRetry={refreshGuildData} loading />
+  if (guildError || !isGuildReady) return <CatalogPage title={t("messages.title")} error={guildError} onRetry={refreshGuildData} loading />
   return selectedGuildId ? <GuildMessages key={selectedGuildId} guildId={selectedGuildId} /> : null
 }
 
 function GuildMessages({ guildId }: { guildId: string }) {
   const { t, i18n } = useTranslation()
-  const { channels } = useGuildContext()
+  const { channels, roles, user } = useGuildContext()
   const showError = useMessageError()
+  const dark = useDark()
   const [params, setParams] = useSearchParams()
   const item = params.get("item")
   const templateId = params.get("template")
@@ -73,6 +76,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
   /* ------------------------------------------------------------- composer */
   /** Contenu de départ d'un nouveau message, tant qu'il n'a pas été touché. */
   const [seed, setSeed] = useState<{ id: string; message: CustomMessage } | null>(null)
+  const [dropped, setDropped] = useState(0)
   const [choosing, setChoosing] = useState(false)
   const [deleting, setDeleting] = useState<MessageTemplate | null>(null)
   const compose = (message: CustomMessage) => {
@@ -84,7 +88,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
 
   // Relus à chaque retour sur l'accueil : l'éditeur les écrit de son côté.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `item` change quand on quitte l'éditeur
-  const drafts = useMemo(() => listDrafts(guildId), [guildId, item])
+  const drafts = useMemo(() => listDrafts(guildId), [guildId, item, dropped])
   const isDraft = item?.startsWith(DRAFT)
   const started = isDraft ? (seed?.id === item ? seed.message : drafts.find((d) => d.id === item)?.message) : undefined
 
@@ -107,6 +111,29 @@ function GuildMessages({ guildId }: { guildId: string }) {
     setTemplates((all) => all?.filter((x) => x.id !== deleting.id) ?? null)
     home()
   }
+
+  /** Les vignettes suivent le thème du dashboard. */
+  const discord = useMemo(
+    () => ({
+      roles,
+      channels,
+      user: { id: user.user_id, name: getDisplayName(user) },
+      theme: dark ? ("dark" as const) : ("light" as const),
+      interactive: false,
+    }),
+    [roles, channels, user, dark]
+  )
+
+  const deleteDialog = (
+    <ConfirmDialog
+      open={!!deleting}
+      onOpenChange={(open) => !open && setDeleting(null)}
+      title={t("messages.deleteTemplate")}
+      description={t("messages.deleteTemplateText", { name: deleting?.name ?? "" })}
+      action={t("messages.delete")}
+      onConfirm={confirmDelete}
+    />
+  )
 
   const back = { label: t("messages.title"), onClick: home }
 
@@ -132,14 +159,7 @@ function GuildMessages({ guildId }: { guildId: string }) {
           onDeleteTemplate={setDeleting}
           onDropDraft={home}
         />
-        <ConfirmDialog
-          open={!!deleting}
-          onOpenChange={(open) => !open && setDeleting(null)}
-          title={t("messages.deleteTemplate")}
-          description={t("messages.deleteTemplateText", { name: deleting?.name ?? "" })}
-          action={t("messages.delete")}
-          onConfirm={confirmDelete}
-        />
+        {deleteDialog}
       </>
     )
   }
@@ -147,78 +167,115 @@ function GuildMessages({ guildId }: { guildId: string }) {
   /* --------------------------------------------------------------- listes */
   const channelName = (id: string) => channels.find((c) => c.id === id)?.name ?? id
   const date = (value: string) => new Date(value).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })
-  const sentRow = (message: SentMessage) => (
-    <ItemRow
+  const sentTile = (message: SentMessage) => (
+    <Tile
       key={message.message_id}
-      icon={MessageIcon}
-      image={message.message.sender?.avatar_url}
       title={summary(message.message) || t("messages.noText")}
       description={[`#${channelName(message.channel_id)}`, date(message.created_at), names[message.author_id]].filter(Boolean).join(" · ")}
       tag={message.updated_at ? t("messages.wasEdited") : undefined}
+      preview={<MessageThumb message={message.message} />}
       onOpen={() => go({ item: message.message_id })}
+      menu={[
+        { label: t("messages.edit"), icon: EditIcon, onSelect: () => go({ item: message.message_id }) },
+        { label: t("messages.duplicate"), icon: CopyIcon, onSelect: () => compose(message.message) },
+        {
+          label: t("messages.open"),
+          icon: ExternalIcon,
+          onSelect: () => window.open(`https://discord.com/channels/${guildId}/${message.channel_id}/${message.message_id}`, "_blank", "noopener"),
+        },
+      ]}
     />
+  )
+  const starters = (
+    <>
+      <Tile icon={AddIcon} title={t("messages.starters.empty.name")} description={t("messages.starters.empty.hint")} onOpen={() => compose(toMessage(emptyDraft()))} />
+      {STARTERS.map((name) => {
+        const message = buildStarter(name, t)
+        return <Tile key={name} title={t(`messages.starters.${name}.name`)} description={t(`messages.starters.${name}.hint`)} preview={<MessageThumb message={message} />} onOpen={() => compose(message)} />
+      })}
+    </>
   )
 
   if (params.get("view") === "sent") {
-    return <SentList back={back} loading={loading} error={loadError} onRetry={() => setReloads((n) => n + 1)} sent={sent ?? []} row={sentRow} label={(m) => `${summary(m.message)} ${channelName(m.channel_id)} ${names[m.author_id] ?? ""}`} />
+    return (
+      <DiscordContext.Provider value={discord}>
+        <SentList back={back} loading={loading} error={loadError} onRetry={() => setReloads((n) => n + 1)} sent={sent ?? []} tile={sentTile} label={(m) => `${summary(m.message)} ${channelName(m.channel_id)} ${names[m.author_id] ?? ""}`} />
+      </DiscordContext.Provider>
+    )
   }
 
   const empty = !loading && sent.length === 0 && templates.length === 0 && drafts.length === 0
   return (
-    <SettingsPage
-      title={t("messages.title")}
-      description={t("messages.description")}
-      loading={loading}
-      error={loadError}
-      onRetry={() => setReloads((n) => n + 1)}
-      primary={empty ? undefined : { label: t("messages.new"), icon: AddIcon, onClick: () => setChoosing(true) }}
-    >
-      {empty && (
-        <EmptyState
-          icon={MessageIcon}
-          title={t("messages.noSentTitle")}
-          description={t("messages.noSentText")}
-          action={<Action label={t("messages.new")} icon={AddIcon} onClick={() => setChoosing(true)} />}
-        />
-      )}
-      {drafts.length > 0 && (
-        <Section title={t("messages.draftsTitle")} description={t("messages.draftsHint")}>
-          {drafts.map((draft) => (
-            <ItemRow key={draft.id} icon={EditIcon} title={summary(draft.message) || t("messages.noText")} description={date(draft.saved_at)} onOpen={() => go({ item: draft.id })} />
-          ))}
-        </Section>
-      )}
-      {!!sent?.length && (
-        <Section title={t("messages.sentTitle")} action={sent.length > RECENT && <Action label={t("messages.seeAll", { count: sent.length })} onClick={() => go({ view: "sent" })} />}>
-          {sent.slice(0, RECENT).map(sentRow)}
-        </Section>
-      )}
-      {!!templates?.length && (
-        <Section title={t("messages.templatesTitle")}>
-          {templates.map((template) => (
-            <ItemRow key={template.id} icon={NoteIcon} title={template.name} description={summary(template.message) || t("messages.noText")} onOpen={() => go({ template: template.id })} />
-          ))}
-        </Section>
-      )}
-
-      {choosing && (
-        <Modal title={t("messages.new")} onClose={() => setChoosing(false)}>
-          <ModalFields>
-            <ModalOption icon={FileIcon} label={t("messages.starters.empty.name")} description={t("messages.starters.empty.hint")} onClick={() => compose(toMessage(emptyDraft()))} />
-            {STARTERS.map((name) => (
-              <ModalOption key={name} icon={STARTER_ICONS[name]} label={t(`messages.starters.${name}.name`)} description={t(`messages.starters.${name}.hint`)} onClick={() => compose(buildStarter(name, t))} />
+    <DiscordContext.Provider value={discord}>
+      <CatalogPage
+        title={t("messages.title")}
+        description={t("messages.description")}
+        loading={loading}
+        error={loadError}
+        onRetry={() => setReloads((n) => n + 1)}
+        primary={empty ? undefined : { label: t("messages.new"), icon: AddIcon, onClick: () => setChoosing(true) }}
+      >
+        {empty && <Tiles title={t("messages.startTitle")}>{starters}</Tiles>}
+        {drafts.length > 0 && (
+          <Tiles title={t("messages.draftsTitle")} description={t("messages.draftsHint")}>
+            {drafts.map((draft) => (
+              <Tile
+                key={draft.id}
+                title={summary(draft.message) || t("messages.noText")}
+                description={date(draft.saved_at)}
+                preview={<MessageThumb message={draft.message} />}
+                onOpen={() => go({ item: draft.id })}
+                menu={[
+                  { label: t("messages.edit"), icon: EditIcon, onSelect: () => go({ item: draft.id }) },
+                  { label: t("messages.duplicate"), icon: CopyIcon, onSelect: () => compose(draft.message) },
+                  {
+                    label: t("messages.deleteDraft"),
+                    icon: DeleteIcon,
+                    destructive: true,
+                    onSelect: () => {
+                      dropDraft(guildId, draft.id)
+                      setDropped((n) => n + 1)
+                    },
+                  },
+                ]}
+              />
             ))}
-          </ModalFields>
-          {!!templates?.length && (
-            <ModalFields title={t("messages.yourTemplates")}>
-              {templates.map((template) => (
-                <ModalOption key={template.id} icon={NoteIcon} label={template.name} onClick={() => compose(template.message)} />
-              ))}
-            </ModalFields>
-          )}
-        </Modal>
-      )}
-    </SettingsPage>
+          </Tiles>
+        )}
+        {!!sent?.length && (
+          <Tiles title={t("messages.sentTitle")} action={sent.length > RECENT && <Action label={t("messages.seeAll", { count: sent.length })} onClick={() => go({ view: "sent" })} />}>
+            {sent.slice(0, RECENT).map(sentTile)}
+          </Tiles>
+        )}
+        {!!templates?.length && (
+          <Tiles title={t("messages.templatesTitle")}>
+            {templates.map((template) => (
+              <Tile key={template.id} title={template.name} preview={<MessageThumb message={template.message} />} onOpen={() => go({ template: template.id })}
+                menu={[
+                  { label: t("messages.edit"), icon: EditIcon, onSelect: () => go({ template: template.id }) },
+                  { label: t("messages.duplicate"), icon: CopyIcon, onSelect: () => compose(template.message) },
+                  { label: t("messages.deleteTemplate"), icon: DeleteIcon, destructive: true, onSelect: () => setDeleting(template) },
+                ]}
+              />
+            ))}
+          </Tiles>
+        )}
+
+        {deleteDialog}
+        {choosing && (
+          <Modal wide title={t("messages.new")} onClose={() => setChoosing(false)}>
+            <Tiles>{starters}</Tiles>
+            {!!templates?.length && (
+              <Tiles title={t("messages.yourTemplates")}>
+                {templates.map((template) => (
+                  <Tile key={template.id} title={template.name} preview={<MessageThumb message={template.message} />} onOpen={() => compose(template.message)} />
+                ))}
+              </Tiles>
+            )}
+          </Modal>
+        )}
+      </CatalogPage>
+    </DiscordContext.Provider>
   )
 }
 
@@ -228,19 +285,19 @@ interface SentListProps {
   error: string | null
   onRetry: () => void
   sent: SentMessage[]
-  row: (message: SentMessage) => React.ReactNode
+  tile: (message: SentMessage) => React.ReactNode
   /** Ce que la recherche parcourt. */
   label: (message: SentMessage) => string
 }
 
-function SentList({ sent, row, label, ...page }: SentListProps) {
+function SentList({ sent, tile, label, ...page }: SentListProps) {
   const { t } = useTranslation()
   const [query, setQuery] = useState("")
   const wanted = query.trim().toLowerCase()
   const found = sent.filter((m) => label(m).toLowerCase().includes(wanted))
   return (
     <ListPage title={t("messages.sentTitle")} search={{ value: query, onChange: setQuery, placeholder: t("messages.searchSent") }} {...page}>
-      {found.length === 0 ? <EmptyState icon={MessageIcon} title={t("messages.noResult")} /> : <Section>{found.map(row)}</Section>}
+      {found.length === 0 ? <EmptyState icon={MessageIcon} title={t("messages.noResult")} /> : <Tiles>{found.map(tile)}</Tiles>}
     </ListPage>
   )
 }

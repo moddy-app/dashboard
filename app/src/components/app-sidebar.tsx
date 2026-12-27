@@ -7,6 +7,7 @@ import {
   CasesIcon,
   CrownIcon,
   FormsIcon,
+  MessageIcon,
   ModulesIcon,
   OverviewIcon,
   SearchIcon,
@@ -105,22 +106,10 @@ export function AppSidebar({
     ? MODULES.map((m, i) => ({
         title: t(m.titleKey),
         url: m.path(selectedGuildId),
-        status: getPageStatus(m, modules) as ReturnType<typeof getPageStatus> | undefined,
+        status: getPageStatus(m, modules),
         group: i === 0 || MODULES[i - 1].group !== m.group ? t(`modules.groups.${m.group}`) : undefined,
       }))
     : []
-
-  // Les messages perso se rangent avec les modules, à la fin de l'engagement :
-  // une page à part entière, sans état à activer ni à mettre en pause.
-  if (selectedGuildId) {
-    const after = MODULES.map((m) => m.group).lastIndexOf("engagement") + 1
-    moduleNavItems.splice(after, 0, {
-      title: t("messages.title"),
-      url: `/servers/${selectedGuildId}/messages`,
-      status: undefined,
-      group: undefined,
-    })
-  }
 
   // Navigation quand un serveur est sélectionné (modules disponibles uniquement)
   const guildNavItems = selectedGuildId && !isOnStaffPage
@@ -136,6 +125,13 @@ export function AppSidebar({
           url: `/servers/${selectedGuildId}/cases`,
           icon: CasesIcon,
           isActive: location.pathname === `/servers/${selectedGuildId}/cases`,
+        },
+        // Les messages perso : une page à part entière, pas un module à activer.
+        {
+          title: t("messages.title"),
+          url: `/servers/${selectedGuildId}/messages`,
+          icon: MessageIcon,
+          isActive: location.pathname === `/servers/${selectedGuildId}/messages`,
         },
         // Les appels reçus, à part de la configuration du module.
         ...(getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured"

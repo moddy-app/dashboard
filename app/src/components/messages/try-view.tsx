@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import { Popover } from "radix-ui"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import {
   buttonClass,
@@ -11,7 +12,9 @@ import {
   DiscordEmoji,
   DiscordIcon,
   DiscordMarkdown,
+  Dots,
   FoldHeader,
+  FoldPanel,
   Gallery,
   Media,
   MessageFrame,
@@ -20,7 +23,9 @@ import {
   Separator,
 } from "@/components/discord-message"
 import type { Identity } from "@/components/messages/canvas"
+import { ChannelStart, DayDivider, DiscordWindow } from "@/components/messages/discord-window"
 import { type Doc, type Draft, type DraftAction, type DraftBlock, type DraftButton, type DraftEffect, type DraftEntry, type DraftOption } from "@/lib/custom-messages"
+import type { Channel } from "@/types/api"
 
 /** `DONE` de `utils/emojis.py`, côté bot. */
 const DONE = "<:done:1519800188925902881>"
@@ -36,7 +41,13 @@ interface TryViewProps {
   moddy: Identity
   time: string
   guildName: string
+  channel?: Channel
 }
+
+const isReady = (effect: DraftEffect) => (effect.type === "role" ? effect.role_ids.length > 0 : effect.type === "message" ? !!effect.channel_id && !!effect.content.trim() : !!effect.category)
+
+/** Le temps que Moddy met à répondre : assez pour le voir, pas assez pour attendre. */
+const DELAY = 450
 
 interface Answer {
   id: number
@@ -50,18 +61,23 @@ interface Post {
   text: string
 }
 
-export function TryView({ draft, identity, moddy, time, guildName }: TryViewProps) {
+export function TryView({ draft, identity, moddy, time, guildName, channel: here }: TryViewProps) {
   const { t } = useTranslation()
   const { channels, user, theme } = useContext(DiscordContext)
   const [answers, setAnswers] = useState<Answer[]>([])
   const [posts, setPosts] = useState<Post[]>([])
   const held = useRef(new Set<string>())
   const count = useRef(0)
-  const end = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const [waiting, setWaiting] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState<number | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   useEffect(() => {
-    if (count.current > 0) end.current?.scrollIntoView({ block: "end", behavior: "smooth" })
-  }, [answers, posts])
+    // Un salon s'ouvre sur son dernier message, et suit ce qui arrive.
+    body.current?.scrollTo({ top: body.current.scrollHeight, behavior: count.current > 0 ? "smooth" : "instant" })
+  }, [answers.length, posts.length])
 
   const act = (effect: DraftEffect, label: string): string[] => {
     if (effect.type === "role") {
@@ -88,21 +104,38 @@ export function TryView({ draft, identity, moddy, time, guildName }: TryViewProp
   }
 
   const press = (item: Pressed) => {
+    if (waiting) return
+    // Discord dirait « échec de l'interaction » : mieux vaut dire ce qui manque.
+    if (!item.reply && !item.effects.some(isReady)) {
+      toast.info(t("messages.try.notReady"))
+      return
+    }
+    setWaiting(item.key)
+    timer.current = setTimeout(() => {
+      setWaiting(null)
+      answer(item)
+    }, DELAY)
+  }
+
+  const answer = (item: Pressed) => {
     const lines = item.effects.flatMap((effect) => act(effect, item.label))
     if (!item.reply && lines.length === 0) return
-    const answer = { id: ++count.current, reply: item.reply, lines }
-    setAnswers((all) => [...all, answer])
+    const next = { id: ++count.current, reply: item.reply, lines }
+    setAnswers((all) => [...all, next])
   }
 
   return (
-    <div className={`dmsg dm-canvas pt-6 pb-16 ${theme === "dark" ? "d-dark" : "d-light"}`}>
+    <DiscordWindow theme={theme} channel={here} input bodyRef={body}>
+      <div className="flex min-h-full flex-col justify-end pb-6">
+      <ChannelStart channel={here} />
+      <DayDivider />
       <MessageFrame {...identity} time={time}>
-        <Blocks blocks={draft.blocks} onPress={press} />
+        <Blocks blocks={draft.blocks} onPress={press} waiting={waiting} />
       </MessageFrame>
       {posts.map((post) => {
         const channel = channels.find((c) => c.id === post.channelId)
         return (
-          <div key={post.id} className="mt-6">
+          <div key={post.id} className="d-arrive mt-6">
             <div className="d-context mb-2">
               {t("messages.try.postedIn")} <DiscordIcon name={channelIcon(channel?.type)} size={16} /> {channel?.name ?? post.channelId}
             </div>
@@ -113,8 +146,16 @@ export function TryView({ draft, identity, moddy, time, guildName }: TryViewProp
         )
       })}
       {answers.map((answer) => (
-        <div key={answer.id} className="mt-4">
-          <MessageFrame {...moddy} time={time} ephemeral onDismiss={() => setAnswers((all) => all.filter((a) => a.id !== answer.id))}>
+        <div
+          key={answer.id}
+          className={`mt-4 ${answer.id === leaving ? "d-leave" : "d-arrive"}`}
+          onAnimationEnd={(e) => {
+            if (e.target !== e.currentTarget || answer.id !== leaving) return
+            setLeaving(null)
+            setAnswers((all) => all.filter((a) => a.id !== answer.id))
+          }}
+        >
+          <MessageFrame {...moddy} time={time} ephemeral onDismiss={() => setLeaving(answer.id)}>
             {answer.reply ? (
               <>
                 <Blocks blocks={answer.reply.blocks} onPress={() => undefined} />
@@ -128,8 +169,8 @@ export function TryView({ draft, identity, moddy, time, guildName }: TryViewProp
           </MessageFrame>
         </div>
       ))}
-      <div ref={end} />
-    </div>
+      </div>
+    </DiscordWindow>
   )
 }
 
@@ -145,9 +186,11 @@ interface BlocksProps {
   blocks: DraftBlock[]
   onPress: (item: Pressed) => void
   framed?: boolean
+  /** L'élément dont on attend la réponse. */
+  waiting?: string | null
 }
 
-function Blocks({ blocks, onPress, framed = false }: BlocksProps) {
+export function Blocks({ blocks, onPress, framed = false, waiting = null }: BlocksProps) {
   const { t } = useTranslation()
   return blocks.map((block, index): ReactNode => {
     switch (block.type) {
@@ -177,7 +220,7 @@ function Blocks({ blocks, onPress, framed = false }: BlocksProps) {
             control={block.accessory === "button"}
             accessory={
               block.accessory === "button" ? (
-                <Press button={block.button} onPress={onPress} />
+                <Press button={block.button} onPress={onPress} waiting={waiting} />
               ) : (
                 <Obscured on={block.thumbnail.spoiler} className="d-small">
                   <div className="d-thumbnail">
@@ -196,17 +239,17 @@ function Blocks({ blocks, onPress, framed = false }: BlocksProps) {
         return (
           <div key={block.key} className="d-action-row">
             {block.buttons.map((button) => (
-              <Press key={button.key} button={button} onPress={onPress} />
+              <Press key={button.key} button={button} onPress={onPress} waiting={waiting} />
             ))}
           </div>
         )
       case "select":
-        return <Choose key={block.key} placeholder={block.placeholder} options={block.options} onPress={onPress} />
+        return <Choose key={block.key} placeholder={block.placeholder} options={block.options} onPress={onPress} waiting={waiting} />
       case "collapsible":
         return (
           <div key={block.key} className={`d-fold ${framed ? "d-inside" : "d-standalone"} ${framed && index < blocks.length - 1 ? "d-followed" : ""}`}>
             {block.items.map((item) => (
-              <Fold key={item.key} item={item} onPress={onPress} framed={framed} />
+              <Fold key={item.key} item={item} onPress={onPress} waiting={waiting} framed={framed} />
             ))}
           </div>
         )
@@ -214,7 +257,7 @@ function Blocks({ blocks, onPress, framed = false }: BlocksProps) {
         return (
           <Obscured key={block.key} on={block.spoiler}>
             <Container accent={block.accent_color}>
-              <Blocks blocks={block.blocks} onPress={onPress} framed />
+              <Blocks blocks={block.blocks} onPress={onPress} waiting={waiting} framed />
             </Container>
           </Obscured>
         )
@@ -222,28 +265,28 @@ function Blocks({ blocks, onPress, framed = false }: BlocksProps) {
   })
 }
 
-function Fold({ item, onPress, framed }: { item: DraftEntry; onPress: BlocksProps["onPress"]; framed: boolean }) {
+function Fold({ item, onPress, framed, waiting }: { item: DraftEntry; framed: boolean } & Clicks) {
   const [open, setOpen] = useState(item.expanded)
   return (
     <div className="d-fold-item">
       <button type="button" className="d-fold-trigger" aria-expanded={open} onClick={() => setOpen(!open)}>
         <FoldHeader label={item.label || "…"} description={item.description} open={open} />
       </button>
-      {open && (
-        <div className="d-fold-panel">
-          <Blocks blocks={item.blocks} onPress={onPress} framed={framed} />
-        </div>
-      )}
+      <FoldPanel open={open}>
+        <Blocks blocks={item.blocks} onPress={onPress} waiting={waiting} framed={framed} />
+      </FoldPanel>
     </div>
   )
 }
 
 const safe = (url: string) => (/^https?:\/\/[^\s/]+\S*$/i.test(url.trim()) ? url.trim() : undefined)
 
-function Press({ button, onPress }: { button: DraftButton; onPress: BlocksProps["onPress"] }) {
-  if (button.mode === "menu") return <More button={button} onPress={onPress} />
+type Clicks = Pick<BlocksProps, "onPress" | "waiting">
+
+function Press({ button, onPress, waiting }: { button: DraftButton } & Clicks) {
+  if (button.mode === "menu") return <More button={button} onPress={onPress} waiting={waiting} />
   const isLink = button.mode === "link"
-  const content = <ButtonContent label={button.label || (button.emoji ? "" : "…")} emoji={button.emoji} link={isLink} />
+  const content = <ButtonContent label={button.label || (button.emoji ? "" : "…")} emoji={button.emoji} link={isLink} waiting={waiting === button.key} />
   const className = buttonClass(isLink ? "secondary" : button.style, button.disabled)
   if (isLink && !button.disabled) {
     return (
@@ -271,7 +314,7 @@ function Popout({ trigger, className, match, children }: { trigger: ReactNode; c
           align="start"
           sideOffset={8}
           collisionPadding={8}
-          className={`dmsg d-popout-root ${theme === "dark" ? "d-dark" : "d-light"}`}
+          className={`dmsg d-popout-root origin-(--radix-popover-content-transform-origin) duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 ${theme === "dark" ? "d-dark" : "d-light"}`}
           style={match ? { width: "var(--radix-popover-trigger-width)" } : undefined}
         >
           <div className={`d-popout ${className}`}>{children(() => setOpen(false))}</div>
@@ -281,14 +324,14 @@ function Popout({ trigger, className, match, children }: { trigger: ReactNode; c
   )
 }
 
-function More({ button, onPress }: { button: DraftButton; onPress: BlocksProps["onPress"] }) {
+function More({ button, onPress, waiting }: { button: DraftButton } & Clicks) {
   const { t } = useTranslation()
   return (
     <Popout
       className="d-menu"
       trigger={
         <button type="button" className={`d-more ${button.disabled ? "d-disabled" : ""}`} disabled={button.disabled} aria-label={t("messages.mode.menu")}>
-          <DiscordIcon name="more" size={18} />
+          {button.menu.some((a) => a.key === waiting) ? <Dots /> : <DiscordIcon name="more" size={18} />}
         </button>
       }
     >
@@ -328,7 +371,7 @@ function More({ button, onPress }: { button: DraftButton; onPress: BlocksProps["
   )
 }
 
-function Choose({ placeholder, options, onPress }: { placeholder: string; options: DraftOption[]; onPress: BlocksProps["onPress"] }) {
+function Choose({ placeholder, options, onPress, waiting }: { placeholder: string; options: DraftOption[] } & Clicks) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<string | null>(null)
   const current = options.find((o) => o.key === chosen)
@@ -348,7 +391,7 @@ function Choose({ placeholder, options, onPress }: { placeholder: string; option
             ) : (
               <span className="d-placeholder">{placeholder.trim() || t("messages.discord.select")}</span>
             )}
-            <DiscordIcon name="chevron-small" className="d-chevron" size={20} />
+            {options.some((o) => o.key === waiting) ? <Dots /> : <DiscordIcon name="chevron-small" className="d-chevron" size={20} />}
           </button>
         }
       >

@@ -13,14 +13,43 @@ import {
   InfoRow,
   LinkRow,
   MessageRow,
+  PickGrid,
+  Reveal,
   RolesRow,
   Section,
   SelectRow,
+  StepCard,
+  Steps,
+  SwatchRow,
   SwitchRow,
   TextRow,
 } from "@/components/kit"
-import { AddIcon, ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, CopyIcon, DeleteIcon } from "@/components/kit/icons"
+import {
+  AddIcon,
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  BoldIcon,
+  CopyIcon,
+  DeleteIcon,
+  ExternalIcon,
+  HeadingIcon,
+  HiddenIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListIcon,
+  MessageIcon,
+  MoreIcon,
+  QuoteIcon,
+  SendIcon,
+  SmallTextIcon,
+  TicketIcon,
+  UsersIcon,
+} from "@/components/kit/icons"
+import { textFormatter } from "@/components/messages/text-format"
 import { useEditorContext } from "@/components/messages/use-editor"
+import { BLOCK_ICONS, BUTTON_COLORS } from "@/components/messages/labels"
 import { usePickableRole } from "@/components/messages/use-pickable-role"
 import {
   BUTTON_STYLES,
@@ -57,7 +86,12 @@ export interface InspectorProps {
   guild: { name: string; icon: string | null }
   /** Catégories de tickets du serveur ; `null` : le module n'en a pas. */
   tickets: { value: string; label: string }[] | null
+  /** Le salon où partira un nouveau message ; absent quand il est déjà publié ou que c'est un modèle. */
+  destination?: { value: string | null; onChange: (id: string | null) => void }
 }
+
+/** À partir de cette part de la limite, on prévient. */
+const NEARLY_FULL = 0.75
 
 const toHex = (color: number | null) => (color === null ? null : `#${color.toString(16).padStart(6, "0").toUpperCase()}`)
 const fromHex = (hex: string | null) => (hex ? parseInt(hex.slice(1), 16) : null)
@@ -137,7 +171,7 @@ function nodeName(node: PlaceNode, t: TFunction): string {
 
 /* ------------------------------------------- message et expéditeur */
 
-function MessagePanel({ guild }: InspectorProps) {
+function MessagePanel({ guild, destination }: InspectorProps) {
   const { t } = useTranslation()
   const { editor } = useEditorContext()
   const issue = useIssue()
@@ -146,10 +180,24 @@ function MessagePanel({ guild }: InspectorProps) {
   const { sender } = draft
   const problem = issue(doc.key, ["too_many_components", "text_too_long", "too_many_replies", "block_count"])
   const max = isReply ? LIMITS.replyComponents : LIMITS.components
+  const letters = textLength(doc)
+  const count = componentCount(doc)
+  // Le plus souvent, tout est dans un seul cadre : c'est son contenu qu'on veut voir.
+  const only = doc.blocks.length === 1 && doc.blocks[0].type === "container" ? doc.blocks[0] : null
+  const outline = only ? [only, ...only.blocks] : doc.blocks
   return (
     <EditorPanel title={t(isReply ? "messages.panel.reply" : "messages.panel.message")} description={t(isReply ? "messages.panel.replyHint" : "messages.panel.messageHint")}>
       {!isReply && (
         <Section>
+          {destination && (
+            <ChannelRow
+              label={t("messages.channel")}
+              value={destination.value}
+              onChange={destination.onChange}
+              types={["text", "announcement", "voice", "stage", "thread"]}
+              placeholder={t("messages.pickChannel")}
+            />
+          )}
           <LinkRow
             label={t("messages.sender.title")}
             value={sender.name.trim() || (sender.avatar_url.trim() ? guild.name : "Moddy")}
@@ -158,13 +206,31 @@ function MessagePanel({ guild }: InspectorProps) {
           />
         </Section>
       )}
-      <Section title={t("messages.panel.size")}>
-        <InfoRow label={t("messages.panel.texts")} value={t("messages.panel.of", { count: textLength(doc), max: LIMITS.text })} />
-        <InfoRow label={t("messages.panel.components")} value={t("messages.panel.of", { count: componentCount(doc), max })} />
-      </Section>
+      {outline.length > 0 && (
+        <Section title={t("messages.panel.content")}>
+          {outline.map((block) => (
+            <LinkRow key={block.key} label={t(`messages.blocks.${block.type}`)} value={blockSummary(block)} icon={BLOCK_ICONS[block.type]} onClick={() => editor.select(block.key)} />
+          ))}
+        </Section>
+      )}
+      {(letters > LIMITS.text * NEARLY_FULL || count > max * NEARLY_FULL) && (
+        <Section title={t("messages.panel.size")}>
+          <InfoRow label={t("messages.panel.texts")} value={t("messages.panel.of", { count: letters, max: LIMITS.text })} />
+          <InfoRow label={t("messages.panel.components")} value={t("messages.panel.of", { count, max })} />
+        </Section>
+      )}
       {problem && <EditorNote>{problem}</EditorNote>}
     </EditorPanel>
   )
+}
+
+/** De quoi reconnaître un bloc dans la liste : son texte, ou ce qu'il contient. */
+function blockSummary(block: DraftBlock): string {
+  if (block.type === "buttons") return block.buttons.map((b) => b.label || b.emoji || "…").join(", ")
+  if (block.type === "collapsible") return block.items.map((i) => i.label || "…").join(", ")
+  if (block.type === "select") return block.options.map((o) => o.label || "…").join(", ")
+  if (block.type === "separator" || block.type === "container" || block.type === "gallery") return ""
+  return docSummary({ key: block.key, blocks: [block] })
 }
 
 function SenderPanel({ senderLocked, guild }: InspectorProps) {
@@ -213,21 +279,75 @@ function SenderPanel({ senderLocked, guild }: InspectorProps) {
 
 /* ---------------------------------------------------------------- blocs */
 
-const FORMATS = ["title", "small", "bold", "list", "quote", "link", "spoiler"] as const
+const FORMATS = [
+  { format: "heading", icon: HeadingIcon },
+  { format: "small", icon: SmallTextIcon },
+  { format: "bold", icon: BoldIcon },
+  { format: "italic", icon: ItalicIcon },
+  { format: "list", icon: ListIcon },
+  { format: "quote", icon: QuoteIcon },
+  { format: "link", icon: LinkIcon },
+  { format: "spoiler", icon: HiddenIcon },
+] as const
 
 function TextPanel({ nodeKey }: { nodeKey: string }) {
   const { t } = useTranslation()
+  const { editor, field } = useEditorContext()
   const issue = useIssue()
   const problem = issue(nodeKey, ["text_empty"])
   return (
     <NodePanel nodeKey={nodeKey} title={t("messages.blocks.text")}>
       {problem && <EditorNote>{problem}</EditorNote>}
-      <Section title={t("messages.format.title")}>
-        {FORMATS.map((name) => (
-          <InfoRow key={name} label={t(`messages.format.names.${name}`)} value={t(`messages.format.examples.${name}`)} />
-        ))}
-      </Section>
+      <PickGrid
+        keepFocus
+        title={t("messages.format.title")}
+        description={t("messages.format.hint")}
+        options={FORMATS.map(({ format, icon }) => ({
+          icon,
+          label: t(`messages.format.${format}`),
+          onClick: () => {
+            const node = editor.index.places.get(nodeKey)?.node
+            if (node && "content" in node) textFormatter(field.current, node.content, (content) => editor.patch(nodeKey, { content }), t).apply(format)
+          },
+        }))}
+      />
+      <BesideSection textKey={nodeKey} />
     </NodePanel>
+  )
+}
+
+/** Ce qui se met à droite d'un texte : une image, un bouton, ou rien. */
+function BesideSection({ textKey }: { textKey: string }) {
+  const { t } = useTranslation()
+  const { editor, issues } = useEditorContext()
+  const place = editor.index.places.get(textKey)
+  const parent = place && editor.index.places.get(place.parent)?.node
+  const section = parent && "type" in parent && parent.type === "section" ? parent : null
+  const value = section?.accessory ?? "none"
+  return (
+    <Section title={t("messages.beside.title")}>
+      <ChoiceRow
+        label={t("messages.beside.show")}
+        value={value}
+        onChange={(next) => editor.setBeside(textKey, next === "none" ? null : next)}
+        options={[
+          { value: "none", label: t("messages.beside.none") },
+          { value: "image", label: t("messages.image.title") },
+          { value: "button", label: t("messages.button.title") },
+        ]}
+      />
+      <Reveal open={value === "image"}>{section && <ImageRows image={section.thumbnail} />}</Reveal>
+      <Reveal open={value === "button"}>
+        {section && (
+          <LinkRow
+            label={section.button.label || t("messages.button.title")}
+            value={clickSummary(section.button, t)}
+            error={issues.some((i) => i.key === section.button.key) ? t("messages.toFix") : undefined}
+            onClick={() => editor.select(section.button.key)}
+          />
+        )}
+      </Reveal>
+    </Section>
   )
 }
 
@@ -266,17 +386,7 @@ function BlockPanel({ block }: { block: DraftBlock }) {
           </Section>
           <Section>
             <ActionRow label={t("messages.container.unframe")} description={t("messages.container.unframeHint")}>
-              <Action
-                label={t("messages.container.unframeAction")}
-                onClick={() =>
-                  editor.change((_, next) => {
-                    const place = next.places.get(block.key)
-                    if (!place?.list || !("blocks" in place.node)) return
-                    place.list.splice(place.index, 1, ...place.node.blocks)
-                    return null
-                  })
-                }
-              />
+              <Action label={t("messages.container.unframeAction")} onClick={() => editor.unframe(block.key)} />
             </ActionRow>
           </Section>
           {issue(block.key, ["block_count"]) && <EditorNote>{issue(block.key, ["block_count"])}</EditorNote>}
@@ -291,7 +401,7 @@ function BlockPanel({ block }: { block: DraftBlock }) {
         <NodePanel nodeKey={block.key} title={t("messages.blocks.buttons")}>
           <ListSection
             title={t("messages.count.buttons", { count: block.buttons.length, max: LIMITS.buttons })}
-            nodes={block.buttons.map((b) => ({ key: b.key, label: b.mode === "menu" ? t("messages.mode.menu") : b.label || b.emoji || t("messages.button.title"), value: t(`messages.modeShort.${b.mode}`) }))}
+            nodes={block.buttons.map((b) => ({ key: b.key, label: b.mode === "menu" ? t("messages.mode.menu") : b.label || b.emoji || t("messages.button.title"), value: clickSummary(b, t) }))}
           />
         </NodePanel>
       )
@@ -411,30 +521,10 @@ function ImagePanel({ image }: { image: DraftImage }) {
 
 function SectionPanel({ block }: { block: BlockOf<"section"> }) {
   const { t } = useTranslation()
-  const { editor, issues } = useEditorContext()
+  const { editor } = useEditorContext()
   return (
     <NodePanel nodeKey={block.key} title={t("messages.blocks.section")}>
-      <Section>
-        <ChoiceRow
-          label={t("messages.section.right")}
-          value={block.accessory}
-          onChange={(accessory) => editor.patch(block.key, { accessory })}
-          options={[
-            { value: "image", label: t("messages.image.title") },
-            { value: "button", label: t("messages.button.title") },
-          ]}
-        />
-        {block.accessory === "image" ? (
-          <ImageRows image={block.thumbnail} />
-        ) : (
-          <LinkRow
-            label={block.button.label || t("messages.button.title")}
-            value={t(`messages.modeShort.${block.button.mode}`)}
-            error={issues.some((i) => i.key === block.button.key) ? t("messages.toFix") : undefined}
-            onClick={() => editor.select(block.button.key)}
-          />
-        )}
-      </Section>
+      <BesideSection textKey={block.texts[0].key} />
       {block.texts.length < LIMITS.sectionTexts && (
         <Section>
           <ActionRow label={t("messages.section.moreText")} description={t("messages.section.moreTextHint")}>
@@ -463,7 +553,7 @@ type Clicked = DraftButton | DraftAction | DraftOption
 
 /** « 1 rôle, réponse » : ce qu'un clic fait, en quelques mots. */
 function clickSummary(item: Clicked, t: TFunction): string {
-  if (item.mode === "link") return t("messages.modeShort.link")
+  if (item.mode !== "act") return t(`messages.modeShort.${item.mode}`)
   const parts: string[] = item.effects.map((e) => t(`messages.effectShort.${e.type}`, { count: e.type === "role" ? e.role_ids.length : 1 }))
   if (item.reply) parts.push(t("messages.effectShort.reply"))
   return parts.join(", ") || t("messages.effectShort.none")
@@ -474,45 +564,26 @@ function ButtonPanel({ button, tickets }: { button: DraftButton } & InspectorPro
   const { editor } = useEditorContext()
   const issue = useIssue()
   const set = (fields: Partial<DraftButton>, tag?: string) => editor.patch(button.key, fields, tag && `${tag}:${button.key}`)
-  const inReply = editor.doc.key !== ROOT
-  const modes = (["link", "act", "menu"] as const).filter((mode) => mode !== "act" || !inReply || button.mode === "act")
   return (
     <NodePanel nodeKey={button.key} title={t(button.mode === "menu" ? "messages.mode.menu" : "messages.button.title")} horizontal>
-      <Section>
-        {button.mode !== "menu" && (
-          <>
-            <TextRow label={t("messages.button.label")} value={button.label} onChange={(label) => set({ label }, "label")} maxLength={LIMITS.label} error={issue(button.key, ["button_empty"])} />
-            <EmojiRow label={t("messages.button.emoji")} value={button.emoji} onChange={(emoji) => set({ emoji })} optional />
-          </>
-        )}
-        <SelectRow
-          label={t("messages.button.does")}
-          value={button.mode}
-          onChange={(mode) =>
-            editor.change((_, next) => {
-              const node = next.places.get(button.key)?.node as DraftButton
-              node.mode = mode as DraftButton["mode"]
-              if (mode === "act" && node.style === "secondary") node.style = "primary"
-              if (mode === "menu" && node.menu.length === 0) node.menu.push(newAction(inReply ? "link" : "act"))
-            })
-          }
-          options={modes.map((mode) => ({ value: mode, label: t(`messages.mode.${mode}`) }))}
-          error={issue(button.key, ["reply_interactive"])}
-        />
-        {button.mode === "link" && <UrlRow item={button} />}
-        {button.mode === "act" && (
-          <SelectRow label={t("messages.button.color")} value={button.style} onChange={(style) => set({ style: style as DraftButton["style"] })} options={BUTTON_STYLES.map((style) => ({ value: style, label: t(`messages.styles.${style}`) }))} />
-        )}
-        <SwitchRow label={t("messages.button.disabled")} value={button.disabled} onChange={(disabled) => set({ disabled })} />
-      </Section>
-      {button.mode === "act" && !inReply && <ClickSections item={button} tickets={tickets} />}
-      {button.mode === "menu" && (
-        <ListSection
-          title={t("messages.action.list")}
-          nodes={button.menu.map((a, i) => ({ key: a.key, label: a.label || t("messages.action.number", { number: i + 1 }), value: clickSummary(a, t) }))}
-          add={button.menu.length < LIMITS.actions ? { list: button.key, create: () => newAction(inReply ? "link" : "act") } : undefined}
-        />
+      {button.mode !== "menu" && (
+        <Section>
+          <TextRow label={t("messages.button.label")} value={button.label} onChange={(label) => set({ label }, "label")} maxLength={LIMITS.label} error={issue(button.key, ["button_empty"])} />
+          <EmojiRow label={t("messages.button.emoji")} value={button.emoji} onChange={(emoji) => set({ emoji })} optional />
+          <Reveal open={button.mode === "act"}>
+            <SwatchRow
+              label={t("messages.button.color")}
+              value={button.style}
+              onChange={(style) => set({ style })}
+              options={BUTTON_STYLES.map((style) => ({ value: style, label: t(`messages.styles.${style}`), color: BUTTON_COLORS[style] }))}
+            />
+          </Reveal>
+        </Section>
       )}
+      <ClickSections item={button} tickets={tickets} />
+      <Section>
+        <SwitchRow label={t("messages.button.disabled")} description={t("messages.button.disabledHint")} value={button.disabled} onChange={(disabled) => set({ disabled })} />
+      </Section>
     </NodePanel>
   )
 }
@@ -554,130 +625,191 @@ function OptionPanel({ option, tickets }: { option: DraftOption } & InspectorPro
 function ActionPanel({ action, tickets }: { action: DraftAction } & InspectorProps) {
   const { t } = useTranslation()
   const { editor } = useEditorContext()
-  const issue = useIssue()
-  const inReply = editor.doc.key !== ROOT
   return (
     <NodePanel nodeKey={action.key} title={t("messages.action.title")}>
       <Section>
         <LabelRows item={action} />
-        {(!inReply || action.mode === "act") && (
-          <SelectRow
-            label={t("messages.action.does")}
-            value={action.mode}
-            onChange={(mode) => editor.patch(action.key, { mode })}
-            options={(["link", "act"] as const).map((mode) => ({ value: mode, label: t(`messages.mode.${mode}`) }))}
-            error={issue(action.key, ["reply_interactive"])}
-          />
-        )}
-        {action.mode === "link" ? <UrlRow item={action} /> : <SwitchRow label={t("messages.action.danger")} value={action.danger} onChange={(danger) => editor.patch(action.key, { danger })} />}
+        {action.mode === "act" && <SwitchRow label={t("messages.action.danger")} value={action.danger} onChange={(danger) => editor.patch(action.key, { danger })} />}
       </Section>
-      {action.mode === "act" && !inReply && <ClickSections item={action} tickets={tickets} />}
+      <ClickSections item={action} tickets={tickets} />
     </NodePanel>
   )
 }
 
-/** Ce qui se passe au clic : chaque action s'allume, puis se règle juste dessous. */
+const CLICKS = {
+  role: UsersIcon,
+  reply: MessageIcon,
+  message: SendIcon,
+  ticket: TicketIcon,
+  link: ExternalIcon,
+  menu: MoreIcon,
+}
+type Click = keyof typeof CLICKS
+
+/** Ce qui se passe au clic : on choisit, puis on ne voit que les réglages de ce qu'on a choisi. */
 function ClickSections({ item, tickets }: { item: Clicked; tickets: InspectorProps["tickets"] }) {
   const { t } = useTranslation()
   const { editor } = useEditorContext()
   const { roles, disabledReason } = usePickableRole()
   const issue = useIssue()
-  const roleEffects = item.effects.filter((e) => e.type === "role")
-  const message = item.effects.find((e) => e.type === "message")
-  const ticket = item.effects.find((e) => e.type === "ticket")
-  const none = issue(item.key, ["button_action"])
+  const inReply = editor.doc.key !== ROOT
+  const isMenu = "menu" in item && item.mode === "menu"
+  const nothing = item.mode === "act" && item.effects.length === 0 && !item.reply
+  const full = item.effects.length >= LIMITS.effects
 
   const edit = (mutate: (node: Clicked) => string | null | void, tag?: string) =>
     editor.change((_, next) => mutate(next.places.get(item.key)?.node as Clicked), tag)
-  const toggle = (type: DraftEffect["type"], on: boolean) =>
-    edit((node) => {
-      node.effects = node.effects.filter((e) => e.type !== type)
-      if (on) node.effects.push(newEffect(type))
-    })
   const setEffect = (key: string, fields: object, tag?: string) =>
     edit((node) => {
       const effect = node.effects.find((e) => e.key === key)
       if (effect) Object.assign(effect, fields)
     }, tag && `${tag}:${key}`)
+  const removeEffect = (key: string) => edit((node) => void (node.effects = node.effects.filter((e) => e.key !== key)))
+  const backToChoice = () => edit((node) => void (node.mode = "act"))
+
+  const add = (click: Click) =>
+    edit((node) => {
+      if (click === "link" || click === "menu") {
+        ;(node as DraftButton).mode = click
+        if (click === "menu" && "menu" in node && node.menu.length === 0) node.menu.push(newAction())
+        return
+      }
+      node.mode = "act"
+      if (click === "reply") node.reply = newReply()
+      else node.effects.push(newEffect(click))
+    })
+
+  const has = (type: Click) => item.effects.some((e) => e.type === type)
+  // Un lien ou un menu remplace tout le reste ; les autres se cumulent.
+  const left = (["role", "reply", "message", "ticket", "link", "menu"] as const).filter((click) => {
+    if (item.mode !== "act") return false
+    if (click === "link") return nothing && isLinkable(item)
+    if (click === "menu") return nothing && "menu" in item
+    if (inReply) return false
+    if (click === "reply") return !item.reply
+    return !full && (click === "role" || !has(click))
+  })
+  const card = (click: Click, onRemove: () => void) => ({ icon: CLICKS[click], title: t(`messages.click.${click}`), removeLabel: t("messages.click.remove", { name: t(`messages.click.${click}`) }), onRemove })
 
   return (
     <>
-      <Section title={t("messages.click.title")} description={none ?? undefined}>
-        <SwitchRow label={t("messages.click.role")} value={roleEffects.length > 0} onChange={(on) => toggle("role", on)} />
-        {roleEffects.map((effect) => (
-          <RoleEffectRows
-            key={effect.key}
-            effect={effect}
-            roles={roles}
-            disabledReason={disabledReason}
-            error={issue(item.key, ["effect_incomplete"], effect.key)}
-            onChange={(fields) => setEffect(effect.key, fields)}
-          />
-        ))}
-        {roleEffects.length > 0 && item.effects.length < LIMITS.effects && (
-          <ActionRow label={t("messages.effect.moreRoles")} description={t("messages.effect.moreRolesHint")}>
-            <Action label={t("messages.add")} onClick={() => edit((node) => void node.effects.push(newEffect("role")))} />
-          </ActionRow>
-        )}
-      </Section>
-      <Section>
-        <SwitchRow label={t("messages.click.message")} value={!!message} onChange={(on) => toggle("message", on)} />
-        {message?.type === "message" && (
-          <>
-            <ChannelRow
-              label={t("messages.effect.channel")}
-              value={message.channel_id}
-              onChange={(channel_id) => setEffect(message.key, { channel_id })}
-              types={["text", "announcement", "voice", "stage", "thread"]}
-              placeholder={t("messages.pickChannel")}
-              error={issue(item.key, ["effect_incomplete"], message.key)}
-            />
-            <MessageRow
-              label={t("messages.effect.text")}
-              description={t("messages.effect.textHint")}
-              value={message.content}
-              onChange={(content) => setEffect(message.key, { content }, "effect")}
-              placeholder={t("messages.effect.textPlaceholder")}
-              maxLength={LIMITS.effectText}
-              error={issue(item.key, ["effect_text"], message.key)}
-            />
-          </>
-        )}
-      </Section>
-      <Section>
-        <SwitchRow
-          label={t("messages.click.ticket")}
-          description={tickets ? undefined : t("messages.effect.noTickets")}
-          value={!!ticket}
-          onChange={(on) => toggle("ticket", on)}
-          disabled={!tickets && !ticket}
+      {item.mode === "link" && (
+        <Steps title={t("messages.click.title")}>
+          <StepCard {...card("link", backToChoice)}>
+            <UrlRow item={item} />
+          </StepCard>
+        </Steps>
+      )}
+      {isMenu && (
+        <Steps title={t("messages.click.title")}>
+          <StepCard {...card("menu", backToChoice)} description={t("messages.click.menuHint")}>
+            <MenuRows button={item} />
+          </StepCard>
+        </Steps>
+      )}
+      {item.mode === "act" && !nothing && (
+        <Steps title={t("messages.click.title")} error={issue(item.key, ["reply_interactive"])}>
+          {item.effects.map((effect) => (
+            <StepCard
+              key={effect.key}
+              {...card(effect.type, () => removeEffect(effect.key))}
+              description={effect.type === "ticket" && !tickets ? t("messages.effect.noTickets") : undefined}
+            >
+              {effect.type === "role" && (
+                <RoleEffectRows effect={effect} roles={roles} disabledReason={disabledReason} error={issue(item.key, ["effect_incomplete"], effect.key)} onChange={(fields) => setEffect(effect.key, fields)} />
+              )}
+              {effect.type === "message" && (
+                <>
+                  <ChannelRow
+                    label={t("messages.effect.channel")}
+                    value={effect.channel_id}
+                    onChange={(channel_id) => setEffect(effect.key, { channel_id })}
+                    types={["text", "announcement", "voice", "stage", "thread"]}
+                    placeholder={t("messages.pickChannel")}
+                    error={issue(item.key, ["effect_incomplete"], effect.key)}
+                  />
+                  <MessageRow
+                    label={t("messages.effect.text")}
+                    description={t("messages.effect.textHint")}
+                    value={effect.content}
+                    onChange={(content) => setEffect(effect.key, { content }, "effect")}
+                    placeholder={t("messages.effect.textPlaceholder")}
+                    maxLength={LIMITS.effectText}
+                    error={issue(item.key, ["effect_text"], effect.key)}
+                  />
+                </>
+              )}
+              {effect.type === "ticket" && (
+                <SelectRow
+                  label={t("messages.effect.category")}
+                  value={effect.category ?? ""}
+                  onChange={(category) => setEffect(effect.key, { category })}
+                  options={tickets ?? []}
+                  placeholder={t("messages.effect.pickCategory")}
+                  error={issue(item.key, ["effect_incomplete"], effect.key)}
+                />
+              )}
+            </StepCard>
+          ))}
+          {item.reply && (
+            <StepCard {...card("reply", () => edit((node) => void (node.reply = null)))} description={t("messages.click.replyHint")}>
+              <LinkRow label={t("messages.click.writeReply")} value={docSummary(item.reply) || t("messages.click.replyEmpty")} onClick={() => item.reply && editor.openDoc(item.reply.key)} />
+            </StepCard>
+          )}
+        </Steps>
+      )}
+      {left.length > 0 && (
+        <PickGrid
+          title={t(nothing ? "messages.click.title" : "messages.click.also")}
+          description={nothing ? t("messages.click.pick") : undefined}
+          error={nothing ? issue(item.key, ["button_action", "reply_interactive"]) : undefined}
+          options={left.map((click) => ({
+            icon: CLICKS[click],
+            label: t(`messages.click.${click === "role" && has("role") ? "otherRole" : click}`),
+            hint: click === "ticket" && !tickets ? t("messages.effect.noTickets") : undefined,
+            disabled: click === "ticket" && !tickets,
+            onClick: () => add(click),
+          }))}
         />
-        {ticket?.type === "ticket" && (
-          <SelectRow
-            label={t("messages.effect.category")}
-            value={ticket.category ?? ""}
-            onChange={(category) => setEffect(ticket.key, { category })}
-            options={tickets ?? []}
-            placeholder={t("messages.effect.pickCategory")}
-            error={issue(item.key, ["effect_incomplete"], ticket.key)}
-          />
-        )}
-      </Section>
-      <Section>
-        <SwitchRow
-          label={t("messages.click.reply")}
-          description={t("messages.click.replyHint")}
-          value={!!item.reply}
-          onChange={(on) => edit((node) => void (node.reply = on ? newReply() : null))}
+      )}
+    </>
+  )
+}
+
+/** Un choix d'un menu déroulant n'ouvre pas de lien : Discord ne le permet pas. */
+const isLinkable = (item: Clicked) => "style" in item || "danger" in item
+
+/** Les choix d'un bouton « … », chacun avec sa page. */
+function MenuRows({ button }: { button: DraftButton }) {
+  const { t } = useTranslation()
+  const { editor, issues } = useEditorContext()
+  return (
+    <>
+      {button.menu.map((action, i) => (
+        <LinkRow
+          key={action.key}
+          label={action.label || t("messages.action.number", { number: i + 1 })}
+          value={clickSummary(action, t)}
+          error={issues.some((issue) => issue.key === action.key) ? t("messages.toFix") : undefined}
+          onClick={() => editor.select(action.key)}
         />
-        {item.reply && (
-          <LinkRow
-            label={t("messages.click.writeReply")}
-            value={docSummary(item.reply) || t("messages.click.replyEmpty")}
-            onClick={() => item.reply && editor.openDoc(item.reply.key)}
+      ))}
+      {button.menu.length < LIMITS.actions && (
+        <ActionRow label={t("messages.action.more")}>
+          <Action
+            label={t("messages.add")}
+            icon={AddIcon}
+            onClick={() =>
+              editor.change((_, next) => {
+                const node = next.places.get(button.key)?.node as DraftButton
+                const created = newAction()
+                node.menu.push(created)
+                return created.key
+              })
+            }
           />
-        )}
-      </Section>
+        </ActionRow>
+      )}
     </>
   )
 }

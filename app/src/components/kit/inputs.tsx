@@ -8,7 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/c
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from "@/components/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { AddIcon, CloseIcon } from "@/components/kit/icons"
+import { AddIcon, CloseIcon, TickIcon } from "@/components/kit/icons"
 import { FieldRow, type RowProps, type ValueRowProps } from "@/components/kit/row"
 import { space } from "@/components/kit/space"
 import type { KitIcon } from "@/components/kit/types"
@@ -158,6 +158,34 @@ export function ChoiceRow<T extends string>({ value, onChange, options, ...row }
           <ToggleGroupItem key={o.value} value={o.value} disabled={o.disabled} className="font-normal first:rounded-l-4xl last:rounded-r-4xl @max-[480px]/card:flex-1">
             {o.icon && <o.icon aria-hidden data-icon="inline-start" />}
             {o.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </FieldRow>
+  )
+}
+
+interface SwatchRowProps<T extends string> extends ValueRowProps<T> {
+  /** `color` est une donnée (la couleur d'un bouton Discord), pas un ton du dashboard. */
+  options: { value: T; label: string; color: string }[]
+}
+
+/** Deux à cinq couleurs imposées, à voir plutôt qu'à lire. Une couleur libre passe par `ColorRow`. */
+export function SwatchRow<T extends string>({ value, onChange, options, ...row }: SwatchRowProps<T>) {
+  const id = useId()
+  return (
+    <FieldRow id={id} {...row}>
+      <ToggleGroup id={id} type="single" value={value} onValueChange={(next) => next && onChange(next as T)} disabled={row.disabled} aria-label={row.label} className="gap-2.5">
+        {options.map((o) => (
+          <ToggleGroupItem
+            key={o.value}
+            value={o.value}
+            aria-label={o.label}
+            title={o.label}
+            style={{ backgroundColor: o.color }}
+            className="size-7 min-w-0 rounded-full p-0! text-white ring-offset-2 ring-offset-card transition-[scale,box-shadow] duration-200 first:rounded-l-full last:rounded-r-full hover:scale-110 hover:text-white data-[state=on]:text-white data-[state=on]:ring-2 data-[state=on]:ring-ring"
+          >
+            {o.value === value && <TickIcon aria-hidden className="size-4 animate-in zoom-in-50" />}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

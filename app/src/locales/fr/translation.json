@@ -4171,7 +4171,6 @@
     "pickChannel": "Choisir un salon",
     "undo": "Annuler la modification",
     "redo": "Rétablir la modification",
-    "backToMessage": "Retour à « {{name}} »",
     "issues_one": "{{count}} point à corriger",
     "issues_other": "{{count}} points à corriger",
     "fixFirst_one": "Un point est à corriger avant l'envoi",
@@ -4181,7 +4180,6 @@
       "label": "Affichage",
       "edit": "Modifier",
       "try": "Essayer",
-      "theme": "Thème de Discord",
       "dark": "Discord sombre",
       "light": "Discord clair",
       "screen": "Taille de l'écran",
@@ -4206,7 +4204,7 @@
       "text": "Texte",
       "separator": "Séparateur",
       "gallery": "Images",
-      "section": "Texte et image",
+      "section": "Texte et élément à droite",
       "buttons": "Boutons",
       "select": "Menu de sélection",
       "collapsible": "Parties repliables",
@@ -4231,7 +4229,8 @@
       "size": "Taille du message",
       "texts": "Caractères",
       "components": "Éléments",
-      "of": "{{count}} sur {{max}}"
+      "of": "{{count}} sur {{max}}",
+      "content": "Contenu"
     },
     "sender": {
       "title": "Expéditeur",
@@ -4261,7 +4260,6 @@
       "large": "Grand"
     },
     "section": {
-      "right": "À droite",
       "moreText": "Autre texte",
       "moreTextHint": "Sous le premier, 3 au plus."
     },
@@ -4283,14 +4281,12 @@
       "title": "Bouton",
       "label": "Texte",
       "emoji": "Émoji",
-      "does": "Au clic",
       "url": "Adresse du lien",
       "color": "Couleur",
-      "disabled": "Désactivé"
+      "disabled": "Désactivé",
+      "disabledHint": "Le bouton reste visible, mais grisé."
     },
     "mode": {
-      "link": "Ouvre un lien",
-      "act": "Fait une action",
       "menu": "Menu « … »"
     },
     "modeShort": {
@@ -4316,10 +4312,9 @@
     },
     "action": {
       "title": "Action du menu",
-      "list": "Actions du menu",
       "number": "Action {{number}}",
-      "does": "Au clic",
-      "danger": "En rouge"
+      "danger": "En rouge",
+      "more": "Autre action"
     },
     "entry": {
       "title": "Partie repliable",
@@ -4333,13 +4328,20 @@
     },
     "click": {
       "title": "Quand on clique",
-      "role": "Donner ou retirer un rôle",
+      "role": "Donner un rôle",
       "message": "Écrire dans un salon",
       "ticket": "Ouvrir un ticket",
-      "reply": "Répondre à la personne",
-      "replyHint": "Elle seule verra la réponse.",
+      "reply": "Répondre",
+      "replyHint": "Seule la personne qui clique la voit.",
       "writeReply": "Réponse",
-      "replyEmpty": "à écrire"
+      "replyEmpty": "à écrire",
+      "pick": "Choisissez ce qui se passe. Vous pourrez en ajouter d'autres.",
+      "also": "Faire aussi",
+      "otherRole": "Autres rôles",
+      "link": "Ouvrir un lien",
+      "menu": "Ouvrir un menu",
+      "menuHint": "Plusieurs actions derrière un seul bouton.",
+      "remove": "Retirer « {{name}} »"
     },
     "effectShort": {
       "role_one": "{{count}} rôle",
@@ -4359,8 +4361,6 @@
       "roles": "Rôles",
       "pickRoles": "Choisir des rôles",
       "sensitive": "donne des pouvoirs",
-      "moreRoles": "Autres rôles",
-      "moreRolesHint": "Pour en donner et en retirer au même clic.",
       "channel": "Salon",
       "text": "Message",
       "textHint": "{user} mentionne la personne, {username} écrit son nom, {server} celui du serveur.",
@@ -4379,24 +4379,11 @@
       "linkText": "texte",
       "emoji": "Émoji",
       "mention": "Mentionner un salon ou un rôle",
-      "names": {
-        "title": "Titre",
-        "small": "Petit texte",
-        "bold": "Gras",
-        "list": "Liste",
-        "quote": "Citation",
-        "link": "Lien",
-        "spoiler": "Texte caché"
-      },
-      "examples": {
-        "title": "# Titre",
-        "small": "-# texte",
-        "bold": "**texte**",
-        "list": "- texte",
-        "quote": "> texte",
-        "link": "[texte](adresse)",
-        "spoiler": "||texte||"
-      }
+      "hint": "Choisissez des mots dans le message, puis touchez un style.",
+      "small": "Petit texte",
+      "list": "Liste",
+      "quote": "Citation",
+      "spoiler": "Texte caché"
     },
     "mention": {
       "search": "Rechercher un salon ou un rôle",
@@ -4411,10 +4398,16 @@
       "select": "Fais un choix",
       "unknownRole": "rôle inconnu",
       "unknownChannel": "inconnu",
-      "server": "Serveur"
+      "server": "Serveur",
+      "channel": "salon",
+      "input": "Envoyer un message dans #{{channel}}",
+      "welcome": "Bienvenue dans #{{channel}} !",
+      "start": "C'est le début du salon #{{channel}}."
     },
     "try": {
-      "postedIn": "Dans le salon"
+      "postedIn": "Dans le salon",
+      "restart": "Recommencer l'essai",
+      "notReady": "Choisissez d'abord ce que fait ce clic, dans « Modifier »."
     },
     "starters": {
       "empty": {
@@ -4481,8 +4474,6 @@
     "sent": "Message envoyé",
     "edited": "Message modifié",
     "open": "Voir dans Discord",
-    "noSentTitle": "Aucun message pour l'instant",
-    "noSentText": "Annonce, règlement, choix de rôles : composez-le ici, Moddy le publie.",
     "noText": "Message sans texte",
     "useTemplate": "Utiliser ce modèle",
     "deleteTemplate": "Supprimer le modèle",
@@ -4568,6 +4559,29 @@
       "ticket": "Ton ticket est ouvert : {{target}}.",
       "attribution": "{{user}}, avec « {{label}} »",
       "no_label": "Bouton"
+    },
+    "replyTo": "Réponse à « {{name}} »",
+    "startTitle": "Par quoi commencer",
+    "edit": "Modifier",
+    "addBefore": "Ajouter avant",
+    "addAfter": "Ajouter après",
+    "beside": {
+      "title": "À droite du texte",
+      "show": "Afficher",
+      "none": "Rien",
+      "add": "Mettre à droite",
+      "drop": "À droite du texte"
+    },
+    "dock": {
+      "label": "Éléments à ajouter",
+      "text": "Texte",
+      "section": "À côté",
+      "buttons": "Boutons",
+      "select": "Menu",
+      "gallery": "Images",
+      "separator": "Trait",
+      "collapsible": "Replis",
+      "container": "Cadre"
     }
   }
 }

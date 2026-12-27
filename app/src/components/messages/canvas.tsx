@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
@@ -9,6 +9,7 @@ import {
   DiscordIcon,
   DiscordMarkdown,
   FoldHeader,
+  FoldPanel,
   Gallery,
   Media,
   MessageFrame,
@@ -20,23 +21,29 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   BoldIcon,
+  ButtonsIcon,
   CopyIcon,
   DeleteIcon,
   DragIcon,
   EmojiIcon,
   HeadingIcon,
+  ImageIcon,
   ItalicIcon,
   LinkIcon,
   MentionIcon,
   StrikeIcon,
 } from "@/components/kit/icons"
 import type { KitIcon } from "@/components/kit/types"
+import { DayDivider, DiscordWindow } from "@/components/messages/discord-window"
 import { BLOCK_ICONS } from "@/components/messages/labels"
 import { MentionPicker } from "@/components/messages/mention-picker"
-import { useEditorContext } from "@/components/messages/use-editor"
+import { NodeMenu } from "@/components/messages/node-menu"
+import { type Spot, useEditorContext } from "@/components/messages/use-editor"
+import { textFormatter, type Format } from "@/components/messages/text-format"
+import { useMotion } from "@/components/messages/use-motion"
 import { EmojiPicker } from "@/components/pickers"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   allowedBlocks,
@@ -50,19 +57,25 @@ import {
   type DraftButton,
   type DraftEntry,
   type DraftImage,
+  type DraftIndex,
 } from "@/lib/custom-messages"
 import { cn } from "@/lib/utils"
+import type { Channel } from "@/types/api"
 
 // Le message tel que Discord l'affiche, sauf qu'on le modifie en cliquant dessus.
 
 interface CanvasContextValue {
+  /** L'élément glissé, ou `newKey(type)` quand il vient de la palette. */
   dragging: string | null
   setDragging: (key: string | null) => void
+  /** Où l'élément glissé tomberait si on le lâchait. */
+  spot: Spot | null
+  setSpot: (spot: Spot | null) => void
   /** La place de la barre d'outils, fixe en haut : au-dessus de l'élément, elle cacherait son voisin. */
   bar: HTMLElement | null
 }
 
-const CanvasContext = createContext<CanvasContextValue>({ dragging: null, setDragging: () => undefined, bar: null })
+const CanvasContext = createContext<CanvasContextValue>({ dragging: null, setDragging: () => undefined, spot: null, setSpot: () => undefined, bar: null })
 
 export interface Identity {
   name: string
@@ -75,24 +88,59 @@ interface CanvasProps {
   identity: Identity
   time: string
   theme: "dark" | "light"
+  channel?: Channel
+  /** Remplace le salon en haut quand on écrit la réponse d'un bouton. */
+  header?: ReactNode
+  dragging: string | null
+  setDragging: (key: string | null) => void
 }
 
-export function Canvas({ identity, time, theme }: CanvasProps) {
+export function Canvas({ identity, time, theme, channel, header, dragging, setDragging }: CanvasProps) {
   const { t } = useTranslation()
   const { editor, issues } = useEditorContext()
-  const [dragging, setDragging] = useState<string | null>(null)
+  const root = useRef<HTMLDivElement>(null)
+  useMotion(root)
+  const [spot, moveSpot] = useState<Spot | null>(null)
+  // `dragover` part en continu : ne redessiner que si la place change.
+  const setSpot = useCallback((next: Spot | null) => moveSpot((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next)), [])
+  const shown = dragging ? spot : null
+  const [menu, setMenu] = useState<string | null>(null)
   const [bar, setBar] = useState<HTMLElement | null>(null)
   const { doc } = editor
   const isReply = doc.key !== ROOT
 
   return (
-    <CanvasContext.Provider value={{ dragging, setDragging, bar }}>
-      <div
-        className={cn("dmsg dm-canvas dm-edit px-0 pt-2 pb-32", theme === "dark" ? "d-dark" : "d-light", dragging && "dm-dragging")}
-        // Cliquer à côté du message ne sélectionne plus rien.
-        onClick={() => editor.select(null)}
-      >
-        <div ref={setBar} className="pointer-events-none sticky top-2 z-20 mb-2 flex h-10 justify-center px-2" />
+    <CanvasContext.Provider value={{ dragging, setDragging, spot: shown, setSpot, bar }}>
+      <DiscordWindow theme={theme} channel={channel} header={header}>
+        <NodeMenu nodeKey={menu}>
+        <div
+          ref={root}
+          onContextMenu={(e) => {
+            const target = e.target as HTMLElement
+            // Dans un texte qu'on écrit, le menu du navigateur : coller, corriger.
+            if (target.closest("textarea")) return e.stopPropagation()
+            setMenu(target.closest<HTMLElement>("[data-key]")?.dataset.key ?? null)
+          }}
+          // Personne plus bas n'en a voulu : sous le message, on ajoute à la fin.
+          onDragOver={(e) => {
+            const end: Spot = { in: "list", list: doc.key, at: doc.blocks.length }
+            const free = dragging && !(e.target as HTMLElement).closest(".dm-node, .d-message") && editor.accepts(dragging, end)
+            if (free) e.preventDefault()
+            setSpot(free ? end : null)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            if (dragging && spot) editor.drop(dragging, spot)
+            setSpot(null)
+            setDragging(null)
+          }}
+          className={cn("dm-edit relative min-h-full pb-36", dragging && "dm-dragging")}
+          // Cliquer à côté du message ne sélectionne plus rien.
+          onClick={() => editor.select(null)}
+        >
+          {/* La barre d'outils se pose sur la date : rien ne bouge quand elle arrive. */}
+          <div ref={setBar} className="pointer-events-none sticky top-2 z-20 mx-2 flex h-0 justify-center" />
+          <DayDivider />
         <MessageFrame
           {...identity}
           time={time}
@@ -110,7 +158,9 @@ export function Canvas({ identity, time, theme }: CanvasProps) {
         >
           <BlockList list={doc.key} />
         </MessageFrame>
-      </div>
+        </div>
+        </NodeMenu>
+      </DiscordWindow>
     </CanvasContext.Provider>
   )
 }
@@ -128,9 +178,20 @@ interface NodeProps {
 
 function Node({ nodeKey, label, className, wrong, children }: NodeProps) {
   const { editor, issues } = useEditorContext()
-  const { dragging } = useContext(CanvasContext)
+  const { dragging, setDragging, spot } = useContext(CanvasContext)
+  const hover = useHover()
   const selected = editor.selected === nodeKey
+  const place = editor.index.places.get(nodeKey)
+  // Pendant qu'on écrit, glisser dans le texte sélectionne des mots.
+  const writing = editor.place && "content" in editor.place.node && holds(editor.index, nodeKey, editor.selected)
+  const draggable = !!place && place.kind !== "text" && !writing
+  const joining = spot?.in === "join" && spot.key === nodeKey ? spot : null
   const bad = wrong ?? issues.some((i) => i.key === nodeKey)
+  // Ce qu'on vient d'ajouter peut être sous le bord, ou derrière la palette.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (selected) box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+  }, [selected])
   const select = (event: MouseEvent) => {
     event.stopPropagation()
     if (!selected) editor.select(nodeKey)
@@ -142,13 +203,24 @@ function Node({ nodeKey, label, className, wrong, children }: NodeProps) {
   }
   return (
     <div
+      ref={box}
       role="button"
       tabIndex={0}
+      data-key={nodeKey}
       aria-label={label}
       aria-pressed={selected}
       onClick={select}
       onKeyDown={onKeyDown}
-      className={cn("dm-node", selected && "dm-selected", bad && "dm-wrong", dragging === nodeKey && "dm-dragged", className)}
+      draggable={draggable}
+      onDragStart={draggable ? (e) => startDrag(e, nodeKey, setDragging) : undefined}
+      onDragEnd={draggable ? () => setDragging(null) : undefined}
+      onDragOver={(e) => {
+        if (!place?.list) return
+        const box = e.currentTarget.getBoundingClientRect()
+        const later = place.kind === "button" || place.kind === "image" ? e.clientX > box.left + box.width / 2 : e.clientY > box.top + box.height / 2
+        hover(e, place.kind === "block" ? { in: "list", list: place.parent, at: place.index + (later ? 1 : 0) } : { in: "join", key: nodeKey, after: later })
+      }}
+      className={cn("dm-node", joining && (joining.after ? "dm-after" : "dm-before"), place?.kind === "entry" && "dm-row", selected && "dm-selected", bad && "dm-wrong", dragging === nodeKey && "dm-dragged", className)}
     >
       {children}
     </div>
@@ -157,30 +229,41 @@ function Node({ nodeKey, label, className, wrong, children }: NodeProps) {
 
 /* ------------------------------------------------------- listes de blocs */
 
-/** Un emplacement où déposer un bloc. */
+const holds = (index: DraftIndex, ancestor: string, key: string | null) => {
+  for (let at = key; at; at = index.places.get(at)?.parent ?? null) if (at === ancestor) return true
+  return false
+}
+
+function startDrag(event: DragEvent<HTMLElement>, key: string, setDragging: (key: string) => void) {
+  event.stopPropagation()
+  event.dataTransfer.effectAllowed = "move"
+  event.dataTransfer.setData("text/plain", "")
+  // Après le départ : changer la page pendant `dragstart` annule le geste.
+  setTimeout(() => setDragging(key))
+}
+
+/** Survolé avec un élément : dire où il tomberait, si cette place l'accepte. */
+function useHover() {
+  const { editor } = useEditorContext()
+  const { dragging, setSpot } = useContext(CanvasContext)
+  return (event: DragEvent, spot: Spot) => {
+    if (!dragging || !editor.accepts(dragging, spot)) return
+    event.preventDefault()
+    event.stopPropagation()
+    setSpot(spot)
+  }
+}
+
+/** Un emplacement entre deux blocs. */
 function useDrop(list: string, at: number) {
   const { editor } = useEditorContext()
-  const { dragging, setDragging } = useContext(CanvasContext)
-  const [over, setOver] = useState(false)
-  const accepts = dragging !== null && editor.canDrop(dragging, list)
+  const { dragging, spot } = useContext(CanvasContext)
+  const hover = useHover()
+  const here: Spot = { in: "list", list, at }
   return {
-    over: over && accepts,
-    handlers: {
-      onDragOver: (event: DragEvent) => {
-        if (!accepts) return
-        event.preventDefault()
-        event.stopPropagation()
-        setOver(true)
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: (event: DragEvent) => {
-        event.preventDefault()
-        event.stopPropagation()
-        setOver(false)
-        if (dragging && accepts) editor.moveTo(dragging, list, at)
-        setDragging(null)
-      },
-    },
+    accepts: dragging !== null && editor.accepts(dragging, here),
+    over: spot?.in === "list" && spot.list === list && spot.at === at,
+    handlers: { onDragOver: (event: DragEvent) => hover(event, here) },
   }
 }
 
@@ -226,9 +309,9 @@ function AddMenu({ list, at, children }: { list: string; at: number; children: R
 
 function Gap({ list, at }: { list: string; at: number }) {
   const { t } = useTranslation()
-  const { over, handlers } = useDrop(list, at)
+  const { over, accepts, handlers } = useDrop(list, at)
   return (
-    <div className={cn("dm-gap", over && "dm-over")} {...handlers} onClick={(e) => e.stopPropagation()}>
+    <div className={cn("dm-gap", accepts && "dm-open", over && "dm-over")} {...handlers} onClick={(e) => e.stopPropagation()}>
       <AddMenu list={list} at={at}>
         <button type="button" aria-label={t("messages.addHere")}>
           <AddIcon />
@@ -255,19 +338,93 @@ function BlockList({ list }: { list: string }) {
           wrong={blockIsWrong(block, issues.map((i) => i.key))}
         >
           <Gap list={list} at={index} />
+          <Grip nodeKey={block.key} />
+          {block.type === "text" && <Beside nodeKey={block.key} />}
           {editor.selected === block.key && block.type !== "text" && <Toolbar nodeKey={block.key} />}
           <BlockBody block={block} nested={nested} followed={index < blocks.length - 1} beside={[blocks[index - 1], blocks[index + 1]]} />
         </Node>
       ))}
       {blocks.length < LIMITS.blocks && (
         <AddMenu list={list} at={blocks.length}>
-          <button type="button" className={cn("dm-add", end.over && "dm-over")} {...end.handlers} onClick={(e) => e.stopPropagation()}>
+          <button type="button" className={cn("dm-add", blocks.length === 0 && "dm-empty", end.accepts && "dm-open", end.over && "dm-over")} {...end.handlers} onClick={(e) => e.stopPropagation()}>
             <AddIcon />
             {t("messages.addBlock")}
           </button>
         </AddMenu>
       )}
     </>
+  )
+}
+
+/** La poignée d'un bloc, dans la marge, comme dans un document. */
+function Grip({ nodeKey }: { nodeKey: string }) {
+  const { t } = useTranslation()
+  const { setDragging } = useContext(CanvasContext)
+  return (
+    <span
+      draggable
+      aria-hidden
+      title={t("messages.drag")}
+      className="dm-grip"
+      onDragStart={(e) => {
+        const block = e.currentTarget.parentElement
+        if (block) e.dataTransfer.setDragImage(block, 8, 12)
+        startDrag(e, nodeKey, setDragging)
+      }}
+      onDragEnd={() => setDragging(null)}
+    >
+      <DragIcon />
+    </span>
+  )
+}
+
+/** À droite d'un texte : y mettre une image ou un bouton, d'un clic ou en l'y déposant. */
+function Beside({ nodeKey }: { nodeKey: string }) {
+  const { t } = useTranslation()
+  const { editor } = useEditorContext()
+  const { dragging, spot } = useContext(CanvasContext)
+  const hover = useHover()
+  const added = useRef(false)
+  if (dragging) {
+    const here: Spot = { in: "beside", key: nodeKey }
+    if (!editor.accepts(dragging, here)) return null
+    return (
+      <div className={cn("dm-beside-drop", spot?.in === "beside" && spot.key === nodeKey && "dm-over")} onDragOver={(e) => hover(e, here)}>
+        {t("messages.beside.drop")}
+      </div>
+    )
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="dm-beside" aria-label={t("messages.beside.add")} title={t("messages.beside.add")} onClick={(e) => e.stopPropagation()}>
+          <AddIcon />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="right"
+        align="center"
+        onClick={(e) => e.stopPropagation()}
+        onCloseAutoFocus={(e) => {
+          if (added.current) e.preventDefault()
+          added.current = false
+        }}
+      >
+        <DropdownMenuLabel>{t("messages.beside.add")}</DropdownMenuLabel>
+        {(["image", "button"] as const).map((kind) => (
+          <DropdownMenuItem
+            key={kind}
+            onSelect={() => {
+              added.current = true
+              editor.setBeside(nodeKey, kind)
+            }}
+          >
+            {kind === "image" ? <ImageIcon /> : <ButtonsIcon />}
+            {t(`messages.${kind}.title`)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -305,7 +462,7 @@ function Tool({ icon: Icon, label, onClick, disabled }: { icon: KitIcon; label: 
 function Toolbar({ nodeKey, children }: { nodeKey: string; children?: ReactNode }) {
   const { t } = useTranslation()
   const { editor } = useEditorContext()
-  const { setDragging, bar } = useContext(CanvasContext)
+  const { bar } = useContext(CanvasContext)
   const place = editor.index.places.get(nodeKey)
   if (!place || !bar) return null
   const count = place.list?.length ?? 0
@@ -313,26 +470,10 @@ function Toolbar({ nodeKey, children }: { nodeKey: string; children?: ReactNode 
     <div
       role="toolbar"
       aria-label={t("messages.toolbar")}
-      className="pointer-events-auto flex h-10 max-w-full cursor-default items-center gap-0.5 overflow-x-auto rounded-2xl border bg-popover px-1 font-sans text-popover-foreground shadow-md"
+      className="pointer-events-auto flex h-10 max-w-full animate-in cursor-default items-center gap-0.5 overflow-x-auto rounded-2xl border bg-popover px-1 font-sans text-popover-foreground shadow-lg duration-200 ease-out fade-in-0 zoom-in-96 slide-in-from-top-2"
       onClick={(e) => e.stopPropagation()}
     >
       {children}
-      {place.kind === "block" && (
-        <span
-          draggable
-          title={t("messages.drag")}
-          onDragStart={(e) => {
-            e.dataTransfer.effectAllowed = "move"
-            e.dataTransfer.setData("text/plain", nodeKey)
-            // Après le départ : changer la page pendant `dragstart` annule le geste.
-            setTimeout(() => setDragging(nodeKey))
-          }}
-          onDragEnd={() => setDragging(null)}
-          className="hidden size-8 cursor-grab items-center justify-center rounded-4xl hover:bg-muted active:cursor-grabbing sm:flex"
-        >
-          <DragIcon className="size-4" />
-        </span>
-      )}
       {count > 1 && (
         <>
           <Tool icon={ArrowUpIcon} label={t("messages.moveUp")} onClick={() => editor.shift(nodeKey, -1)} disabled={place.index === 0} />
@@ -351,44 +492,10 @@ function Toolbar({ nodeKey, children }: { nodeKey: string; children?: ReactNode 
 function TextTools({ field, value, onChange }: { field: RefObject<HTMLTextAreaElement | null>; value: string; onChange: (value: string) => void }) {
   const { t } = useTranslation()
 
-  const replace = (from: number, to: number, text: string, selectFrom: number, selectTo: number) => {
-    onChange(value.slice(0, from) + text + value.slice(to))
-    requestAnimationFrame(() => {
-      field.current?.focus()
-      field.current?.setSelectionRange(selectFrom, selectTo)
-    })
-  }
-  const range = () => [field.current?.selectionStart ?? value.length, field.current?.selectionEnd ?? value.length] as const
-
-  /** Met la sélection entre deux marques, ou les retire si elles y sont déjà. */
-  const wrap = (mark: string) => {
-    const [from, to] = range()
-    const n = mark.length
-    if (value.slice(from - n, from) === mark && value.slice(to, to + n) === mark) {
-      replace(from - n, to + n, value.slice(from, to), from - n, to - n)
-    } else {
-      replace(from, to, mark + value.slice(from, to) + mark, from + n, to + n)
-    }
-  }
-  /** Rien, puis titre, sous-titre, petit titre, et retour au texte normal. */
-  const heading = () => {
-    const [from] = range()
-    const start = value.lastIndexOf("\n", from - 1) + 1
-    const current = /^#{1,3} /.exec(value.slice(start))?.[0] ?? ""
-    const next = current === "" ? "# " : current === "### " ? "" : `#${current}`
-    const caret = Math.max(start + next.length, from + next.length - current.length)
-    replace(start, start + current.length, next, caret, caret)
-  }
-  const link = () => {
-    const [from, to] = range()
-    const text = value.slice(from, to) || t("messages.format.linkText")
-    const at = from + text.length + 3
-    replace(from, to, `[${text}](https://)`, at, at + 8)
-  }
-  const insert = (text: string) => {
-    const [from, to] = range()
-    replace(from, to, text, from + text.length, from + text.length)
-  }
+  // Le champ se lit au clic : sa sélection a pu changer depuis le dernier rendu.
+  const formatter = () => textFormatter(field.current, value, onChange, t)
+  const apply = (format: Format) => () => formatter().apply(format)
+  const insert = (text: string) => formatter().insert(text)
 
   const trigger = (Icon: KitIcon, label: string) => (
     <Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label}>
@@ -398,13 +505,13 @@ function TextTools({ field, value, onChange }: { field: RefObject<HTMLTextAreaEl
 
   return (
     <>
-      <Tool icon={HeadingIcon} label={t("messages.format.heading")} onClick={heading} />
-      <Tool icon={BoldIcon} label={t("messages.format.bold")} onClick={() => wrap("**")} />
-      <Tool icon={ItalicIcon} label={t("messages.format.italic")} onClick={() => wrap("*")} />
+      <Tool icon={HeadingIcon} label={t("messages.format.heading")} onClick={apply("heading")} />
+      <Tool icon={BoldIcon} label={t("messages.format.bold")} onClick={apply("bold")} />
+      <Tool icon={ItalicIcon} label={t("messages.format.italic")} onClick={apply("italic")} />
       <span className="hidden sm:contents">
-        <Tool icon={StrikeIcon} label={t("messages.format.strike")} onClick={() => wrap("~~")} />
+        <Tool icon={StrikeIcon} label={t("messages.format.strike")} onClick={apply("strike")} />
       </span>
-      <Tool icon={LinkIcon} label={t("messages.format.link")} onClick={link} />
+      <Tool icon={LinkIcon} label={t("messages.format.link")} onClick={apply("link")} />
       <EmojiPicker value={null} onChange={(v) => v && insert(v)} trigger={trigger(EmojiIcon, t("messages.format.emoji"))} />
       <MentionPicker onPick={insert} trigger={trigger(MentionIcon, t("messages.format.mention"))} />
       <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
@@ -415,8 +522,7 @@ function TextTools({ field, value, onChange }: { field: RefObject<HTMLTextAreaEl
 /** Un texte : mis en forme tant qu'on ne l'écrit pas, son markdown sinon. */
 function EditableText({ nodeKey, content }: { nodeKey: string; content: string }) {
   const { t } = useTranslation()
-  const { editor } = useEditorContext()
-  const field = useRef<HTMLTextAreaElement>(null)
+  const { editor, field } = useEditorContext()
   const editing = editor.selected === nodeKey
   const placeholder = t("messages.textPlaceholder")
 
@@ -425,7 +531,7 @@ function EditableText({ nodeKey, content }: { nodeKey: string; content: string }
     const el = field.current
     el?.focus({ preventScroll: true })
     el?.setSelectionRange(el.value.length, el.value.length)
-  }, [editing])
+  }, [editing, field])
 
   const inFrame = isFramed(editor.index, nodeKey)
   const className = cn("d-markup d-text-display", inFrame && "d-reduced")
@@ -602,22 +708,34 @@ function SectionBody({ block }: { block: BlockOf<"section"> }) {
 function EntryBody({ item }: { item: DraftEntry }) {
   const { t } = useTranslation()
   const { editor, issues } = useEditorContext()
-  const inside = (key: string | null | undefined) => {
-    for (let at = key; at; at = editor.index.places.get(at)?.parent) if (at === item.key) return true
-    return false
-  }
+  const { dragging } = useContext(CanvasContext)
+  const inside = (key: string) => holds(editor.index, item.key, key)
+  // S'attarder dessus avec un bloc l'ouvre, pour l'y déposer.
+  const [peeked, setPeeked] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const peeking = peeked && dragging !== null
   // Ouverte quand on y travaille, ou quand il y a quelque chose à y corriger.
-  const open = item.expanded || inside(editor.selected) || issues.some((i) => i.key !== item.key && inside(i.key))
+  const open = peeking || item.expanded || (editor.selected !== null && inside(editor.selected)) || issues.some((i) => i.key !== item.key && inside(i.key))
   return (
-    <div className="d-fold-item">
+    <div
+      className="d-fold-item"
+      onDragEnter={() => {
+        clearTimeout(timer.current)
+        if (dragging && dragging !== item.key) timer.current = setTimeout(() => setPeeked(true), 400)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as HTMLElement | null)) return
+        clearTimeout(timer.current)
+        setPeeked(false)
+      }}
+      onDrop={() => clearTimeout(timer.current)}
+    >
       <Node nodeKey={item.key} label={item.label || t("messages.entry.title")} className="d-fold-trigger">
         <FoldHeader label={item.label || t("messages.entry.empty")} description={item.description} open={open} />
       </Node>
-      {open && (
-        <div className="d-fold-panel">
-          <BlockList list={item.key} />
-        </div>
-      )}
+      <FoldPanel open={open}>
+        <BlockList list={item.key} />
+      </FoldPanel>
     </div>
   )
 }
