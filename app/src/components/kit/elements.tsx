@@ -181,7 +181,7 @@ export function Notice({ tone = "info", title, items, action, onDismiss, childre
   const { t } = useTranslation()
   const Icon = NOTICE_ICON[tone]
   return (
-    <Alert className="rounded-2xl border-transparent shadow-xs">
+    <Alert className="rounded-2xl border-transparent">
       <Icon className={NOTICE_TONE[tone]} />
       <AlertTitle>{title}</AlertTitle>
       {children && <AlertDescription>{children}</AlertDescription>}

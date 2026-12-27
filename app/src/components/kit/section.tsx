@@ -71,7 +71,7 @@ export function Section({ title, description, action, children }: SectionProps) 
           )}
         </div>
       )}
-      <Card className={cn("@container/card gap-0 divide-y py-0 [&>*:has(+[data-reveal][data-state=closed])]:border-b-0! shadow-xs ring-0", space.inset)}>
+      <Card className={cn("@container/card gap-0 divide-y py-0 [&>*:has(+[data-reveal][data-state=closed])]:border-b-0! ring-0", space.inset)}>
         {children}
       </Card>
     </section>
@@ -111,7 +111,7 @@ export function PickGrid({ title, description, error, options, keepFocus }: Pick
             disabled={disabled}
             onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
             onClick={onClick}
-            className="flex min-h-13 animate-in items-center gap-3 rounded-2xl bg-card px-4 py-2 text-left text-sm leading-5 font-medium text-pretty shadow-xs transition-[background-color,scale,box-shadow] duration-200 outline-none fade-in-0 zoom-in-97 hover:bg-accent hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-97 disabled:pointer-events-none disabled:opacity-50"
+            className="flex min-h-13 animate-in items-center gap-3 rounded-2xl bg-card px-4 py-2 text-left text-sm leading-5 font-medium text-pretty transition-[background-color,scale,box-shadow] duration-200 outline-none fade-in-0 zoom-in-97 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-97 disabled:pointer-events-none disabled:opacity-50"
           >
             <Icon aria-hidden className="size-5 shrink-0" />
             {label}
@@ -151,7 +151,7 @@ interface StepCardProps {
 /** Une chose choisie dans une `PickGrid`, avec ses seuls réglages, et de quoi la retirer. */
 export function StepCard({ icon: Icon, title, description, removeLabel, onRemove, children }: StepCardProps) {
   return (
-    <Card className={cn("@container/card animate-in gap-0 divide-y py-0 shadow-xs ring-0 duration-250 fade-in-0 slide-in-from-top-2", space.inset)}>
+    <Card className={cn("@container/card animate-in gap-0 divide-y py-0 ring-0 duration-250 fade-in-0 slide-in-from-top-2", space.inset)}>
       <div className="flex min-h-14 items-center gap-3 py-2">
         <Icon aria-hidden className="size-5 shrink-0" />
         <div className={cn("flex min-w-0 flex-1 flex-col", space.hint)}>

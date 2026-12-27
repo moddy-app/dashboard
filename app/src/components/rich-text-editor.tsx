@@ -502,7 +502,7 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
           onFocus={reportSelection}
           style={{ minHeight }}
           className={cn(
-            "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-xs transition-[color,box-shadow] outline-none",
+            "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words transition-[color,box-shadow] outline-none",
             "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
             disabled && "cursor-not-allowed opacity-50",
             className

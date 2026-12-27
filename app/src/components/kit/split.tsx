@@ -164,7 +164,7 @@ export function SplitRow({ person, title, description, icon, meta, selected, mut
             <span
               aria-hidden
               className={cn(
-                "flex size-4 items-center justify-center rounded-[5px] border shadow-xs [&_svg]:size-3",
+                "flex size-4 items-center justify-center rounded-[5px] border [&_svg]:size-3",
                 checked ? "border-primary bg-primary text-primary-foreground" : "border-input"
               )}
             >
@@ -328,7 +328,7 @@ interface RecordRowProps {
 
 /** Les décisions d'un dossier (mesures en vigueur, passées) : une carte de `<RecordRow>`. */
 export function RecordCard({ children }: { children: ReactNode }) {
-  return <Card className={cn("gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>{children}</Card>
+  return <Card className={cn("gap-0 divide-y py-0 ring-0", space.inset)}>{children}</Card>
 }
 
 export function RecordRow({ icon: Icon, tone = "neutral", label, note, meta, muted, action }: RecordRowProps) {
@@ -352,7 +352,7 @@ export function RecordRow({ icon: Icon, tone = "neutral", label, note, meta, mut
 /** Les réponses à un formulaire : chaque question, puis ce que la personne a écrit. */
 export function AnswerCard({ items }: { items: { question: string; answer: string }[] }) {
   return (
-    <Card className={cn("gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>
+    <Card className={cn("gap-0 divide-y py-0 ring-0", space.inset)}>
       {items.map((item, index) => (
         <dl key={index} className={cn("flex flex-col", space.row, space.hint)}>
           <dt className="text-muted-foreground">{item.question}</dt>

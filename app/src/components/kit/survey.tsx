@@ -114,7 +114,7 @@ export function SurveyPage({ from, title, description, cover, mark, step, notice
 
 /** Les questions d'une étape, dans une seule carte. */
 export function Questions({ children }: { children: ReactNode }) {
-  return <Card className={cn("gap-0 divide-y py-0 shadow-xs ring-0", space.inset)}>{children}</Card>
+  return <Card className={cn("gap-0 divide-y py-0 ring-0", space.inset)}>{children}</Card>
 }
 
 const OPTION =

@@ -152,7 +152,7 @@ function SettingsSkeleton() {
       {[3, 2].map((rows) => (
         <div key={rows} className={cn("flex flex-col", space.heading)}>
           <Skeleton className="mx-4 h-5 w-32" />
-          <div className={cn("flex flex-col divide-y rounded-2xl bg-card shadow-xs", space.inset)}>
+          <div className={cn("flex flex-col divide-y rounded-2xl bg-card", space.inset)}>
             {Array.from({ length: rows }, (_, i) => (
               <div key={i} className={cn("flex items-center justify-between gap-6", space.row)}>
                 <div className="flex flex-col gap-2">
@@ -215,7 +215,7 @@ function CardsSkeleton() {
           <SkeletonLine className="h-7 px-4" width="w-32" />
           <div className="grid grid-cols-1 gap-3 @[560px]/kit:grid-cols-2 @[860px]/kit:grid-cols-3">
             {Array.from({ length: cards }, (_, i) => (
-              <div key={i} className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-xs">
+              <div key={i} className="flex items-center gap-3 rounded-2xl bg-card p-4">
                 <Skeleton className="size-9 shrink-0" />
                 <div className={cn("flex flex-1 flex-col", space.hint)}>
                   <SkeletonLine className="h-6" width="w-1/2" />
@@ -415,7 +415,7 @@ export function LauncherPage({ title, description, person, search, primary, acti
                 search.onSubmit()
               }}
             >
-              <InputGroup className="h-12 border-transparent bg-card shadow-xs">
+              <InputGroup className="h-12 border-transparent bg-card">
                 <InputGroupAddon className="pl-4">
                   <SearchIcon />
                 </InputGroupAddon>

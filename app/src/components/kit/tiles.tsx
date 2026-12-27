@@ -59,7 +59,7 @@ interface TileProps {
 export function Tile({ title, description, tag, preview, icon: Icon, onOpen, menu }: TileProps) {
   const tile = (
     <div className="group/tile relative flex min-w-0 flex-col gap-2.5">
-      <div className="relative aspect-[8/5] overflow-hidden rounded-2xl bg-card shadow-xs ring-1 ring-border/60 transition-[box-shadow,translate] duration-250 ease-out group-focus-within/tile:ring-2 group-focus-within/tile:ring-ring group-hover/tile:-translate-y-1 group-hover/tile:shadow-lg group-active/tile:translate-y-0 group-active/tile:shadow-xs">
+      <div className="relative aspect-[8/5] overflow-hidden rounded-2xl bg-card ring-1 ring-border/60 transition-[box-shadow,translate] duration-250 ease-out group-focus-within/tile:ring-2 group-focus-within/tile:ring-ring group-hover/tile:-translate-y-1 group-active/tile:translate-y-0">
         <div className="size-full transition-transform duration-400 ease-out group-hover/tile:scale-[1.025]">
           {preview ??
             (Icon && (

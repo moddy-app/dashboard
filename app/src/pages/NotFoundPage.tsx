@@ -73,7 +73,7 @@ export function NotFoundPage() {
 
           {/* Résultats de recherche */}
           {filteredPages.length > 0 && (
-            <div className="w-full sm:w-3/4 rounded-lg border bg-popover shadow-sm overflow-hidden">
+            <div className="w-full sm:w-3/4 rounded-lg border bg-popover overflow-hidden">
               {filteredPages.map((page) => (
                 <button
                   key={page.path}

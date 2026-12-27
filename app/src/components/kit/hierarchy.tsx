@@ -881,7 +881,7 @@ export function Hierarchy(props: HierarchyProps) {
             key={c.id}
             aria-hidden
             data-held={held(c.id) || undefined}
-            className={cn("absolute top-0 left-0 animate-in rounded-2xl bg-card shadow-sm ring-1 ring-foreground/8 fade-in-0 motion-reduce:animate-none", motion(c.id), held(c.id) && "z-10 shadow-lg", held(c.id) && drag?.target && "opacity-50")}
+            className={cn("absolute top-0 left-0 animate-in rounded-2xl bg-card ring-1 ring-foreground/8 fade-in-0 motion-reduce:animate-none", motion(c.id), held(c.id) && "z-10 shadow-lg", held(c.id) && drag?.target && "opacity-50")}
             style={{ transform: `translate(${c.x}px, ${c.y}px)`, width: c.w, height: c.h }}
           />
         ))}

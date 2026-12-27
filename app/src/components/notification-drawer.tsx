@@ -153,7 +153,7 @@ function List({ state, user, onOpen }: { state: NotificationsState; user: User |
 
   if (state.loading) {
     return (
-      <Card role="status" aria-label={t("kit.loading")} className="gap-0 divide-y px-4 py-0 shadow-xs ring-0">
+      <Card role="status" aria-label={t("kit.loading")} className="gap-0 divide-y px-4 py-0 ring-0">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex items-center gap-3 py-4">
             <Skeleton className="size-10 rounded-full" />
@@ -175,7 +175,7 @@ function List({ state, user, onOpen }: { state: NotificationsState; user: User |
       {byPeriod(state.notifications, now).map(({ period, items }) => (
         <section key={period} aria-label={t(`notifications.period.${period}`)} className="flex flex-col gap-2">
           <h3 className="px-4 font-medium text-muted-foreground">{t(`notifications.period.${period}`)}</h3>
-          <Card className="gap-0 divide-y px-4 py-0 shadow-xs ring-0">
+          <Card className="gap-0 divide-y px-4 py-0 ring-0">
             {items.map((n) => (
               <Row key={n.id} notification={n} user={user} onOpen={() => onOpen(n.id)} />
             ))}
@@ -218,7 +218,7 @@ function Reader({ notification, user }: { notification: InboxNotification; user:
         </div>
       </div>
 
-      <Card className="relative gap-4 px-5 py-5 shadow-xs ring-0">
+      <Card className="relative gap-4 px-5 py-5 ring-0">
         {/* Couleur choisie par le serveur : une donnée. */}
         {content.accent_color && (
           <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: content.accent_color }} />

@@ -247,7 +247,7 @@ export function EditorStage({ narrow, dock, children }: EditorStageProps) {
     <div className="@container/stage relative flex h-full justify-center">
       <div
         className={cn(
-          "h-full overflow-hidden shadow-xs ring-1 ring-border/60 transition-[width,border-radius] duration-400 ease-[cubic-bezier(0.2,0,0,1)]",
+          "h-full overflow-hidden ring-1 ring-border/60 transition-[width,border-radius] duration-400 ease-[cubic-bezier(0.2,0,0,1)]",
           narrow ? "w-[min(100%,390px)] rounded-[2.25rem]" : "w-full rounded-3xl"
         )}
       >

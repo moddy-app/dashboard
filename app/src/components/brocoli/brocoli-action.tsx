@@ -221,7 +221,7 @@ export function BrocoliActionPanel({
       // et libellé), et par la bordure seulement quand il est `critical`.
       // L'ombre pose le panneau *au-dessus* du fil, ce qu'il est littéralement.
       className={cn(
-        'overflow-hidden rounded-xl border bg-card shadow-lg shadow-black/5',
+        'overflow-hidden rounded-xl border bg-card',
         critical && 'border-destructive/30'
       )}
       role="group"
