@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { useLocation } from "react-router-dom"
 
-import { AiIcon, AppealIcon, SurveillanceIcon, CasesIcon, MessageIcon, OverviewIcon, SettingsIcon, ShieldIcon, TicketIcon } from "@/components/kit/icons"
+import { AiIcon, AppealIcon, CasesIcon, MessageIcon, OverviewIcon, RecruitmentIcon, SettingsIcon, ShieldIcon, SurveillanceIcon, TicketIcon, UsersIcon } from "@/components/kit/icons"
 import type { KitIcon } from "@/components/kit/types"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useAiStatus } from "@/hooks/useAiStatus"
@@ -38,6 +38,8 @@ export function useSearchPages(): { heading: string; items: SearchPage[] }[] {
     { path: `${base}/cases`, label: t("cases.guild.navTitle"), icon: CasesIcon },
     { path: `${base}/messages`, label: t("messages.title"), icon: MessageIcon },
     getModuleStatus("sanction_appeals", modules.sanction_appeals) !== "not_configured" && { path: `${base}/appeals`, label: t("appeals.title"), icon: AppealIcon },
+    getModuleStatus("staff", modules.staff) !== "not_configured" && { path: `${base}/team`, label: t("team.title"), icon: UsersIcon },
+    getModuleStatus("recruitment", modules.recruitment) !== "not_configured" && { path: `${base}/recruitment`, label: t("recruitment.title"), icon: RecruitmentIcon },
     getModuleStatus("surveillance", modules.surveillance) !== "not_configured" && { path: `${base}/surveillance`, label: t("surveillance.title"), icon: SurveillanceIcon },
     getModuleStatus("tickets", modules.tickets) !== "not_configured" && { path: `${base}/tickets`, label: t("modules.tickets.name"), icon: TicketIcon },
     hasBrocoli && { path: `${base}/brocoli`, label: t("brocoli.title"), badge: t("brocoli.beta"), icon: AiIcon },
@@ -49,7 +51,7 @@ export function useSearchPages(): { heading: string; items: SearchPage[] }[] {
       heading: t("sidebar.guild.modules"),
       items: MODULES.map((m) => ({
         path: m.path(selectedGuildId),
-        label: m.id === "tickets" ? t("modules.tickets.configCrumb") : t(m.titleKey),
+        label: m.id === "tickets" || m.id === "staff" ? t(`modules.${m.id}.configCrumb`) : t(m.titleKey),
         icon: m.icon,
       })),
     },

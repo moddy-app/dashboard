@@ -10,6 +10,8 @@ import {
   CrownIcon,
   InfractionIcon,
   OverviewIcon,
+  RecruitmentIcon,
+  UsersIcon,
   ServersIcon,
   SettingsIcon,
   ShieldIcon,
@@ -117,6 +119,22 @@ export function useCrumbs() {
       ]
     }
 
+    // /servers/:guildId/team — les personnes, les absences
+    if (path.match(/^\/servers\/\d+\/team$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('team.title') },
+      ]
+    }
+
+    // /servers/:guildId/recruitment — les candidatures reçues
+    if (path.match(/^\/servers\/\d+\/recruitment$/)) {
+      return [
+        { label: guildName, href: `/servers/${selectedGuildId}` },
+        { label: t('recruitment.title') },
+      ]
+    }
+
     // /servers/:guildId/surveillance — les surveillances
     if (path.match(/^\/servers\/\d+\/surveillance$/)) {
       return [
@@ -197,6 +215,8 @@ export function pageIcon(pathname: string): KitIcon {
   if (pathname.endsWith("/cases")) return CasesIcon
   if (pathname.endsWith("/tickets")) return TicketIcon
   if (pathname.endsWith("/appeals")) return AppealIcon
+  if (pathname.endsWith("/team")) return UsersIcon
+  if (pathname.endsWith("/recruitment")) return RecruitmentIcon
   if (pathname.endsWith("/surveillance")) return SurveillanceIcon
   if (pathname.endsWith("/messages")) return MessageIcon
   if (pathname.endsWith("/settings")) return SettingsIcon

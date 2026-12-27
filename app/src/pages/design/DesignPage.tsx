@@ -19,9 +19,11 @@ import { GuildContext, type GuildContextValue } from "@/contexts/GuildContext"
 import type { Channel, Role } from "@/types/api"
 import { CollectionSample, EditorSample } from "@/pages/design/samples/collection"
 import { CatalogSample, LauncherSample, StandingSample, ListSample, ReaderSample, SplitSample } from "@/pages/design/samples/data"
+import { HierarchySample } from "@/pages/design/samples/hierarchy"
 import { SettingsSample } from "@/pages/design/samples/settings"
 import { StatesSample } from "@/pages/design/samples/states"
 import { DocumentSample } from "@/pages/design/samples/document"
+import { SurveySample } from "@/pages/design/samples/survey"
 import { WindowSample } from "@/pages/design/samples/window"
 
 // Galerie du kit (`/design`) : outil interne, données fictives, non traduit.
@@ -54,6 +56,8 @@ const PAGES = [
   { id: "standing", label: "Situation" },
   { id: "reader", label: "Lecture" },
   { id: "window", label: "Paramètres" },
+  { id: "hierarchy", label: "Organigramme" },
+  { id: "survey", label: "Formulaire" },
   { id: "states", label: "États" },
 ]
 
@@ -105,7 +109,9 @@ export function DesignPage() {
               {current.id === "standing" && <StandingSample />}
               {current.id === "reader" && <ReaderSample />}
               {current.id === "window" && <WindowSample onClose={() => open("settings")} />}
+              {current.id === "survey" && <SurveySample />}
               {current.id === "states" && <StatesSample />}
+              {current.id === "hierarchy" && <HierarchySample />}
             </div>
           </SidebarInset>
         </SidebarProvider>

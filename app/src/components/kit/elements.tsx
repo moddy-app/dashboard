@@ -213,3 +213,12 @@ export function Notice({ tone = "info", title, items, action, onDismiss, childre
     </Alert>
   )
 }
+
+/** L'action principale d'un état vide : bouton plein. */
+export function PrimaryAction({ label, onClick, pending }: { label: string; onClick: () => void; pending?: boolean }) {
+  return (
+    <Button type="button" onClick={onClick} disabled={pending}>
+      {label}
+    </Button>
+  )
+}

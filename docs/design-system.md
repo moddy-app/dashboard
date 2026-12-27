@@ -186,6 +186,14 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 création, le bouton principal « Ajouter » en haut à droite (`primary`), sans barre
 d'enregistrement. À la modification, `form` (la barre apparaît seule).
 
+## Schémas et éditeurs
+
+- `Hierarchy` : carte mentale (pôles colorés, traits « qui gère qui », grades d'une même carte = progression). Tout se fait dessus, sans fenêtre : clic = « + » autour du grade et petite barre d'actions, clic droit = tout le reste, pôle renommé sur place, molette et fond pour se déplacer, Tab / Entrée / Suppr / flèches / Ctrl+Z. Une carte se cale sur une grille, son emplacement en pointillés, et les autres s'écartent : rien ne se superpose. Elle se pose avec celles qu'elle gère, ou seule avec Alt (la position change, rien d'autre) (`x`/`y` sur la progression ; absents = placement automatique) ou sur un grade pour changer la hiérarchie ; la poignée d'une ligne sort ce seul grade. Le bot dessine la même carte (`moddy/core/staff/chart.py`) : changer les deux ensemble. Se place dans `SettingsPage width="wide"`.
+- Construire un formulaire : pas d'éditeur à part, les briques des réglages (`Section` par étape, `ItemRow` par question, `AddRow` pour ajouter, une page par question). Modèle : `components/recruitment/form-views.tsx`.
+- `SurveyPage`, `Questions`, `QuestionField` : un formulaire à **remplir** par quelqu'un d'extérieur, hors du cadre, une étape à la fois (`/job/…`). La question s'y lit au-dessus de sa réponse. `cover` pour la première page (le serveur en grand, l'essentiel sous le titre), `mark` pour l'état d'une démarche, `SurveyCheck` pour ce que la personne certifie. `hint` dit ce qui est accepté avant l'erreur.
+- `useSort()` sur les `ItemRow` : ordre d'une collection en glissant la ligne, poignée dans la marge au survol, trait à l'endroit de la chute. Garder « Monter » et « Descendre » dans le menu de l'élément, pour le clavier et le doigt.
+- `PrimaryAction` : le bouton plein d'un état vide. `ModalOption disabled` : un choix indisponible, sa description dit pourquoi.
+
 ## Garde-fous
 
 Aucune brique n'accepte `className`. Dans les fichiers listés dans `KIT_PAGES`
