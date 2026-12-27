@@ -14,3 +14,7 @@
 - **Corrigé** : `server_days` et `account_days` se rangent dans `min` (contrat du bot et de l'API), pas dans `days` ; l'API aurait refusé l'enregistrement.
 - Durées affichées en jours dans « Actuellement », texte de l'organigramme adapté au tactile, « Historique » aligné.
 - Joué dans le navigateur (API fictive), puis envois passés dans la validation du backend : déplacer un grade, ajouter une condition. Joués aussi : rétrograder, valider une absence, accepter une candidature.
+
+## Icône du module Équipe
+
+À la demande de Jules, le module utilise Material `construction` (deux outils croisés), absent de Lucide : seule exception, dans `components/kit/construction-icon.tsx`.
