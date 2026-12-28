@@ -143,6 +143,7 @@ export type ModuleId =
   | 'interserver'
   | 'youtube_notifications'
   | 'adaptive_slowmode'
+  | 'command_only'
   | 'social_notifications'
   | 'automod_ai'
   | 'bot_customization'
@@ -268,6 +269,14 @@ export interface ChannelSlowmodeConfig {
   min_delay: number
   max_delay: number
   sensitivity: Sensitivity
+}
+
+export interface CommandOnlyConfig {
+  channel_ids?: string[]
+  /** Rôles autorisés à écrire, en plus de « Gérer les messages ». */
+  exempt_role_ids?: string[]
+  warning?: boolean
+  delete_bots?: boolean
 }
 
 export interface AdaptiveSlowmodeConfig {
@@ -944,6 +953,7 @@ export type ModuleConfig =
   | AutoRestoreRolesConfig
   | InterserverConfig
   | AdaptiveSlowmodeConfig
+  | CommandOnlyConfig
   | SocialNotificationsConfig
   | AutomodAiConfig
   | BotCustomizationConfig
