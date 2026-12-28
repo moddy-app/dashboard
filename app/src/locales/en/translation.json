@@ -2424,6 +2424,11 @@
           "name": "Starboard",
           "description": "For the author of a highlighted message, once per message.",
           "per": "{{gain}} per highlighted message"
+        },
+        "counting": {
+          "name": "Counting",
+          "description": "For each right number written in the counting channel.",
+          "per": "{{gain}} per right number"
         }
       },
       "fields": {
@@ -3225,7 +3230,7 @@
       "aboveBot": "Above Moddy's role",
       "addMilestone": "Add a milestone",
       "removeMilestone": "Remove this milestone",
-      "resetNote": "The count, the record and the leaderboard are kept.",
+      "resetNote": "The count and the leaderboards are kept.",
       "permissions": {
         "view_channel": "View channel",
         "send_messages": "Send messages",
@@ -3237,8 +3242,16 @@
         "counting_missing_permission": "Moddy is missing the Manage Roles permission.",
         "counting_role_everyone": "@everyone cannot be given.",
         "counting_role_managed": "A role managed by an integration cannot be given.",
-        "counting_role_too_high": "Move Moddy's role above these roles."
-      }
+        "counting_role_too_high": "Move Moddy's role above these roles.",
+        "counting_weekly_role_milestone": "The role of the week cannot also be a milestone role."
+      },
+      "challengeTitle": "Challenges",
+      "goal": "Server goal",
+      "goalDescription": "A number to reach together, shown in /counting. Empty: none.",
+      "goalRange": "Enter a whole number from 1.",
+      "weeklyRole": "Role of the week",
+      "weeklyRoleDescription": "Given every Monday to the member who counted the most the week before.",
+      "weeklyTaken": "This role is already a milestone role."
     }
   },
   "staff": {

@@ -2424,6 +2424,11 @@
           "name": "Starboard",
           "description": "Pour l'auteur d'un message mis en avant, une fois par message.",
           "per": "{{gain}} par message mis en avant"
+        },
+        "counting": {
+          "name": "Comptage",
+          "description": "Pour chaque bon nombre écrit dans le salon de comptage.",
+          "per": "{{gain}} par bon nombre"
         }
       },
       "fields": {
@@ -3225,7 +3230,7 @@
       "aboveBot": "Au-dessus du rôle de Moddy",
       "addMilestone": "Ajouter un palier",
       "removeMilestone": "Retirer ce palier",
-      "resetNote": "Le compte, le record et le classement sont conservés.",
+      "resetNote": "Le compte et les classements sont conservés.",
       "permissions": {
         "view_channel": "Voir le salon",
         "send_messages": "Envoyer des messages",
@@ -3237,8 +3242,16 @@
         "counting_missing_permission": "Il manque à Moddy la permission « Gérer les rôles ».",
         "counting_role_everyone": "@everyone ne peut pas être donné.",
         "counting_role_managed": "Un rôle géré par une intégration ne peut pas être donné.",
-        "counting_role_too_high": "Placez le rôle de Moddy au-dessus de ces rôles."
-      }
+        "counting_role_too_high": "Placez le rôle de Moddy au-dessus de ces rôles.",
+        "counting_weekly_role_milestone": "Le rôle de la semaine ne peut pas être aussi un rôle de palier."
+      },
+      "challengeTitle": "Défis",
+      "goal": "Objectif du serveur",
+      "goalDescription": "Un nombre à atteindre ensemble, montré dans /counting. Vide : aucun.",
+      "goalRange": "Entrez un nombre entier à partir de 1.",
+      "weeklyRole": "Rôle de la semaine",
+      "weeklyRoleDescription": "Donné chaque lundi au membre qui a le plus compté la semaine d'avant.",
+      "weeklyTaken": "Ce rôle est déjà un rôle de palier."
     }
   },
   "staff": {

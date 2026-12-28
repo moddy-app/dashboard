@@ -160,6 +160,8 @@ export type ModuleId =
 export interface CountingConfig {
   channel_id: string | null
   milestones: { count: number; role_id: string }[]
+  goal: number | null
+  weekly_role_id: string | null
 }
 
 export interface StarboardConfig {

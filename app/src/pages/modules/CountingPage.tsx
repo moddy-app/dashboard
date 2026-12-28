@@ -27,6 +27,7 @@ const MODULE_ID = "counting"
 /** Mêmes plafonds que le bot (`core/counting/rules.py`). */
 const MAX_MILESTONES = 10
 const MAX_MILESTONE = 1_000_000
+const MAX_GOAL = 1_000_000_000_000
 const KNOWN_ERRORS = [
   "counting_channel_required",
   "counting_channel_invalid",
@@ -34,6 +35,7 @@ const KNOWN_ERRORS = [
   "counting_role_everyone",
   "counting_role_managed",
   "counting_role_too_high",
+  "counting_weekly_role_milestone",
 ] as const
 const PERMISSIONS = [
   "view_channel",
@@ -51,6 +53,8 @@ interface Milestone {
 interface Draft {
   channel_id: string | null
   milestones: Milestone[]
+  goal: number | null
+  weekly_role_id: string | null
 }
 
 interface SaveProblem {
@@ -62,6 +66,8 @@ interface SaveProblem {
 const payload = (d: Draft) => ({
   channel_id: d.channel_id,
   milestones: d.milestones.map(({ count, role_id }) => ({ count, role_id })),
+  goal: d.goal,
+  weekly_role_id: d.weekly_role_id,
 })
 
 /** Erreurs du brouillon, en clés i18n. */
@@ -77,6 +83,12 @@ function validate(draft: Draft): Record<string, string> {
     }
     seen.add(m.count)
     if (!m.role_id) errors[`role.${m.key}`] = "modules.counting.roleRequired"
+  }
+  if (draft.goal !== null && (!Number.isInteger(draft.goal) || draft.goal < 1 || draft.goal > MAX_GOAL)) {
+    errors.goal = "modules.counting.goalRange"
+  }
+  if (draft.weekly_role_id && draft.milestones.some((m) => m.role_id === draft.weekly_role_id)) {
+    errors.weekly_role_id = "modules.counting.weeklyTaken"
   }
   return errors
 }
@@ -107,6 +119,8 @@ function CountingForm() {
   const saved: Draft = {
     channel_id: resolveChannelId(config?.channel_id ?? "", textChannels.map((c) => c.id)) || null,
     milestones: (config?.milestones ?? []).map((m, i) => ({ key: i, count: m.count, role_id: String(m.role_id) })),
+    goal: config?.goal ?? null,
+    weekly_role_id: config?.weekly_role_id ? String(config.weekly_role_id) : null,
   }
 
   /** `null` tant que rien n'est modifié : la page suit alors la config enregistrée. */
@@ -205,6 +219,28 @@ function CountingForm() {
           onChange={(channel_id) => patch({ channel_id })}
           channels={textChannels}
           placeholder={t("modules.selectChannel")}
+        />
+      </Section>
+
+      <Section title={t("modules.counting.challengeTitle")}>
+        <NumberRow
+          label={t("modules.counting.goal")}
+          description={t("modules.counting.goalDescription")}
+          error={errorFor("goal")}
+          value={draft.goal ?? Number.NaN}
+          onChange={(goal) => patch({ goal: Number.isNaN(goal) ? null : goal })}
+          min={1}
+          max={MAX_GOAL}
+        />
+        <RoleRow
+          label={t("modules.counting.weeklyRole")}
+          description={t("modules.counting.weeklyRoleDescription")}
+          error={errorFor("weekly_role_id")}
+          value={draft.weekly_role_id}
+          onChange={(weekly_role_id) => patch({ weekly_role_id })}
+          disabledReason={disabledReason}
+          placeholder={t("modules.counting.chooseRole")}
+          optional
         />
       </Section>
 
