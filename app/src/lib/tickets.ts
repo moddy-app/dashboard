@@ -13,6 +13,7 @@ import {
   TICKET_PERMISSIONS,
   TICKET_TEXT_LIMITS,
 } from '@/types/api'
+import { normalizeSchedule } from '@/lib/ticket-schedule'
 import type {
   Channel,
   Ticket,
@@ -165,7 +166,14 @@ export function normalizeTicketPanel(raw: Record<string, unknown>, existingIds: 
     placeholder: asText(raw.placeholder),
     enabled: raw.enabled !== false,
     categories,
+    ...scheduleOf(raw.schedule),
   }
+}
+
+/** La clé n'existe que s'il y a une restriction. */
+function scheduleOf(raw: unknown): Pick<TicketPanel, 'schedule'> {
+  const schedule = normalizeSchedule(raw)
+  return schedule ? { schedule } : {}
 }
 
 function asBool(value: unknown, fallback: boolean): boolean {
@@ -209,7 +217,7 @@ export function normalizeTicketsSettings(raw: Record<string, unknown> | null | u
 export function normalizeModmail(raw: unknown): TicketModmail {
   const entry = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   return {
-    ...normalizeTicketPanel(entry),
+    ...normalizeTicketPanel({ ...entry, schedule: undefined }),
     id: MODMAIL_PANEL_ID,
     name: 'Modmail',
     style: 'select',
@@ -391,6 +399,8 @@ function serializePanel(panel: TicketPanel): TicketPanel {
     // `placeholder` ne veut rien dire hors du style `select`.
     placeholder: panel.style === 'select' ? panel.placeholder : null,
     enabled: panel.enabled,
+    // Absent quand le panneau est toujours ouvert ; jamais sur les MP.
+    ...(panel.id === MODMAIL_PANEL_ID ? {} : scheduleOf(panel.schedule)),
     categories: panel.categories.map((category) => ({
       ...category,
       name: category.name.trim(),

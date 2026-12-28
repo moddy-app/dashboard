@@ -16,6 +16,7 @@ import {
   TextRow,
 } from "@/components/kit"
 import { AddIcon, TicketIcon } from "@/components/kit/icons"
+import { OpeningHours } from "@/components/tickets/config/opening-hours"
 import { PanelPreview } from "@/components/tickets/panel-preview"
 import type { TicketsDraft } from "@/hooks/useTicketsConfig"
 import { hexToInt, intToHex } from "@/lib/color"
@@ -76,6 +77,8 @@ export function PanelView({ config, panel, channels, onOpen, onRemoved }: PanelV
         empty={t("modules.tickets.panel.noCategories")}
         onOpen={onOpen}
       />
+
+      <OpeningHours value={panel.schedule} onChange={(schedule) => config.patchPanel(panel.id, { schedule })} />
 
       <Section>
         <DangerRow

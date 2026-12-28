@@ -1982,6 +1982,29 @@
         },
         "goneTitle": "Moddy is no longer on \"{{server}}\"",
         "goneDescription": "Invite Moddy back or change the team server."
+      },
+      "hours": {
+        "title": "Opening hours",
+        "description": "Members can only open a ticket during these hours.",
+        "always": "Always open. Narrow the days or hours to restrict it.",
+        "date": "Days",
+        "everyDay": "Every day",
+        "daysTitle": "Opening days",
+        "confirm": "Confirm",
+        "start": "Start",
+        "end": "End",
+        "allDay": "Same start and end: all day.",
+        "endHint": "An end before the start runs overnight.",
+        "timezone": "Timezone",
+        "days": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday",
+          "5": "Saturday",
+          "6": "Sunday"
+        }
       }
     },
     "temp_voice": {
