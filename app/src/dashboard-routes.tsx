@@ -15,6 +15,7 @@ import { GuildMessagesPage } from "@/pages/GuildMessagesPage"
 import { GuildSettingsPage } from "@/pages/GuildSettingsPage"
 import { BrocoliPage } from "@/pages/BrocoliPage"
 import { StarboardPage } from "@/pages/modules/StarboardPage"
+import { CountingPage } from "@/pages/modules/CountingPage"
 import { WelcomePage } from "@/pages/modules/WelcomePage"
 import { AutoRolePage } from "@/pages/modules/AutoRolePage"
 import { AdaptiveSlowmodePage } from "@/pages/modules/AdaptiveSlowmodePage"
@@ -52,6 +53,7 @@ export const dashboardRoutes: RouteObject[] = [
   { path: "servers/:guildId/settings", element: <GuildSettingsPage /> },
   { path: "servers/:guildId/brocoli", element: <BrocoliPage /> },
   { path: "servers/:guildId/modules/starboard", element: <StarboardPage /> },
+  { path: "servers/:guildId/modules/counting", element: <CountingPage /> },
   { path: "servers/:guildId/modules/welcome_channel", element: <WelcomePage /> },
   { path: "servers/:guildId/modules/welcome_dm", element: <Navigate to="../welcome_channel" relative="path" replace /> },
   { path: "servers/:guildId/modules/auto_role", element: <AutoRolePage /> },

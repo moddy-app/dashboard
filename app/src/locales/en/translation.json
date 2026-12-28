@@ -2424,6 +2424,11 @@
           "name": "Starboard",
           "description": "For the author of a highlighted message, once per message.",
           "per": "{{gain}} per highlighted message"
+        },
+        "counting": {
+          "name": "Counting",
+          "description": "For each right number written in the counting channel.",
+          "per": "{{gain}} per right number"
         }
       },
       "fields": {
@@ -3203,6 +3208,50 @@
         "days": "Between 1 and 90 days.",
         "discordCheckTitle": "Discord refused these settings"
       }
+    },
+    "counting": {
+      "name": "Counting",
+      "description": "Members count in turn in one channel, with a leaderboard.",
+      "gameTitle": "The game",
+      "gameDescription": "One number per message, never twice in a row by the same person. Moddy posts each right number again and deletes everything else.",
+      "channel": "Channel",
+      "channelRequired": "Choose a channel.",
+      "milestonesTitle": "Milestone roles",
+      "milestonesDescription": "A role given to the member who counted that many times.",
+      "milestone_one": "{{count}} number counted",
+      "milestone_other": "{{count}} numbers counted",
+      "newMilestone": "New milestone",
+      "count": "Numbers to count",
+      "countRange": "Enter a number from 1 to 1,000,000.",
+      "countTaken": "This milestone already exists.",
+      "role": "Role given",
+      "chooseRole": "Choose a role",
+      "roleRequired": "Choose a role.",
+      "aboveBot": "Above Moddy's role",
+      "addMilestone": "Add a milestone",
+      "removeMilestone": "Remove this milestone",
+      "resetNote": "The count and the leaderboards are kept.",
+      "permissions": {
+        "view_channel": "View channel",
+        "send_messages": "Send messages",
+        "manage_messages": "Manage messages"
+      },
+      "errors": {
+        "counting_channel_required": "Choose the channel to count in.",
+        "counting_channel_invalid": "Moddy cannot use this channel.",
+        "counting_missing_permission": "Moddy is missing the Manage Roles permission.",
+        "counting_role_everyone": "@everyone cannot be given.",
+        "counting_role_managed": "A role managed by an integration cannot be given.",
+        "counting_role_too_high": "Move Moddy's role above these roles.",
+        "counting_weekly_role_milestone": "The role of the week cannot also be a milestone role."
+      },
+      "challengeTitle": "Challenges",
+      "goal": "Server goal",
+      "goalDescription": "A number to reach together, shown in /counting. Empty: none.",
+      "goalRange": "Enter a whole number from 1.",
+      "weeklyRole": "Role of the week",
+      "weeklyRoleDescription": "Given every Monday to the member who counted the most the week before.",
+      "weeklyTaken": "This role is already a milestone role."
     }
   },
   "staff": {

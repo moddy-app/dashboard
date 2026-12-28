@@ -155,6 +155,14 @@ export type ModuleId =
   | 'temp_voice'
   | 'levels'
   | 'economy'
+  | 'counting'
+
+export interface CountingConfig {
+  channel_id: string | null
+  milestones: { count: number; role_id: string }[]
+  goal: number | null
+  weekly_role_id: string | null
+}
 
 export interface StarboardConfig {
   channel_id: string
@@ -937,6 +945,7 @@ export interface LogsDiagnostics {
 }
 
 export type ModuleConfig =
+  | CountingConfig
   | StarboardConfig
   | WelcomeChannelConfig
   | WelcomeDmConfig

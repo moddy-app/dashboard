@@ -123,7 +123,7 @@ export function PickGrid({ title, description, error, options, keepFocus }: Pick
 }
 
 /** Les `StepCard` choisies, sous un seul titre. */
-export function Steps({ title, error, children }: { title: string; error?: string; children: ReactNode }) {
+export function Steps({ title, description, error, children }: { title: string; description?: string; error?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className={cn("flex flex-col", space.heading)}>
@@ -131,6 +131,7 @@ export function Steps({ title, error, children }: { title: string; error?: strin
         <h2 id={id} className="text-lg leading-7 font-medium">
           {title}
         </h2>
+        {description && <p className="text-pretty text-muted-foreground">{description}</p>}
         {error && <p className="text-destructive">{error}</p>}
       </div>
       <div className="flex flex-col gap-2">{children}</div>
