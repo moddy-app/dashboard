@@ -1277,6 +1277,19 @@ export interface TicketPanel {
   placeholder: string | null
   enabled: boolean
   categories: TicketCategory[]
+  /** Horaires d'ouverture ; absent = toujours ouvert. Jamais sur les MP. */
+  schedule?: TicketSchedule
+}
+
+export interface TicketSchedule {
+  /** 0 = lundi … 6 = dimanche. */
+  days: number[]
+  /** Heure ronde, 0-23. Égale à `end` = toute la journée. */
+  start: number
+  /** Exclue ; inférieure à `start` = passe la nuit. */
+  end: number
+  /** Fuseau IANA. */
+  timezone: string
 }
 
 /** Tickets par MP : un panneau, dont l'équipe peut répondre depuis un autre serveur. */

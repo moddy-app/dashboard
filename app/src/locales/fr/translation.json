@@ -1982,6 +1982,29 @@
         },
         "goneTitle": "Moddy n'est plus sur « {{server}} »",
         "goneDescription": "Réinvitez Moddy ou changez le serveur de l'équipe."
+      },
+      "hours": {
+        "title": "Horaires d'ouvertures",
+        "description": "Les membres ne peuvent ouvrir un ticket que sur ces horaires.",
+        "always": "Toujours ouvert. Réduisez les jours ou les heures pour le limiter.",
+        "date": "Date",
+        "everyDay": "Tous les jours",
+        "daysTitle": "Jours d'ouverture",
+        "confirm": "Valider",
+        "start": "Début",
+        "end": "Fin",
+        "allDay": "Même début et même fin : toute la journée.",
+        "endHint": "Une fin avant le début passe par la nuit.",
+        "timezone": "Fuseau horaire",
+        "days": {
+          "0": "Lundi",
+          "1": "Mardi",
+          "2": "Mercredi",
+          "3": "Jeudi",
+          "4": "Vendredi",
+          "5": "Samedi",
+          "6": "Dimanche"
+        }
       }
     },
     "temp_voice": {
