@@ -3203,6 +3203,42 @@
         "days": "Entre 1 et 90 jours.",
         "discordCheckTitle": "Discord a refusé ces réglages"
       }
+    },
+    "counting": {
+      "name": "Comptage",
+      "description": "Les membres comptent à tour de rôle dans un salon, avec un classement.",
+      "gameTitle": "Le jeu",
+      "gameDescription": "Un nombre par message, jamais deux fois de suite par la même personne. Moddy réaffiche chaque bon nombre et supprime tout le reste.",
+      "channel": "Salon",
+      "channelRequired": "Choisissez un salon.",
+      "milestonesTitle": "Rôles de palier",
+      "milestonesDescription": "Un rôle donné au membre qui a compté ce nombre de fois.",
+      "milestone_one": "{{count}} nombre compté",
+      "milestone_other": "{{count}} nombres comptés",
+      "newMilestone": "Nouveau palier",
+      "count": "Nombres à compter",
+      "countRange": "Entrez un nombre entre 1 et 1 000 000.",
+      "countTaken": "Ce palier existe déjà.",
+      "role": "Rôle donné",
+      "chooseRole": "Choisir un rôle",
+      "roleRequired": "Choisissez un rôle.",
+      "aboveBot": "Au-dessus du rôle de Moddy",
+      "addMilestone": "Ajouter un palier",
+      "removeMilestone": "Retirer ce palier",
+      "resetNote": "Le compte, le record et le classement sont conservés.",
+      "permissions": {
+        "view_channel": "Voir le salon",
+        "send_messages": "Envoyer des messages",
+        "manage_messages": "Gérer les messages"
+      },
+      "errors": {
+        "counting_channel_required": "Choisissez le salon où compter.",
+        "counting_channel_invalid": "Moddy ne peut pas utiliser ce salon.",
+        "counting_missing_permission": "Il manque à Moddy la permission « Gérer les rôles ».",
+        "counting_role_everyone": "@everyone ne peut pas être donné.",
+        "counting_role_managed": "Un rôle géré par une intégration ne peut pas être donné.",
+        "counting_role_too_high": "Placez le rôle de Moddy au-dessus de ces rôles."
+      }
     }
   },
   "staff": {
