@@ -3203,6 +3203,22 @@
         "days": "Between 1 and 90 days.",
         "discordCheckTitle": "Discord refused these settings"
       }
+    },
+    "command_only": {
+      "name": "Command channels",
+      "description": "Deletes messages: only commands remain.",
+      "channelsTitle": "Channels",
+      "channels": "Command channels",
+      "channelsHint": "Their threads follow the same rule.",
+      "addChannel": "Add a channel",
+      "roles": "Exceptions",
+      "rolesHint": "Can write, as well as members with Manage Messages.",
+      "addRole": "Add a role",
+      "optionsTitle": "Options",
+      "warning": "Notice",
+      "warningHint": "“This channel is for commands only”, for 5 seconds.",
+      "bots": "Delete other bots' messages",
+      "botsHint": "Answers to slash commands are kept."
     }
   },
   "staff": {

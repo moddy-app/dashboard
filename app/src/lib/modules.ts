@@ -12,6 +12,7 @@ import {
   StaffModuleIcon,
   SocialIcon,
   StarIcon,
+  TerminalIcon,
   SurveillanceIcon,
   TicketIcon,
   UserAddIcon,
@@ -110,6 +111,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     const channels = asRec(c).channels
     return channels !== null && typeof channels === 'object' && Object.keys(channels).length > 0
   }),
+  def('command_only', 'moderation', TerminalIcon, (c) => nonEmptyArray(asRec(c).channel_ids)),
   def('logs', 'moderation', LogsIcon, (c) => isLogsActive(asRec(c))),
   def('surveillance', 'moderation', SurveillanceIcon, isSurveillanceActive),
   def('sanction_appeals', 'moderation', AppealIcon, isSanctionAppealsActive),

@@ -18,6 +18,7 @@ import { StarboardPage } from "@/pages/modules/StarboardPage"
 import { WelcomePage } from "@/pages/modules/WelcomePage"
 import { AutoRolePage } from "@/pages/modules/AutoRolePage"
 import { AdaptiveSlowmodePage } from "@/pages/modules/AdaptiveSlowmodePage"
+import { CommandOnlyPage } from "@/pages/modules/CommandOnlyPage"
 import { SocialNotificationsPage } from "@/pages/modules/SocialNotificationsPage"
 import { AutomodAiPage } from "@/pages/modules/AutomodAiPage"
 import { BotCustomizationPage } from "@/pages/modules/BotCustomizationPage"
@@ -58,6 +59,7 @@ export const dashboardRoutes: RouteObject[] = [
   // Ancien module `logging`, retiré : les liens existants basculent sur `logs`.
   { path: "servers/:guildId/modules/logging", element: <Navigate to="../logs" relative="path" replace /> },
   { path: "servers/:guildId/modules/adaptive_slowmode", element: <AdaptiveSlowmodePage /> },
+  { path: "servers/:guildId/modules/command_only", element: <CommandOnlyPage /> },
   { path: "servers/:guildId/modules/social_notifications", element: <SocialNotificationsPage /> },
   { path: "servers/:guildId/modules/automod_ai", element: <AutomodAiPage /> },
   { path: "servers/:guildId/modules/bot_customization", element: <BotCustomizationPage /> },

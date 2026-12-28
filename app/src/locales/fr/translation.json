@@ -3203,6 +3203,22 @@
         "days": "Entre 1 et 90 jours.",
         "discordCheckTitle": "Discord a refusé ces réglages"
       }
+    },
+    "command_only": {
+      "name": "Salons de commandes",
+      "description": "Supprime les messages : seules les commandes restent.",
+      "channelsTitle": "Salons",
+      "channels": "Salons de commandes",
+      "channelsHint": "Leurs fils suivent la même règle.",
+      "addChannel": "Ajouter un salon",
+      "roles": "Exceptions",
+      "rolesHint": "Peuvent écrire, en plus des membres avec « Gérer les messages ».",
+      "addRole": "Ajouter un rôle",
+      "optionsTitle": "Options",
+      "warning": "Avertissement",
+      "warningHint": "« Ce salon est réservé aux commandes », pendant 5 secondes.",
+      "bots": "Supprimer les messages des autres bots",
+      "botsHint": "Les réponses aux commandes slash sont conservées."
     }
   },
   "staff": {
