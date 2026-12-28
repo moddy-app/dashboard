@@ -3218,7 +3218,8 @@
       "warning": "Avertissement",
       "warningHint": "« Ce salon est réservé aux commandes », pendant 5 secondes.",
       "bots": "Supprimer les messages des autres bots",
-      "botsHint": "Les réponses aux commandes slash sont conservées."
+      "botsHint": "Les réponses aux commandes slash sont conservées.",
+      "needsChannel": "Ajoutez au moins un salon pour que le module fonctionne."
     }
   },
   "staff": {

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { ChannelsRow, ModulePage, RolesRow, Section, SwitchRow } from "@/components/kit"
+import { ChannelsRow, ModulePage, Notice, RolesRow, Section, SwitchRow } from "@/components/kit"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
@@ -52,9 +52,8 @@ function CommandOnlyForm() {
   const save = async () => {
     setSaving(true)
     try {
-      // Sans salon, le module n'a rien à faire : on retire sa configuration.
-      if (draft.channel_ids.length === 0) await disableModule(MODULE_ID)
-      else await updateModule(MODULE_ID, { ...draft })
+      // Sans salon, la config reste : le module s'affiche « À compléter ».
+      await updateModule(MODULE_ID, { ...draft })
       toast.success(t("modules.saved"))
       setEdited(null)
     } catch (e) {
@@ -70,9 +69,13 @@ function CommandOnlyForm() {
     setEdited(null)
   }
 
+  // Rien à signaler sur un module jamais touché.
+  const incomplete = draft.channel_ids.length === 0 && (dirty || Boolean(modules[MODULE_ID]))
+
   return (
     <ModulePage
       moduleId={MODULE_ID}
+      notice={incomplete && <Notice tone="warning" title={t("modules.command_only.needsChannel")} />}
       onReset={reset}
       form={{ dirty, saving, onSave: save, onDiscard: () => setEdited(null) }}
     >

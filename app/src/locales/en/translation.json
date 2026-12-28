@@ -3218,7 +3218,8 @@
       "warning": "Notice",
       "warningHint": "“This channel is for commands only”, for 5 seconds.",
       "bots": "Delete other bots' messages",
-      "botsHint": "Answers to slash commands are kept."
+      "botsHint": "Answers to slash commands are kept.",
+      "needsChannel": "Add at least one channel for the module to run."
     }
   },
   "staff": {
