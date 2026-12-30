@@ -150,7 +150,7 @@ export function BrocoliPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { selectedGuildId, guildDetail, isGuildReady, guildError, user } = useGuildContext()
-  const { status, loading: statusLoading, enabled, refresh: refreshStatus } = useAiStatus()
+  const { status, loading: statusLoading, enabled, refresh: refreshStatus } = useAiStatus(selectedGuildId)
 
 
   // Salons et rôles du serveur : autocomplétion dans la saisie, pastilles dans
@@ -234,6 +234,10 @@ export function BrocoliPage() {
   }
 
   const quotaExhausted = status?.quota.available === false
+  const budget = status?.quota.guild_budget
+  const exhaustedMessage = budget?.locked
+    ? t('brocoli.locked', { hours: Math.max(1, Math.ceil((budget.resets_in_seconds ?? 0) / 3600)) })
+    : t('brocoli.errors.quota')
   const streaming = brocoli.runState === 'streaming'
 
   /**
@@ -344,7 +348,7 @@ export function BrocoliPage() {
             mode={brocoli.mode}
             availableModes={status?.modes ?? ['read_only', 'ask', 'auto']}
             disabled={quotaExhausted}
-            placeholder={quotaExhausted ? t('brocoli.errors.quota') : undefined}
+            placeholder={quotaExhausted ? exhaustedMessage : undefined}
             restoreDraft={draftToRestore}
             mentions={mentions}
             onSend={handleSend}

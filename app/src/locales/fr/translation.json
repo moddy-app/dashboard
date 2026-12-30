@@ -4248,7 +4248,7 @@
   "brocoli": {
     "title": "Brocoli",
     "beta": "Bêta",
-    "quota": "{{used}}/{{limit}} messages aujourd'hui",
+    "quota": "{{used}}/{{limit}} messages",
     "thinking": "Brocoli réfléchit…",
     "reload": "Rafraîchir la conversation",
     "archive": "Archiver la conversation",
@@ -4400,7 +4400,9 @@
       "transport": "La connexion à Brocoli a échoué.",
       "retryIn": "Réessayez dans {{minutes}} min.",
       "reload": "Rafraîchir"
-    }
+    },
+    "quotaUnits": "{{used}}/{{limit}} quotas",
+    "locked": "Quota épuisé. Retour dans {{hours}} h."
   },
   "install": {
     "welcome": {
