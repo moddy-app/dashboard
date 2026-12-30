@@ -4248,7 +4248,7 @@
   "brocoli": {
     "title": "Brocoli",
     "beta": "Beta",
-    "quota": "{{used}}/{{limit}} messages today",
+    "quota": "{{used}}/{{limit}} messages",
     "thinking": "Brocoli is thinking…",
     "reload": "Refresh conversation",
     "archive": "Archive conversation",
@@ -4394,12 +4394,16 @@
       "forbidden": "You no longer have access to this conversation. It has been closed.",
       "not_found": "This conversation no longer exists.",
       "conflict": "Another turn is already running on this conversation.",
-      "quota": "You have reached today's message quota.",
+      "quota": "Limit reached.",
       "unavailable": "The assistant is switched off right now.",
       "invalid": "This message cannot be sent as is.",
       "transport": "The connection to Brocoli failed.",
-      "retryIn": "Try again in {{minutes}} min.",
       "reload": "Refresh"
+    },
+    "quotaUnits": "{{used}}/{{limit}} quota",
+    "limit": {
+      "today": "The limit will reset at {{time}}.",
+      "tomorrow": "The limit will reset tomorrow at {{time}}."
     }
   },
   "install": {

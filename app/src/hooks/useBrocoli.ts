@@ -54,6 +54,8 @@ export interface BrocoliError {
   message: string
   /** Secondes avant réessai (`429` uniquement). */
   retryAfter: number | null
+  /** Instant de la remise à zéro (ms), sur un `429`. */
+  resetsAt?: number | null
   /** Distingue les deux causes d'un `409`. */
   conflict?: 'run_in_progress' | 'action_settled'
 }
@@ -70,7 +72,11 @@ function classify(error: AiStreamError): BrocoliError {
     case 422:
       return { ...base, kind: 'invalid' }
     case 429:
-      return { ...base, kind: 'quota' }
+      return {
+        ...base,
+        kind: 'quota',
+        resetsAt: error.retryAfter !== null ? Date.now() + error.retryAfter * 1000 : null,
+      }
     case 503:
       return { ...base, kind: 'unavailable' }
     default:

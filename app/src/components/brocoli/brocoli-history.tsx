@@ -14,6 +14,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
+import { limitResetMessage } from '@/lib/ai-limit'
 import { ArchiveIcon, HistoryIcon, MessageSquarePlusIcon, RefreshCwIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -58,8 +59,16 @@ export function BrocoliHistory({
   const { t, i18n } = useTranslation()
 
   const quota = status?.quota
-  const showQuota =
-    quota && quota.messages_limit !== null && quota.messages_used_today !== null
+  const budget = quota?.guild_budget
+  // Le budget du serveur quand il y en a un, sinon la limite personnelle.
+  const usage = budget
+    ? t(budget.unit === 'quota' ? 'brocoli.quotaUnits' : 'brocoli.quota', {
+        used: budget.used,
+        limit: budget.limit,
+      })
+    : quota && quota.messages_limit !== null && quota.messages_used_today !== null
+      ? t('brocoli.quota', { used: quota.messages_used_today, limit: quota.messages_limit })
+      : null
   const exhausted = quota?.available === false
 
   return (
@@ -134,20 +143,18 @@ export function BrocoliHistory({
 
         {/* État de l'assistant : sa place est ici, consultable quand on la
             cherche, plutôt qu'affichée en permanence au-dessus du fil. */}
-        {(showQuota || status?.model) && (
+        {(usage || status?.model) && (
           <>
             <DropdownMenuSeparator />
+            {exhausted && quota?.resets_at && (
+              <p className="px-2 pt-1.5 text-xs text-muted-foreground">
+                {limitResetMessage(quota.resets_at, t, i18n.language)}
+              </p>
+            )}
             <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs">
-              {showQuota ? (
-                <span className={cn('tabular-nums text-muted-foreground', exhausted && 'font-medium text-destructive')}>
-                  {t('brocoli.quota', {
-                    used: quota.messages_used_today,
-                    limit: quota.messages_limit,
-                  })}
-                </span>
-              ) : (
-                <span />
-              )}
+              <span className={cn('tabular-nums text-muted-foreground', exhausted && 'font-medium text-destructive')}>
+                {usage}
+              </span>
               {status?.model && (
                 <code className="truncate font-mono text-muted-foreground/70">{status.model}</code>
               )}

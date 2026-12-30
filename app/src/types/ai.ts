@@ -70,7 +70,20 @@ export type AiStreamErrorCode =
  * d'où les `null` partout ailleurs. Un quota par utilisateur *et* un par
  * serveur ; le second est `null` hors contexte serveur.
  */
+/** Budget du serveur : quota en gratuit, messages en Moddy Max. */
+export interface AiGuildBudget {
+  unit: 'quota' | 'messages'
+  used: number
+  limit: number
+  /** Limite atteinte : bloqué jusqu'à la remise à zéro. */
+  locked: boolean
+  resets_in_seconds: number | null
+}
+
 export interface AiQuota {
+  /** Instant de la remise à zéro (ms), calculé à la réception. */
+  resets_at: number | null
+  guild_budget: AiGuildBudget | null
   available: boolean
   detail?: string | null
   messages_used_today: number | null

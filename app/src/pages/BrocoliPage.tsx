@@ -37,6 +37,7 @@ import { BrocoliActionPanel } from '@/components/brocoli/brocoli-action'
 import { BrocoliTranscript, READING_COLUMN } from '@/components/brocoli/brocoli-transcript'
 import { useMentionSource } from '@/lib/brocoli-mentions'
 import { useAiStatus } from '@/hooks/useAiStatus'
+import { limitResetMessage } from '@/lib/ai-limit'
 import { useBrocoli, type BrocoliError } from '@/hooks/useBrocoli'
 import { isActionDecidable } from '@/lib/brocoli'
 import { useGuildContext } from '@/contexts/GuildContext'
@@ -54,19 +55,14 @@ function ErrorNotice({
   onDismiss: () => void
   onReload: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
-  // Le message du backend fait foi quand il en porte un : sur un `429` il
-  // précise *quel* quota a sauté (utilisateur ou serveur), sur un `409` il
-  // distingue « tour en cours » de « action déjà traitée ». Le réécrire
-  // perdrait cette information.
-  const detail = error.message.trim()
-  const minutes = error.retryAfter !== null ? Math.ceil(error.retryAfter / 60) : null
-
+  // Le message du backend fait foi, sauf sur un `429` daté : on dit alors
+  // quand la limite se réinitialise.
   const body =
-    error.kind === 'quota' && minutes !== null
-      ? `${detail || t('brocoli.errors.quota')} ${t('brocoli.errors.retryIn', { minutes })}`
-      : detail || t(`brocoli.errors.${error.kind}`)
+    error.kind === 'quota' && error.resetsAt
+      ? limitResetMessage(error.resetsAt, t, i18n.language)
+      : error.message.trim() || t(`brocoli.errors.${error.kind}`)
 
   // Un `409` se répare en relisant l'état réel, jamais en réessayant en boucle.
   const canReload = error.kind === 'conflict' || error.kind === 'transport'
@@ -147,10 +143,10 @@ function StarterState({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export function BrocoliPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { selectedGuildId, guildDetail, isGuildReady, guildError, user } = useGuildContext()
-  const { status, loading: statusLoading, enabled, refresh: refreshStatus } = useAiStatus()
+  const { status, loading: statusLoading, enabled, refresh: refreshStatus } = useAiStatus(selectedGuildId)
 
 
   // Salons et rôles du serveur : autocomplétion dans la saisie, pastilles dans
@@ -199,6 +195,19 @@ export function BrocoliPage() {
     [brocoli]
   )
 
+  const quotaExhausted = status?.quota.available === false
+  const resetsAt = quotaExhausted ? (status?.quota.resets_at ?? null) : null
+  const exhaustedMessage = resetsAt
+    ? limitResetMessage(resetsAt, t, i18n.language)
+    : t('brocoli.errors.quota')
+
+  // La saisie se rouvre d'elle-même à l'heure annoncée.
+  useEffect(() => {
+    if (!resetsAt) return
+    const timer = setTimeout(() => void refreshStatus(), Math.max(resetsAt - Date.now(), 0) + 1000)
+    return () => clearTimeout(timer)
+  }, [resetsAt, refreshStatus])
+
   // ── Gardes ────────────────────────────────────────────────────────────────
 
   if (guildError) return <ErrorPage error={guildError} />
@@ -233,7 +242,6 @@ export function BrocoliPage() {
     )
   }
 
-  const quotaExhausted = status?.quota.available === false
   const streaming = brocoli.runState === 'streaming'
 
   /**
@@ -339,7 +347,13 @@ export function BrocoliPage() {
             <ErrorNotice error={error} onDismiss={dismissError} onReload={() => void reload()} />
           )}
 
-            <BrocoliComposer
+          {quotaExhausted && !error && (
+            <p role="status" className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm">
+              {exhaustedMessage}
+            </p>
+          )}
+
+          <BrocoliComposer
             runState={brocoli.runState}
             mode={brocoli.mode}
             availableModes={status?.modes ?? ['read_only', 'ask', 'auto']}

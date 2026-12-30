@@ -12,6 +12,7 @@ import type {
   AiConversationDetail,
   AiDecision,
   AiMode,
+  AiGuildBudget,
   AiQuota,
   AiStatus,
   AiTranscriptMessage,
@@ -36,6 +37,23 @@ function asNumberOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
+function normalizeBudget(raw: unknown): AiGuildBudget | null {
+  const b = asRecord(raw)
+  const used = asNumberOrNull(b.used)
+  const limit = asNumberOrNull(b.limit)
+  if (used === null || limit === null) return null
+  return {
+    unit: b.unit === 'messages' ? 'messages' : 'quota',
+    used,
+    limit,
+    locked: b.locked === true,
+    resets_in_seconds: asNumberOrNull(b.resets_in_seconds),
+  }
+}
+
+const toResetsAt = (seconds: number | null): number | null =>
+  seconds === null ? null : Date.now() + seconds * 1000
+
 function normalizeQuota(raw: unknown): AiQuota {
   const q = asRecord(raw)
   return {
@@ -43,6 +61,8 @@ function normalizeQuota(raw: unknown): AiQuota {
     // sans compteurs. L'absence de `available` ne doit pas bloquer la saisie :
     // le quota est vérifié côté backend de toute façon.
     available: q.available !== false,
+    guild_budget: normalizeBudget(q.guild_budget),
+    resets_at: toResetsAt(asNumberOrNull(q.resets_in_seconds)),
     detail: asStringOrNull(q.detail),
     messages_used_today: asNumberOrNull(q.messages_used_today),
     messages_limit: asNumberOrNull(q.messages_limit),
@@ -113,8 +133,9 @@ function normalizeMessage(raw: unknown): AiTranscriptMessage | null {
  * Disponibilité et quota. **Répond toujours**, même assistant coupé — c'est ce
  * qui permet de masquer l'entrée plutôt que d'offrir un bouton qui répond 503.
  */
-export async function getAiStatus(): Promise<AiStatus> {
-  return normalizeStatus(await api(`${BASE}/status`))
+export async function getAiStatus(guildId?: string | null): Promise<AiStatus> {
+  const query = guildId ? `?guild_id=${encodeURIComponent(guildId)}` : ''
+  return normalizeStatus(await api(`${BASE}/status${query}`))
 }
 
 /** Les 30 conversations non archivées de l'appelant, `updated_at` décroissant. */

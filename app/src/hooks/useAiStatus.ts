@@ -1,5 +1,5 @@
 /**
- * `GET /ai/status` — disponibilité de Brocoli et quota du jour.
+ * `GET /ai/status` — disponibilité de Brocoli et budget du serveur.
  *
  * Appelé au chargement du dashboard : `enabled: false` **masque complètement**
  * l'entrée Brocoli. Un bouton qui répond `503` est pire que pas de bouton.
@@ -15,20 +15,22 @@ import { getAiStatus } from '@/services/ai'
 import { logger } from '@/lib/logger'
 import type { AiStatus } from '@/types/ai'
 
-let cache: AiStatus | null = null
-let inflight: Promise<AiStatus | null> | null = null
-const subscribers = new Set<(status: AiStatus | null) => void>()
+/** Un statut par serveur : le budget lui est propre. `''` = sans serveur. */
+const cache = new Map<string, AiStatus>()
+const inflight = new Map<string, Promise<AiStatus | null>>()
+const subscribers = new Set<() => void>()
 
-function publish(status: AiStatus | null): void {
-  cache = status
-  subscribers.forEach((notify) => notify(status))
+function publish(key: string, status: AiStatus): void {
+  cache.set(key, status)
+  subscribers.forEach((notify) => notify())
 }
 
-async function load(): Promise<AiStatus | null> {
-  if (inflight) return inflight
-  inflight = getAiStatus()
+async function load(key: string): Promise<AiStatus | null> {
+  const pending = inflight.get(key)
+  if (pending) return pending
+  const request = getAiStatus(key || null)
     .then((status) => {
-      publish(status)
+      publish(key, status)
       return status
     })
     .catch((e) => {
@@ -41,9 +43,10 @@ async function load(): Promise<AiStatus | null> {
       return null
     })
     .finally(() => {
-      inflight = null
+      inflight.delete(key)
     })
-  return inflight
+  inflight.set(key, request)
+  return request
 }
 
 export interface AiStatusState {
@@ -54,37 +57,46 @@ export interface AiStatusState {
   refresh: () => Promise<void>
 }
 
-export function useAiStatus(): AiStatusState {
-  const [status, setStatus] = useState<AiStatus | null>(cache)
-  const [loading, setLoading] = useState(cache === null)
+export function useAiStatus(guildId?: string | null): AiStatusState {
+  const key = guildId ?? ''
+  const [, setVersion] = useState(0)
+  /** La clé dont le chargement a fini, réussi ou non. */
+  const [settled, setSettled] = useState<string | null>(null)
 
   useEffect(() => {
-    subscribers.add(setStatus)
+    const notify = () => setVersion((v) => v + 1)
+    subscribers.add(notify)
     return () => {
-      subscribers.delete(setStatus)
+      subscribers.delete(notify)
     }
   }, [])
 
   useEffect(() => {
-    if (cache) return
+    if (cache.has(key)) return
     let active = true
-    load().then(() => {
-      if (active) setLoading(false)
+    load(key).then(() => {
+      if (active) setSettled(key)
     })
     return () => {
       active = false
     }
-  }, [])
+  }, [key])
 
   /** Relit le statut — surtout le quota, qui bouge à chaque tour. */
   const refresh = useCallback(async () => {
     // Court-circuite le cache : `load()` ne rappellerait pas le backend.
     try {
-      publish(await getAiStatus())
+      publish(key, await getAiStatus(key || null))
     } catch (e) {
       logger.warn('brocoli', 'Rafraîchissement de /ai/status impossible', e)
     }
-  }, [])
+  }, [key])
 
-  return { status, loading, enabled: status?.enabled === true, refresh }
+  const status = cache.get(key) ?? null
+  return {
+    status,
+    loading: !status && settled !== key,
+    enabled: status?.enabled === true,
+    refresh,
+  }
 }
