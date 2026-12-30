@@ -81,6 +81,8 @@ export interface AiGuildBudget {
 }
 
 export interface AiQuota {
+  /** Instant de la remise à zéro (ms), calculé à la réception. */
+  resets_at: number | null
   guild_budget: AiGuildBudget | null
   available: boolean
   detail?: string | null

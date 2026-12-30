@@ -14,6 +14,7 @@
  */
 
 import { useTranslation } from 'react-i18next'
+import { limitResetMessage } from '@/lib/ai-limit'
 import { ArchiveIcon, HistoryIcon, MessageSquarePlusIcon, RefreshCwIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -145,6 +146,11 @@ export function BrocoliHistory({
         {(usage || status?.model) && (
           <>
             <DropdownMenuSeparator />
+            {exhausted && quota?.resets_at && (
+              <p className="px-2 pt-1.5 text-xs text-muted-foreground">
+                {limitResetMessage(quota.resets_at, t, i18n.language)}
+              </p>
+            )}
             <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs">
               <span className={cn('tabular-nums text-muted-foreground', exhausted && 'font-medium text-destructive')}>
                 {usage}

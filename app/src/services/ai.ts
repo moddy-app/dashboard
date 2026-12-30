@@ -51,6 +51,9 @@ function normalizeBudget(raw: unknown): AiGuildBudget | null {
   }
 }
 
+const toResetsAt = (seconds: number | null): number | null =>
+  seconds === null ? null : Date.now() + seconds * 1000
+
 function normalizeQuota(raw: unknown): AiQuota {
   const q = asRecord(raw)
   return {
@@ -59,6 +62,7 @@ function normalizeQuota(raw: unknown): AiQuota {
     // le quota est vérifié côté backend de toute façon.
     available: q.available !== false,
     guild_budget: normalizeBudget(q.guild_budget),
+    resets_at: toResetsAt(asNumberOrNull(q.resets_in_seconds)),
     detail: asStringOrNull(q.detail),
     messages_used_today: asNumberOrNull(q.messages_used_today),
     messages_limit: asNumberOrNull(q.messages_limit),
