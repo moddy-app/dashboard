@@ -675,7 +675,7 @@
       "mentionRoles": "Mention roles",
       "message": "Message",
       "messagePlaceholder": "Write your notification message…",
-      "messageHint": "Leave empty for the default message.",
+      "messageHint": "Leave empty for the default message. A line whose variable is empty is not shown.",
       "embedColor": "Color",
       "showAvatar": "Show avatar",
       "showMedia": "Show media",
@@ -719,7 +719,9 @@
         "not_supported": "This is not supported.",
         "twitch_not_configured": "Twitch integration is not configured. Try again later.",
         "fetch_failed": "Could not reach the service. Try again later.",
-        "bot_timeout": "Moddy did not respond in time. Try again."
+        "bot_timeout": "Moddy did not respond in time. Try again.",
+        "invalid_content_types": "This content type does not exist on this platform.",
+        "invalid_description_length": "Choose a number between {{min}} and {{max}}."
       },
       "errorLimitFree": "Limit reached (1 account per platform). Upgrade to Moddy Max to follow up to 5.",
       "errorLimitPremium": "Limit reached (5 accounts per platform).",
@@ -729,7 +731,52 @@
       "messageCustom": "Custom",
       "appearanceTitle": "Appearance",
       "help": "Help",
-      "deleteTitle": "Stop following this account"
+      "deleteTitle": "Stop following this account",
+      "typesTitle": "Announced content",
+      "types": {
+        "video": "Videos",
+        "short": "Shorts",
+        "live": "Lives",
+        "post": "Posts",
+        "article": "Articles"
+      },
+      "preview": {
+        "title": "Preview",
+        "description": "With a sample post",
+        "kind": "Content",
+        "avatar": "Avatar",
+        "media": "Image of the post"
+      },
+      "notify": {
+        "type": {
+          "video": "New video",
+          "short": "New short",
+          "live": "Live now",
+          "post": "New post",
+          "article": "New article"
+        },
+        "open": {
+          "video": "Watch",
+          "short": "Watch the short",
+          "live": "Watch live",
+          "post": "View post",
+          "article": "Read article"
+        }
+      },
+      "sample": {
+        "author": "Spring Tides",
+        "game": "Sea of Thieves",
+        "title": {
+          "video": "24 hours on the island of Sein",
+          "short": "The wave nobody saw coming",
+          "live": "Crossing the bay, live",
+          "post": "",
+          "article": "Spring tides: what to know before you go"
+        },
+        "description": "We spent a day and a night on the island of Sein, off the coast of Brittany, to understand how people live there when the sea rises.\n\nOn the programme: sunrise at the lighthouse, the seaweed harvest, winter storms, and a chat with Marie, who has run the only grocery shop on the island for thirty years.\n\nThank you to everyone who opened their door to us. The gear we used, the map of the route and the ferry times are listed below, along with the sources and the music played in this video."
+      },
+      "descriptionLength": "Maximum description length",
+      "characters": "characters"
     },
     "bot_customization": {
       "refreshFailed": "Saved, but the preview could not be refreshed. Reload the page.",

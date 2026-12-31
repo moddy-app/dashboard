@@ -247,10 +247,12 @@ interface ChecksRowProps {
   options: { value: string; label: string; tag?: string }[]
   value: string[]
   onChange: (value: string[]) => void
+  /** Il en faut une : la dernière cochée ne se décoche pas. */
+  required?: boolean
 }
 
 /** Beaucoup de cases d'un même sujet : sur deux colonnes, pour rester courtes. */
-export function ChecksRow({ label, options, value, onChange }: ChecksRowProps) {
+export function ChecksRow({ label, options, value, onChange, required }: ChecksRowProps) {
   const id = useId()
   return (
     <div role="group" aria-label={label} className="grid gap-x-6 py-2 @[560px]/kit:grid-cols-2">
@@ -259,6 +261,7 @@ export function ChecksRow({ label, options, value, onChange }: ChecksRowProps) {
           <Checkbox
             id={`${id}-${o.value}`}
             checked={value.includes(o.value)}
+            disabled={required && value.length === 1 && value.includes(o.value)}
             onCheckedChange={(on) => onChange(on === true ? [...value, o.value] : value.filter((v) => v !== o.value))}
           />
           <span className="min-w-0">{o.label}</span>
