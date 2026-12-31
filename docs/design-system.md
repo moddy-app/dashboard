@@ -176,7 +176,7 @@ serveur gardent leurs pages. Lignes utiles : `ActionRow` (un bouton à droite),
 | Salon(s), rôle(s), personne | `ChannelRow`, `ChannelsRow`, `RoleRow`, `RolesRow`, `UserRow` |
 | Un serveur de la personne connectée | `GuildRow` |
 | Liste de textes courts | `TextListRow` |
-| Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` |
+| Cases d'une longue liste, plusieurs choix courts | `CheckRow`, `ChecksRow` (`required` : la dernière case cochée ne se décoche pas) |
 | Image envoyée | `ImageRow` (`wide` pour une image en largeur, `crop={{ width, height }}` pour la faire cadrer avant l'envoi) |
 | Valeur à lire, non modifiable | `InfoRow` |
 | Texte long, message Discord | `MessageRow`, `DiscordMessageRow` |

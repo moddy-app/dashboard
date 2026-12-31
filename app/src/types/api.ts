@@ -288,6 +288,19 @@ export interface SocialNotificationsConfig {
   state?: ModuleState
 }
 
+/** Ce que permet une plateforme (`GET …/social_notifications/catalog`). */
+export interface SocialPlatformCatalog {
+  /** Noms sans accolades, dans l'ordre d'affichage. */
+  variables: string[]
+  content_types: string[]
+}
+
+export interface SocialCatalog {
+  max_message_length: number
+  max_description_length: number
+  platforms: Partial<Record<SocialPlatform, SocialPlatformCatalog>>
+}
+
 /** Un abonnement (ligne de la table social_subscriptions) */
 export interface SocialSubscription {
   id: number
@@ -305,6 +318,8 @@ export interface SocialSubscription {
   embed_color: number | null
   show_avatar: boolean
   show_media: boolean
+  /** Types annoncés ; vide ou absent = tous. */
+  content_types?: string[]
   created_by?: string
   created_at: string
   updated_at?: string
@@ -320,6 +335,8 @@ export interface SocialSubscriptionCreate {
   embed_color: number | null
   show_avatar: boolean
   show_media: boolean
+  /** Types annoncés ; vide ou absent = tous. */
+  content_types?: string[]
 }
 
 /** Corps d'un PATCH /subscriptions/{platform}/{target_id} (tous optionnels) */
@@ -331,6 +348,7 @@ export interface SocialSubscriptionUpdate {
   embed_color?: number | null
   show_avatar?: boolean
   show_media?: boolean
+  content_types?: string[]
 }
 
 /** Réponse résolue par le bot lors d'un ajout */

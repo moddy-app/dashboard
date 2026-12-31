@@ -6,6 +6,8 @@ import { toast } from "sonner"
 import {
   Action,
   ChannelRow,
+  ChecksRow,
+  ChoiceRow,
   ColorRow,
   DangerRow,
   DiscordMessageRow,
@@ -14,6 +16,7 @@ import {
   LinkRow,
   ModulePage,
   Notice,
+  PreviewRow,
   RolesRow,
   Section,
   SelectRow,
@@ -23,6 +26,7 @@ import {
   type KitIcon,
 } from "@/components/kit"
 import { AddIcon, DocsIcon, SocialIcon } from "@/components/kit/icons"
+import { SocialMessagePreview } from "@/components/social/message-preview"
 import { BlueskyIcon, InstagramIcon, RssIcon, TwitchIcon, YoutubeIcon } from "@/components/social-icons"
 import { useGuildContext } from "@/contexts/GuildContext"
 import { useSanctionGates } from "@/contexts/SanctionContext"
@@ -30,15 +34,17 @@ import { ApiError } from "@/lib/auth"
 import { handleSaveError } from "@/lib/handle-error"
 import { logger } from "@/lib/logger"
 import { sanctionBlockedError } from "@/lib/sanctions"
-import { DEFAULT_MESSAGES, PLATFORM_META, PLATFORM_ORDER, hexToInt, intToHex } from "@/lib/social-platforms"
+import { customMessage, defaultMessage, PLATFORM_META, PLATFORM_ORDER, hexToInt, intToHex } from "@/lib/social-platforms"
 import {
   addSocialSubscription,
   createCheckout,
   deleteSocialSubscription,
+  getSocialCatalog,
   getSocialSubscriptions,
   updateSocialSubscription,
 } from "@/services/guilds"
 import type {
+  SocialCatalog,
   SocialPlatform,
   SocialSubscription,
   SocialSubscriptionCreate,
@@ -51,6 +57,7 @@ import type {
 
 const MODULE_ID = "social_notifications"
 const MESSAGE_MAX = 1500
+const DESCRIPTION_MAX = 500
 const NEW = "new"
 const DOCS_URL = "https://docs.moddy.app"
 
@@ -60,6 +67,15 @@ const PLATFORM_ICONS: Record<SocialPlatform, KitIcon> = {
   bluesky: BlueskyIcon,
   rss: RssIcon,
   instagram: InstagramIcon,
+}
+
+/** Ce que publie une plateforme, tant que le catalogue n'est pas là. */
+const FALLBACK_KIND: Record<SocialPlatform, string> = {
+  youtube: "video",
+  twitch: "live",
+  bluesky: "post",
+  rss: "article",
+  instagram: "post",
 }
 
 /** Erreurs d'ajout qui concernent le compte saisi. */
@@ -73,7 +89,7 @@ const ACCOUNT_ERRORS = [
 ]
 /** Erreurs qui concernent le choix de la plateforme. */
 const PLATFORM_ERRORS = ["platform_disabled", "unknown_platform"]
-const OTHER_ERRORS = ["not_supported", "twitch_not_configured", "fetch_failed", "bot_timeout"]
+const OTHER_ERRORS = ["invalid_content_types", "not_supported", "twitch_not_configured", "fetch_failed", "bot_timeout"]
 
 const subKey = (s: SocialSubscription) => `${s.platform}:${s.target_id}`
 
@@ -95,6 +111,7 @@ export function SocialNotificationsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [loaded, setLoaded] = useState<{ guildId: string; items: SocialSubscription[] } | null>(null)
+  const [catalog, setCatalog] = useState<SocialCatalog | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [upgrading, setUpgrading] = useState(false)
@@ -108,6 +125,10 @@ export function SocialNotificationsPage() {
   const loadSubscriptions = useCallback(async () => {
     if (!selectedGuildId) return
     setLoadError(null)
+    // Sans catalogue, l'écran marche : ni variables proposées, ni choix des contenus.
+    getSocialCatalog(selectedGuildId)
+      .then(setCatalog)
+      .catch((e) => logger.warn(`module:${MODULE_ID}`, "Load catalog failed", e))
     try {
       const items = await getSocialSubscriptions(selectedGuildId)
       setLoaded({ guildId: selectedGuildId, items })
@@ -241,6 +262,7 @@ export function SocialNotificationsPage() {
   if (ready && openKey === NEW && canAddAny) {
     return (
       <NewSubscription
+        catalog={catalog}
         isAtLimit={isAtLimit}
         upsell={!isPremium && PLATFORM_ORDER.some((p) => !PLATFORM_META[p].disabled && isAtLimit(p)) && quotaNotice}
         onAdd={add}
@@ -253,6 +275,7 @@ export function SocialNotificationsPage() {
     return (
       <EditSubscription
         key={openKey}
+        catalog={catalog}
         source={source}
         onSave={(changes) => update(source, changes)}
         onDelete={() => remove(source)}
@@ -265,6 +288,8 @@ export function SocialNotificationsPage() {
     [
       t(`modules.social_notifications.platforms.${sub.platform}`),
       `#${channels.find((c) => String(c.id) === String(sub.channel_id))?.name ?? sub.channel_id}`,
+      !!sub.content_types?.length &&
+        sub.content_types.map((kind) => t(`modules.social_notifications.types.${kind}`)).join(", "),
       sub.mention_role_ids.length > 0 &&
         t("modules.social_notifications.rolesCount", { count: sub.mention_role_ids.length }),
     ]
@@ -281,7 +306,8 @@ export function SocialNotificationsPage() {
     >
       <Section
         title={t("modules.social_notifications.subscriptionsTitle")}
-        description={t("modules.social_notifications.subscriptionsDescription", { limit })}        action={
+        description={t("modules.social_notifications.subscriptionsDescription", { limit })}
+        action={
           list.length > 0 && (
             <Action
               label={t("modules.social_notifications.add")}
@@ -324,7 +350,10 @@ export function SocialNotificationsPage() {
 /** Ce qui se règle, à la création comme à la modification. */
 interface Draft {
   channel_id: string | null
-  message: string
+  /** `null` = message par défaut, qui suit le type publié. */
+  message: string | null
+  /** Vide = tout annoncer. */
+  content_types: string[]
   mention_role_ids: string[]
   /** Hex, `null` = couleur de la plateforme. */
   embed_color: string | null
@@ -332,10 +361,11 @@ interface Draft {
   show_media: boolean
 }
 
-function toBody(draft: Draft, channelId: string) {
+function toBody(platform: SocialPlatform, draft: Draft, channelId: string) {
   return {
     channel_id: channelId,
-    message: draft.message.trim() === "" ? null : draft.message,
+    message: customMessage(platform, draft.message),
+    content_types: draft.content_types,
     mention_role_ids: draft.mention_role_ids,
     embed_color: draft.embed_color === null ? null : hexToInt(draft.embed_color),
     show_avatar: draft.show_avatar,
@@ -374,7 +404,7 @@ function useMessageView() {
 function isCustomMessage(platform: SocialPlatform, draft: Draft) {
   const meta = PLATFORM_META[platform]
   return (
-    (draft.message.trim() !== "" && draft.message !== DEFAULT_MESSAGES[platform]) ||
+    customMessage(platform, draft.message) !== null ||
     draft.embed_color !== null ||
     // Un interrupteur que la plateforme ne propose pas ne compte pas.
     (meta.supportsAvatar && !draft.show_avatar) ||
@@ -383,12 +413,13 @@ function isCustomMessage(platform: SocialPlatform, draft: Draft) {
 }
 
 interface DraftProps {
+  catalog: SocialCatalog | null
   platform: SocialPlatform
   draft: Draft
   onChange: (changes: Partial<Draft>) => void
 }
 
-function RolesField({ draft, onChange }: Omit<DraftProps, "platform">) {
+function RolesField({ draft, onChange }: Pick<DraftProps, "draft" | "onChange">) {
   const { t } = useTranslation()
   return (
     <RolesRow
@@ -410,11 +441,40 @@ function MessageLink({ custom, onClick }: { custom: boolean; onClick: () => void
   )
 }
 
+/** Vidéos, shorts, lives : seulement si la plateforme en publie plusieurs. */
+function TypesSection({ catalog, platform, draft, onChange }: DraftProps) {
+  const { t } = useTranslation()
+  const kinds = catalog?.platforms[platform]?.content_types ?? []
+  if (kinds.length < 2) return null
+  return (
+    <Section title={t("modules.social_notifications.typesTitle")}>
+      <ChecksRow
+        required
+        label={t("modules.social_notifications.typesTitle")}
+        options={kinds.map((kind) => ({ value: kind, label: t(`modules.social_notifications.types.${kind}`) }))}
+        value={draft.content_types.length > 0 ? draft.content_types : kinds}
+        onChange={(next) => onChange({ content_types: next.length === kinds.length ? [] : kinds.filter((kind) => next.includes(kind)) })}
+      />
+    </Section>
+  )
+}
+
+interface MessageSectionsProps extends DraftProps {
+  withRoles?: boolean
+  /** Le compte suivi, quand on le connaît. */
+  account?: { name: string; avatar: string | null }
+}
+
 /** Contenu de la sous-page du message. */
-function MessageSections({ platform, draft, onChange, withRoles }: DraftProps & { withRoles?: boolean }) {
+function MessageSections({ catalog, platform, draft, onChange, withRoles, account }: MessageSectionsProps) {
   const { t } = useTranslation()
   const { selectedGuildId } = useGuildContext()
   const meta = PLATFORM_META[platform]
+  const known = catalog?.platforms[platform]
+  const kinds = draft.content_types.length > 0 ? draft.content_types : (known?.content_types ?? [FALLBACK_KIND[platform]])
+  const [chosenKind, setKind] = useState<string | null>(null)
+  const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : kinds[0]
+  const maxLength = catalog?.max_message_length ?? MESSAGE_MAX
   return (
     <>
       <Section>
@@ -422,11 +482,11 @@ function MessageSections({ platform, draft, onChange, withRoles }: DraftProps & 
         <DiscordMessageRow
           label={t("modules.social_notifications.messageText")}
           description={t("modules.social_notifications.messageHint")}
-          value={draft.message}
+          value={draft.message ?? defaultMessage(platform, kinds[0])}
           onChange={(message) => onChange({ message })}
           placeholder={t("modules.social_notifications.messagePlaceholder")}
-          maxLength={MESSAGE_MAX}
-          variables={meta.placeholders}
+          maxLength={maxLength}
+          variables={known?.variables.map((name) => `{${name}}`)}
           guildId={selectedGuildId ?? undefined}
         />
       </Section>
@@ -452,6 +512,28 @@ function MessageSections({ platform, draft, onChange, withRoles }: DraftProps & 
           />
         )}
       </Section>
+      <Section title={t("modules.social_notifications.preview.title")} description={t("modules.social_notifications.preview.description")}>
+        {kinds.length > 1 && (
+          <ChoiceRow
+            label={t("modules.social_notifications.preview.kind")}
+            value={kind}
+            onChange={setKind}
+            options={kinds.map((value) => ({ value, label: t(`modules.social_notifications.types.${value}`) }))}
+          />
+        )}
+        <PreviewRow>
+          <SocialMessagePreview
+            platform={platform}
+            kind={kind}
+            template={customMessage(platform, draft.message) ?? defaultMessage(platform, kind)}
+            accent={hexToInt(draft.embed_color ?? meta.brandColor)}
+            avatar={meta.supportsAvatar && draft.show_avatar}
+            media={meta.supportsMedia && draft.show_media}
+            limits={{ message: maxLength, description: catalog?.max_description_length ?? DESCRIPTION_MAX }}
+            account={account}
+          />
+        </PreviewRow>
+      </Section>
     </>
   )
 }
@@ -470,6 +552,7 @@ function HelpAction() {
 // ─── Nouvel abonnement ────────────────────────────────────────────────────────
 
 interface NewSubscriptionProps {
+  catalog: SocialCatalog | null
   isAtLimit: (platform: SocialPlatform) => boolean
   /** Encart de passage à Max, quand une plateforme est pleine. */
   upsell: ReactNode
@@ -477,14 +560,15 @@ interface NewSubscriptionProps {
   onClose: () => void
 }
 
-function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionProps) {
+function NewSubscription({ catalog, isAtLimit, upsell, onAdd, onClose }: NewSubscriptionProps) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const messageView = useMessageView()
 
   const blank = (platform: SocialPlatform): Draft => ({
     channel_id: null,
-    message: DEFAULT_MESSAGES[platform],
+    message: null,
+    content_types: [],
     mention_role_ids: [],
     embed_color: null,
     show_avatar: PLATFORM_META[platform].supportsAvatar,
@@ -506,8 +590,6 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
 
   const changePlatform = (value: string) => {
     const next = value as SocialPlatform
-    // Un message resté au modèle par défaut suit la plateforme.
-    const isDefault = draft.message.trim() === "" || Object.values(DEFAULT_MESSAGES).includes(draft.message)
     const fresh = blank(next)
     setPlatform(next)
     setErrors({})
@@ -516,7 +598,8 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
       embed_color: null,
       show_avatar: fresh.show_avatar,
       show_media: fresh.show_media,
-      message: isDefault ? fresh.message : prev.message,
+      content_types: [],
+      message: customMessage(platform, prev.message),
     }))
   }
 
@@ -530,7 +613,7 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
 
     setSaving(true)
     try {
-      await onAdd({ platform, identifier: identifier.trim(), ...toBody(draft, draft.channel_id) })
+      await onAdd({ platform, identifier: identifier.trim(), ...toBody(platform, draft, draft.channel_id) })
       onClose()
     } catch (e) {
       logger.error(`module:${MODULE_ID}`, "Save failed", e)
@@ -552,7 +635,7 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
         back={{ label: t("modules.social_notifications.addTitle"), onClick: () => messageView.setOpen(false), parent: { label: t("modules.social_notifications.name"), onClick: onClose } }}
         actions={<HelpAction />}
       >
-        <MessageSections platform={platform} draft={draft} onChange={patch} withRoles />
+        <MessageSections catalog={catalog} platform={platform} draft={draft} onChange={patch} withRoles />
       </SettingsPage>
     )
   }
@@ -604,6 +687,7 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
           onClick={() => messageView.setOpen(true)}
         />
       </Section>
+      <TypesSection catalog={catalog} platform={platform} draft={draft} onChange={patch} />
     </SettingsPage>
   )
 }
@@ -611,13 +695,14 @@ function NewSubscription({ isAtLimit, upsell, onAdd, onClose }: NewSubscriptionP
 // ─── Abonnement existant ──────────────────────────────────────────────────────
 
 interface EditSubscriptionProps {
+  catalog: SocialCatalog | null
   source: SocialSubscription
   onSave: (changes: SocialSubscriptionUpdate) => Promise<void>
   onDelete: () => Promise<void>
   onClose: () => void
 }
 
-function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptionProps) {
+function EditSubscription({ catalog, source, onSave, onDelete, onClose }: EditSubscriptionProps) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const messageView = useMessageView()
@@ -625,7 +710,8 @@ function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptio
 
   const saved: Draft = {
     channel_id: String(source.channel_id),
-    message: source.message ?? "",
+    message: customMessage(source.platform, source.message),
+    content_types: source.content_types ?? [],
     mention_role_ids: source.mention_role_ids.map(String),
     embed_color: source.embed_color === null ? null : intToHex(source.embed_color),
     show_avatar: source.show_avatar,
@@ -637,13 +723,13 @@ function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptio
   const patch = (changes: Partial<Draft>) => setDraft((prev) => ({ ...prev, ...changes }))
   const dirty =
     !!draft.channel_id &&
-    JSON.stringify(toBody(draft, draft.channel_id)) !== JSON.stringify(toBody(saved, String(source.channel_id)))
+    JSON.stringify(toBody(source.platform, draft, draft.channel_id)) !== JSON.stringify(toBody(source.platform, saved, String(source.channel_id)))
 
   const save = async () => {
     if (!draft.channel_id) return
     setSaving(true)
     try {
-      await onSave({ ...toBody(draft, draft.channel_id), enabled: source.enabled })
+      await onSave({ ...toBody(source.platform, draft, draft.channel_id), enabled: source.enabled })
       toast.success(t("modules.saved"))
     } catch (e) {
       logger.error(`module:${MODULE_ID}`, "Save failed", e)
@@ -665,7 +751,13 @@ function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptio
         actions={<HelpAction />}
         form={form}
       >
-        <MessageSections platform={source.platform} draft={draft} onChange={patch} />
+        <MessageSections
+          catalog={catalog}
+          platform={source.platform}
+          draft={draft}
+          onChange={patch}
+          account={{ name, avatar: source.avatar_url }}
+        />
       </SettingsPage>
     )
   }
@@ -687,6 +779,7 @@ function EditSubscription({ source, onSave, onDelete, onClose }: EditSubscriptio
         <RolesField draft={draft} onChange={patch} />
         <MessageLink custom={isCustomMessage(source.platform, draft)} onClick={() => messageView.setOpen(true)} />
       </Section>
+      <TypesSection catalog={catalog} platform={source.platform} draft={draft} onChange={patch} />
       <Section>
         <DangerRow
           label={t("modules.social_notifications.deleteTitle")}

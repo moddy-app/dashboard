@@ -14,6 +14,7 @@ import type {
   SubscriptionData,
   SubscriptionServer,
   SubscriptionServersResponse,
+  SocialCatalog,
   SocialPlatform,
   SocialSubscription,
   SocialSubscriptionCreate,
@@ -209,6 +210,14 @@ export async function saveAdaptiveSlowmodeConfig(
 
 const SOCIAL_BASE = (guildId: string | number) =>
   `/guilds/${guildId}/modules/social_notifications`
+
+let socialCatalog: SocialCatalog | null = null
+
+/** Variables et types de contenu par plateforme. Identique partout : gardé pour la session. */
+export async function getSocialCatalog(guildId: string | number): Promise<SocialCatalog> {
+  socialCatalog ??= (await api(`${SOCIAL_BASE(guildId)}/catalog`)) as SocialCatalog
+  return socialCatalog
+}
 
 /** Liste les abonnements de la guilde (optionnellement filtrés par plateforme). */
 export async function getSocialSubscriptions(

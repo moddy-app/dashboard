@@ -675,7 +675,7 @@
       "mentionRoles": "Rôles à mentionner",
       "message": "Message",
       "messagePlaceholder": "Écrivez votre message de notification…",
-      "messageHint": "Laissez vide pour le message par défaut.",
+      "messageHint": "Laissez vide pour le message par défaut. Une ligne dont la variable est vide n'est pas affichée.",
       "embedColor": "Couleur",
       "showAvatar": "Afficher l'avatar",
       "showMedia": "Afficher le média",
@@ -719,7 +719,8 @@
         "not_supported": "Ceci n'est pas pris en charge.",
         "twitch_not_configured": "L'intégration Twitch n'est pas configurée. Réessayez plus tard.",
         "fetch_failed": "Impossible de joindre le service. Réessayez plus tard.",
-        "bot_timeout": "Moddy n'a pas répondu à temps. Réessayez."
+        "bot_timeout": "Moddy n'a pas répondu à temps. Réessayez.",
+        "invalid_content_types": "Ce type de contenu n'existe pas sur cette plateforme."
       },
       "errorLimitFree": "Limite atteinte (1 compte par plateforme). Passez à Moddy Max pour en suivre jusqu'à 5.",
       "errorLimitPremium": "Limite atteinte (5 comptes par plateforme).",
@@ -729,7 +730,50 @@
       "messageCustom": "Personnalisé",
       "appearanceTitle": "Apparence",
       "help": "Aide",
-      "deleteTitle": "Ne plus suivre ce compte"
+      "deleteTitle": "Ne plus suivre ce compte",
+      "typesTitle": "Contenus annoncés",
+      "types": {
+        "video": "Vidéos",
+        "short": "Shorts",
+        "live": "Lives",
+        "post": "Posts",
+        "article": "Articles"
+      },
+      "preview": {
+        "title": "Aperçu",
+        "description": "Avec une publication d'exemple",
+        "kind": "Contenu",
+        "avatar": "Avatar",
+        "media": "Image de la publication"
+      },
+      "notify": {
+        "type": {
+          "video": "Nouvelle vidéo",
+          "short": "Nouveau short",
+          "live": "En direct",
+          "post": "Nouveau post",
+          "article": "Nouvel article"
+        },
+        "open": {
+          "video": "Regarder",
+          "short": "Regarder le short",
+          "live": "Regarder le live",
+          "post": "Voir le post",
+          "article": "Lire l'article"
+        }
+      },
+      "sample": {
+        "author": "Les Grandes Marées",
+        "game": "Sea of Thieves",
+        "title": {
+          "video": "24 heures sur l'île de Sein",
+          "short": "La vague qui a surpris tout le monde",
+          "live": "On traverse la baie en direct",
+          "post": "",
+          "article": "Grande marée : ce qu'il faut savoir avant d'y aller"
+        },
+        "description": "Nous avons passé une journée et une nuit sur l'île de Sein, au large du Finistère, pour comprendre comment on y vit quand la mer monte.\n\nAu programme : le lever du phare, la récolte du goémon, les tempêtes d'hiver et la rencontre avec Marie, qui tient la seule épicerie de l'île depuis trente ans.\n\nMerci à toutes les personnes qui nous ont ouvert leur porte. Le matériel utilisé, la carte du trajet et les horaires des bateaux sont détaillés plus bas, avec les sources et la liste des musiques de cette vidéo."
+      }
     },
     "bot_customization": {
       "refreshFailed": "Enregistré, mais l'aperçu n'a pas pu être actualisé. Rechargez la page.",
