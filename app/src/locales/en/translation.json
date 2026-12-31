@@ -720,7 +720,8 @@
         "twitch_not_configured": "Twitch integration is not configured. Try again later.",
         "fetch_failed": "Could not reach the service. Try again later.",
         "bot_timeout": "Moddy did not respond in time. Try again.",
-        "invalid_content_types": "This content type does not exist on this platform."
+        "invalid_content_types": "This content type does not exist on this platform.",
+        "invalid_description_length": "Choose a number between {{min}} and {{max}}."
       },
       "errorLimitFree": "Limit reached (1 account per platform). Upgrade to Moddy Max to follow up to 5.",
       "errorLimitPremium": "Limit reached (5 accounts per platform).",
@@ -773,7 +774,9 @@
           "article": "Spring tides: what to know before you go"
         },
         "description": "We spent a day and a night on the island of Sein, off the coast of Brittany, to understand how people live there when the sea rises.\n\nOn the programme: sunrise at the lighthouse, the seaweed harvest, winter storms, and a chat with Marie, who has run the only grocery shop on the island for thirty years.\n\nThank you to everyone who opened their door to us. The gear we used, the map of the route and the ferry times are listed below, along with the sources and the music played in this video."
-      }
+      },
+      "descriptionLength": "Maximum description length",
+      "characters": "characters"
     },
     "bot_customization": {
       "refreshFailed": "Saved, but the preview could not be refreshed. Reload the page.",

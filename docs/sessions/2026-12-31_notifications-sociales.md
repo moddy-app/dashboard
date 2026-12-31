@@ -19,3 +19,6 @@ Choisir les contenus annoncés, insérer les nouvelles variables et voir le rés
 
 ## Suite
 Déployer moddy-feeds, le bot, le backend, puis le dashboard.
+
+## Ajout : longueur de la description
+Champ « Longueur maximale de la description » (20 à 1500, 500 par défaut) sous l'éditeur, visible dès que le message contient `{description}`. L'aperçu suit.

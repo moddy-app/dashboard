@@ -720,7 +720,8 @@
         "twitch_not_configured": "L'intégration Twitch n'est pas configurée. Réessayez plus tard.",
         "fetch_failed": "Impossible de joindre le service. Réessayez plus tard.",
         "bot_timeout": "Moddy n'a pas répondu à temps. Réessayez.",
-        "invalid_content_types": "Ce type de contenu n'existe pas sur cette plateforme."
+        "invalid_content_types": "Ce type de contenu n'existe pas sur cette plateforme.",
+        "invalid_description_length": "Choisissez un nombre entre {{min}} et {{max}}."
       },
       "errorLimitFree": "Limite atteinte (1 compte par plateforme). Passez à Moddy Max pour en suivre jusqu'à 5.",
       "errorLimitPremium": "Limite atteinte (5 comptes par plateforme).",
@@ -773,7 +774,9 @@
           "article": "Grande marée : ce qu'il faut savoir avant d'y aller"
         },
         "description": "Nous avons passé une journée et une nuit sur l'île de Sein, au large du Finistère, pour comprendre comment on y vit quand la mer monte.\n\nAu programme : le lever du phare, la récolte du goémon, les tempêtes d'hiver et la rencontre avec Marie, qui tient la seule épicerie de l'île depuis trente ans.\n\nMerci à toutes les personnes qui nous ont ouvert leur porte. Le matériel utilisé, la carte du trajet et les horaires des bateaux sont détaillés plus bas, avec les sources et la liste des musiques de cette vidéo."
-      }
+      },
+      "descriptionLength": "Longueur maximale de la description",
+      "characters": "caractères"
     },
     "bot_customization": {
       "refreshFailed": "Enregistré, mais l'aperçu n'a pas pu être actualisé. Rechargez la page.",

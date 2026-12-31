@@ -16,6 +16,7 @@ import {
   LinkRow,
   ModulePage,
   Notice,
+  NumberRow,
   PreviewRow,
   RolesRow,
   Section,
@@ -57,7 +58,7 @@ import type {
 
 const MODULE_ID = "social_notifications"
 const MESSAGE_MAX = 1500
-const DESCRIPTION_MAX = 500
+const DESCRIPTION_LENGTH = { min: 20, default: 500, max: MESSAGE_MAX }
 const NEW = "new"
 const DOCS_URL = "https://docs.moddy.app"
 
@@ -89,7 +90,7 @@ const ACCOUNT_ERRORS = [
 ]
 /** Erreurs qui concernent le choix de la plateforme. */
 const PLATFORM_ERRORS = ["platform_disabled", "unknown_platform"]
-const OTHER_ERRORS = ["invalid_content_types", "not_supported", "twitch_not_configured", "fetch_failed", "bot_timeout"]
+const OTHER_ERRORS = ["invalid_content_types", "invalid_description_length", "not_supported", "twitch_not_configured", "fetch_failed", "bot_timeout"]
 
 const subKey = (s: SocialSubscription) => `${s.platform}:${s.target_id}`
 
@@ -354,6 +355,8 @@ interface Draft {
   message: string | null
   /** Vide = tout annoncer. */
   content_types: string[]
+  /** Longueur maximale de `{description}`, `NaN` si le champ est vide. */
+  description_length: number
   mention_role_ids: string[]
   /** Hex, `null` = couleur de la plateforme. */
   embed_color: string | null
@@ -361,11 +364,20 @@ interface Draft {
   show_media: boolean
 }
 
+/** Longueur de description à corriger ; elle ne compte que si le message s'en sert. */
+function isLengthInvalid({ message, description_length: length }: Draft) {
+  return (
+    !!message?.includes("{description}") &&
+    !(Number.isInteger(length) && length >= DESCRIPTION_LENGTH.min && length <= DESCRIPTION_LENGTH.max)
+  )
+}
+
 function toBody(platform: SocialPlatform, draft: Draft, channelId: string) {
   return {
     channel_id: channelId,
     message: customMessage(platform, draft.message),
     content_types: draft.content_types,
+    description_length: draft.message?.includes("{description}") ? draft.description_length : DESCRIPTION_LENGTH.default,
     mention_role_ids: draft.mention_role_ids,
     embed_color: draft.embed_color === null ? null : hexToInt(draft.embed_color),
     show_avatar: draft.show_avatar,
@@ -489,6 +501,17 @@ function MessageSections({ catalog, platform, draft, onChange, withRoles, accoun
           variables={known?.variables.map((name) => `{${name}}`)}
           guildId={selectedGuildId ?? undefined}
         />
+        {draft.message?.includes("{description}") && (
+          <NumberRow
+            label={t("modules.social_notifications.descriptionLength")}
+            unit={t("modules.social_notifications.characters")}
+            error={isLengthInvalid(draft) ? t("modules.social_notifications.errors.invalid_description_length", DESCRIPTION_LENGTH) : undefined}
+            value={draft.description_length}
+            onChange={(description_length) => onChange({ description_length })}
+            min={DESCRIPTION_LENGTH.min}
+            max={DESCRIPTION_LENGTH.max}
+          />
+        )}
       </Section>
       <Section title={t("modules.social_notifications.appearanceTitle")}>
         <ColorRow
@@ -529,7 +552,7 @@ function MessageSections({ catalog, platform, draft, onChange, withRoles, accoun
             accent={hexToInt(draft.embed_color ?? meta.brandColor)}
             avatar={meta.supportsAvatar && draft.show_avatar}
             media={meta.supportsMedia && draft.show_media}
-            limits={{ message: maxLength, description: catalog?.max_description_length ?? DESCRIPTION_MAX }}
+            limits={{ message: maxLength, description: isLengthInvalid(draft) ? DESCRIPTION_LENGTH.default : draft.description_length }}
             account={account}
           />
         </PreviewRow>
@@ -569,6 +592,7 @@ function NewSubscription({ catalog, isAtLimit, upsell, onAdd, onClose }: NewSubs
     channel_id: null,
     message: null,
     content_types: [],
+    description_length: DESCRIPTION_LENGTH.default,
     mention_role_ids: [],
     embed_color: null,
     show_avatar: PLATFORM_META[platform].supportsAvatar,
@@ -610,6 +634,10 @@ function NewSubscription({ catalog, isAtLimit, upsell, onAdd, onClose }: NewSubs
     }
     setErrors(found)
     if (found.identifier || !draft.channel_id) return
+    if (isLengthInvalid(draft)) {
+      messageView.setOpen(true)
+      return
+    }
 
     setSaving(true)
     try {
@@ -712,6 +740,7 @@ function EditSubscription({ catalog, source, onSave, onDelete, onClose }: EditSu
     channel_id: String(source.channel_id),
     message: customMessage(source.platform, source.message),
     content_types: source.content_types ?? [],
+    description_length: source.description_length ?? DESCRIPTION_LENGTH.default,
     mention_role_ids: source.mention_role_ids.map(String),
     embed_color: source.embed_color === null ? null : intToHex(source.embed_color),
     show_avatar: source.show_avatar,
@@ -727,6 +756,10 @@ function EditSubscription({ catalog, source, onSave, onDelete, onClose }: EditSu
 
   const save = async () => {
     if (!draft.channel_id) return
+    if (isLengthInvalid(draft)) {
+      toast.error(t("modules.social_notifications.errors.invalid_description_length", DESCRIPTION_LENGTH))
+      return
+    }
     setSaving(true)
     try {
       await onSave({ ...toBody(source.platform, draft, draft.channel_id), enabled: source.enabled })
