@@ -2040,7 +2040,12 @@
       "followUp": {
         "description": "Moddy nudges the members who open a ticket without saying why.",
         "enabled": "Nudge members",
-        "enabledDescription": "The team is mentioned once the request is described, not before. An AI reads the messages to tell",
+        "enabledDescription": "An AI reads the messages to tell whether the request is described",
+        "start": "Start the timer",
+        "startOpening": "When the ticket opens",
+        "startClaim": "When the ticket is claimed",
+        "startOpeningHint": "The team is mentioned once the request is described. Claiming the ticket stops everything",
+        "startClaimHint": "The team is mentioned at the opening. Nothing closes before the ticket is claimed",
         "delay": "Nudge after",
         "attempts": "Attempts before closing",
         "attemptsDescription": "A silence or a simple \"Hi\" counts as one attempt",

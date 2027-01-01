@@ -23,3 +23,6 @@ Les tickets dont la relance automatique attend le membre (`follow_up_since` non 
 ont leur propre groupe, en dernier : ils n'attendent personne dans l'équipe.
 
 Délai minimum ramené de 10 à 5 minutes : avec deux relances, fermeture au bout de 10.
+
+`follow_up_on_claim` : le minuteur peut partir à la prise en charge plutôt qu'à l'ouverture
+(demande d'un serveur). Un ticket pris en charge peut alors être « en attente du membre ».

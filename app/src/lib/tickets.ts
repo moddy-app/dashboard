@@ -147,6 +147,7 @@ export function normalizeTicketCategory(raw: Record<string, unknown>, existingId
         ? raw.max_open_per_user
         : TICKET_DEFAULT_MAX_OPEN_PER_USER,
     follow_up_enabled: raw.follow_up_enabled === true,
+    follow_up_on_claim: raw.follow_up_on_claim === true,
     follow_up_delay: asInteger(raw.follow_up_delay, TICKET_FOLLOW_UP_DELAY),
     follow_up_attempts: asInteger(raw.follow_up_attempts, TICKET_FOLLOW_UP_ATTEMPTS),
     enabled: raw.enabled !== false,
@@ -333,6 +334,7 @@ export function createTicketCategory(name: string, existingIds: readonly string[
     name_format: TICKET_DEFAULT_NAME_FORMAT,
     max_open_per_user: TICKET_DEFAULT_MAX_OPEN_PER_USER,
     follow_up_enabled: false,
+    follow_up_on_claim: false,
     follow_up_delay: TICKET_FOLLOW_UP_DELAY.default,
     follow_up_attempts: TICKET_FOLLOW_UP_ATTEMPTS.default,
     enabled: true,
@@ -864,8 +866,10 @@ export type TicketState = 'closed' | 'escalated' | 'claimed' | 'waiting' | 'open
 export function ticketState(ticket: Ticket): TicketState {
   if (ticket.status === 'closed') return 'closed'
   if (ticket.escalated) return 'escalated'
-  if (ticket.claimed_by) return 'claimed'
+  // Avant la prise en charge : avec `follow_up_on_claim`, on attend le membre
+  // d'un ticket déjà pris. Sinon, la prise en charge remet la date à `null`.
   if (ticket.follow_up_since) return 'waiting'
+  if (ticket.claimed_by) return 'claimed'
   return 'open'
 }
 
@@ -914,6 +918,6 @@ export const CATEGORY_VIEW_FIELDS: Record<CategoryView, string[]> = {
   team: ['permissions', 'ping_role_ids', 'ping_staff_roles'],
   channel: ['discord_category_id', 'name_format'],
   messages: ['open_message', 'close_message'],
-  followUp: ['follow_up_enabled', 'follow_up_delay', 'follow_up_attempts'],
+  followUp: ['follow_up_enabled', 'follow_up_on_claim', 'follow_up_delay', 'follow_up_attempts'],
   handling: ['buttons', 'claim_enabled', 'claim_lock'],
 }

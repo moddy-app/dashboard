@@ -1297,6 +1297,8 @@ export interface TicketCategory {
   max_open_per_user: number
   /** À l'ouverture, seul le membre est mentionné ; l'équipe l'est à sa réponse. */
   follow_up_enabled: boolean
+  /** Le minuteur part à la prise en charge, pas à l'ouverture. Demande `claim_enabled`. */
+  follow_up_on_claim: boolean
   /** Minutes sans vraie réponse avant chaque relance. */
   follow_up_delay: number
   /** Silences ou simples « Bonjour » avant la fermeture. */

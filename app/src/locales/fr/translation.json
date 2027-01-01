@@ -2040,7 +2040,12 @@
       "followUp": {
         "description": "Moddy relance lui-même les membres qui ouvrent un ticket sans dire pourquoi.",
         "enabled": "Relancer les membres",
-        "enabledDescription": "L'équipe est mentionnée quand la demande est décrite, pas avant. Une IA lit les messages pour le savoir",
+        "enabledDescription": "Une IA lit les messages pour savoir si la demande est décrite",
+        "start": "Démarrer le minuteur",
+        "startOpening": "À l'ouverture du ticket",
+        "startClaim": "À la prise en charge",
+        "startOpeningHint": "L'équipe est mentionnée quand la demande est décrite. Une prise en charge arrête tout",
+        "startClaimHint": "L'équipe est mentionnée à l'ouverture. Rien ne se ferme avant la prise en charge",
         "delay": "Relancer après",
         "attempts": "Essais avant la fermeture",
         "attemptsDescription": "Un silence ou un simple « Bonjour » compte pour un essai",

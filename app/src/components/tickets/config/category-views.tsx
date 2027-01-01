@@ -274,7 +274,7 @@ export function CategoryTeam(props: CategoryProps) {
           />
         )}
       </Section>
-      <Section title={t(`modules.tickets.category.${category.follow_up_enabled ? "onAnswer" : "onOpen"}`)}>
+      <Section title={t(`modules.tickets.category.${category.follow_up_enabled && !(category.follow_up_on_claim && category.claim_enabled) ? "onAnswer" : "onOpen"}`)}>
         <SwitchRow
           label={t("modules.tickets.category.pingStaffRoles")}
           value={category.ping_staff_roles}
@@ -445,6 +445,19 @@ export function CategoryFollowUp(props: CategoryProps) {
       />
       {category.follow_up_enabled && (
         <>
+          {category.claim_enabled && (
+            <SelectRow
+              label={t("modules.tickets.followUp.start")}
+              description={t(`modules.tickets.followUp.${category.follow_up_on_claim ? "startClaimHint" : "startOpeningHint"}`)}
+              value={category.follow_up_on_claim ? "claim" : "opening"}
+              onChange={(v) => patch({ follow_up_on_claim: v === "claim" })}
+              options={[
+                { value: "opening", label: t("modules.tickets.followUp.startOpening") },
+                { value: "claim", label: t("modules.tickets.followUp.startClaim") },
+              ]}
+              error={err("follow_up_on_claim")}
+            />
+          )}
           <SelectRow
             label={t("modules.tickets.followUp.delay")}
             value={String(category.follow_up_delay)}
