@@ -4462,6 +4462,7 @@
       "bad_request": "Brocoli n'a pas pu traiter cette demande.",
       "stream_error": "La réponse a été interrompue avant la fin.",
       "ai_unavailable": "L'assistant est indisponible pour le moment.",
+      "budget": "Brocoli a atteint sa limite du mois. Il sera de retour le 1er.",
       "internal": "Un problème est survenu du côté de Brocoli.",
       "max_iterations": "Brocoli a atteint sa limite d'outils pour ce tour. Reformulez ou découpez la demande."
     },

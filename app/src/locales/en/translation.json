@@ -4462,6 +4462,7 @@
       "bad_request": "Brocoli could not process this request.",
       "stream_error": "The answer was interrupted before the end.",
       "ai_unavailable": "The assistant is unavailable right now.",
+      "budget": "Brocoli reached its limit for this month. It will be back on the 1st.",
       "internal": "Something went wrong on Brocoli's side.",
       "max_iterations": "Brocoli reached its tool limit for this turn. Rephrase or break the request into smaller steps."
     },

@@ -321,6 +321,7 @@ const STREAM_ERROR_CODES: AiStreamErrorCode[] = [
   'bad_request',
   'stream_error',
   'ai_unavailable',
+  'budget',
   'internal',
 ]
 

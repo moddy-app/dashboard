@@ -60,6 +60,7 @@ export type AiStreamErrorCode =
   | 'bad_request'
   | 'stream_error'
   | 'ai_unavailable'
+  | 'budget'
   | 'internal'
 
 // ─── `GET /ai/status` ─────────────────────────────────────────────────────────
