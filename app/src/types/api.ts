@@ -1173,6 +1173,7 @@ export const TICKET_BUTTONS = [
   'escalate',
   'staff_thread',
   'participants',
+  'nudge',
   'close_request',
 ] as const
 export type TicketButton = (typeof TICKET_BUTTONS)[number]
@@ -1188,6 +1189,7 @@ export const TICKET_DEFAULT_BUTTONS: readonly TicketButton[] = [
   'escalate',
   'staff_thread',
   'participants',
+  'nudge',
 ]
 
 /**
@@ -1231,6 +1233,19 @@ export const TICKET_TEXT_LIMITS = {
 export const TICKET_DEFAULT_NAME_FORMAT = 'ticket-{number}'
 export const TICKET_OPEN_PER_USER = { min: 1, max: 10 } as const
 export const TICKET_DEFAULT_MAX_OPEN_PER_USER = 1
+
+/**
+ * Relance automatique : Moddy attend une vraie réponse du membre avant de
+ * mentionner l'équipe. Délai en minutes ; `choices` est ce qu'on propose, toute
+ * valeur entre `min` et `max` reste valable.
+ */
+export const TICKET_FOLLOW_UP_DELAY = {
+  min: 10,
+  max: 10080,
+  default: 1440,
+  choices: [15, 30, 60, 120, 360, 720, 1440, 2880, 4320, 10080],
+} as const
+export const TICKET_FOLLOW_UP_ATTEMPTS = { min: 2, max: 10, default: 3 } as const
 
 /**
  * Plafonds Discord utilisés **en dernier recours** : la vraie source est
@@ -1280,6 +1295,12 @@ export interface TicketCategory {
   close_message: string | null
   name_format: string
   max_open_per_user: number
+  /** À l'ouverture, seul le membre est mentionné ; l'équipe l'est à sa réponse. */
+  follow_up_enabled: boolean
+  /** Minutes sans vraie réponse avant chaque relance. */
+  follow_up_delay: number
+  /** Silences ou simples « Bonjour » avant la fermeture. */
+  follow_up_attempts: number
   enabled: boolean
 }
 

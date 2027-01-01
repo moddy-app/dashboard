@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -18,11 +19,20 @@ import {
 } from "@/components/kit"
 import type { TicketsServer } from "@/hooks/useStaffServer"
 import type { TicketsDraft } from "@/hooks/useTicketsConfig"
-import { CATEGORY_VIEW_FIELDS, categoryFieldKey, discordCategories, isModmail, type CategoryView } from "@/lib/tickets"
+import {
+  CATEGORY_VIEW_FIELDS,
+  categoryFieldKey,
+  discordCategories,
+  followUpDelayParts,
+  isModmail,
+  type CategoryView,
+} from "@/lib/tickets"
 import {
   TICKET_BUTTONS,
   TICKET_BUTTON_STYLES,
   TICKET_DEFAULT_BUTTONS,
+  TICKET_FOLLOW_UP_ATTEMPTS,
+  TICKET_FOLLOW_UP_DELAY,
   TICKET_OPEN_PER_USER,
   TICKET_PERMISSIONS,
   TICKET_PLACEHOLDERS,
@@ -50,6 +60,11 @@ function useCategory({ config, panel, category }: Pick<CategoryProps, "config" |
     err: (field: string) => config.errors[categoryFieldKey(panel.id, category.id, field)] as string | undefined,
     patch: (changes: Partial<TicketCategory>) => config.patchCategory(panel.id, category.id, changes),
   }
+}
+
+function delayLabel(t: TFunction, minutes: number) {
+  const { unit, count } = followUpDelayParts(minutes)
+  return t(`modules.tickets.followUp.${unit}`, { count })
 }
 
 /** Le bouton lui-même, puis une ligne par question, avec sa réponse actuelle. */
@@ -81,6 +96,9 @@ export function CategoryHome(props: CategoryProps & { onRemoved: () => void }) {
           : t("modules.tickets.roleCount", { count: team.length }),
     channel: parent?.name ?? (category.discord_category_id && unnamed ? "" : t("modules.tickets.category.noParent")),
     messages: custom(category.open_message !== null || category.close_message !== null),
+    followUp: category.follow_up_enabled
+      ? t("modules.tickets.followUp.summary", { delay: delayLabel(t, category.follow_up_delay) })
+      : t("modules.tickets.followUp.off"),
     handling: custom(category.buttons !== null || !category.claim_enabled || category.claim_lock),
   }
 
@@ -256,7 +274,7 @@ export function CategoryTeam(props: CategoryProps) {
           />
         )}
       </Section>
-      <Section title={t("modules.tickets.category.onOpen")}>
+      <Section title={t(`modules.tickets.category.${category.follow_up_enabled ? "onAnswer" : "onOpen"}`)}>
         <SwitchRow
           label={t("modules.tickets.category.pingStaffRoles")}
           value={category.ping_staff_roles}
@@ -406,6 +424,46 @@ export function CategoryMessages(props: CategoryProps) {
         />
       </Section>
     </>
+  )
+}
+
+/** Moddy relance le membre à la place de l'équipe, et ferme ce qui reste vide. */
+export function CategoryFollowUp(props: CategoryProps) {
+  const { t } = useTranslation()
+  const { category } = props
+  const { err, patch } = useCategory(props)
+  const { min, max } = TICKET_FOLLOW_UP_ATTEMPTS
+  // Un délai posé ailleurs reste proposé, même s'il n'est pas dans la liste.
+  const delays = [...new Set<number>([...TICKET_FOLLOW_UP_DELAY.choices, category.follow_up_delay])].sort((a, b) => a - b)
+  return (
+    <Section>
+      <SwitchRow
+        label={t("modules.tickets.followUp.enabled")}
+        description={t("modules.tickets.followUp.enabledDescription")}
+        value={category.follow_up_enabled}
+        onChange={(follow_up_enabled) => patch({ follow_up_enabled })}
+      />
+      {category.follow_up_enabled && (
+        <>
+          <SelectRow
+            label={t("modules.tickets.followUp.delay")}
+            value={String(category.follow_up_delay)}
+            onChange={(v) => patch({ follow_up_delay: Number(v) })}
+            options={delays.map((m) => ({ value: String(m), label: delayLabel(t, m) }))}
+            error={err("follow_up_delay")}
+          />
+          <NumberRow
+            label={t("modules.tickets.followUp.attempts")}
+            description={t("modules.tickets.followUp.attemptsDescription")}
+            value={category.follow_up_attempts}
+            onChange={(follow_up_attempts) => patch({ follow_up_attempts })}
+            min={min}
+            max={max}
+            error={err("follow_up_attempts")}
+          />
+        </>
+      )}
+    </Section>
   )
 }
 

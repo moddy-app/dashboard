@@ -7,6 +7,8 @@ import {
   TICKET_BUTTON_STYLES,
   TICKET_DEFAULT_MAX_OPEN_PER_USER,
   TICKET_DEFAULT_NAME_FORMAT,
+  TICKET_FOLLOW_UP_ATTEMPTS,
+  TICKET_FOLLOW_UP_DELAY,
   TICKET_DISCORD_CATEGORY_CAPS,
   TICKET_OPEN_PER_USER,
   TICKET_PANEL_STYLES,
@@ -113,6 +115,11 @@ function asAccentColor(value: unknown): number | null {
   return Math.min(Math.max(Math.trunc(n), 0), 0xffffff)
 }
 
+function asInteger(value: unknown, { min, max, default: fallback }: { min: number; max: number; default: number }): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(Math.max(Math.trunc(value), min), max)
+}
+
 export function normalizeTicketCategory(raw: Record<string, unknown>, existingIds: string[] = []): TicketCategory {
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id : newTicketId('c', existingIds),
@@ -139,6 +146,9 @@ export function normalizeTicketCategory(raw: Record<string, unknown>, existingId
       typeof raw.max_open_per_user === 'number' && Number.isFinite(raw.max_open_per_user)
         ? raw.max_open_per_user
         : TICKET_DEFAULT_MAX_OPEN_PER_USER,
+    follow_up_enabled: raw.follow_up_enabled === true,
+    follow_up_delay: asInteger(raw.follow_up_delay, TICKET_FOLLOW_UP_DELAY),
+    follow_up_attempts: asInteger(raw.follow_up_attempts, TICKET_FOLLOW_UP_ATTEMPTS),
     enabled: raw.enabled !== false,
   }
 }
@@ -322,6 +332,9 @@ export function createTicketCategory(name: string, existingIds: readonly string[
     close_message: null,
     name_format: TICKET_DEFAULT_NAME_FORMAT,
     max_open_per_user: TICKET_DEFAULT_MAX_OPEN_PER_USER,
+    follow_up_enabled: false,
+    follow_up_delay: TICKET_FOLLOW_UP_DELAY.default,
+    follow_up_attempts: TICKET_FOLLOW_UP_ATTEMPTS.default,
     enabled: true,
   }
 }
@@ -877,6 +890,13 @@ export function formatDuration(seconds: number | null, day = 'd'): string | null
   return `${minutes} min`
 }
 
+/** Un délai dans sa plus grande unité entière : `2880` → 2 jours, `1440` → 24 h. */
+export function followUpDelayParts(minutes: number): { unit: 'minutes' | 'hours' | 'days'; count: number } {
+  if (minutes > 1440 && minutes % 1440 === 0) return { unit: 'days', count: minutes / 1440 }
+  if (minutes % 60 === 0) return { unit: 'hours', count: minutes / 60 }
+  return { unit: 'minutes', count: minutes }
+}
+
 // ─── Sous-pages de la configuration ───────────────────────────────────────────
 
 /** Champs des tickets par MP rangés sur leur sous-page « Message de contact ». */
@@ -885,7 +905,7 @@ export const MODMAIL_CONTACT_FIELDS = ['channel_id', 'title', 'description', 'ac
 /** Champs d'un panneau rangés sur sa sous-page « Apparence ». */
 export const PANEL_LOOK_FIELDS = ['title', 'description', 'accent_color', 'style', 'placeholder']
 
-export type CategoryView = 'access' | 'team' | 'channel' | 'messages' | 'handling'
+export type CategoryView = 'access' | 'team' | 'channel' | 'messages' | 'followUp' | 'handling'
 
 /** Où se corrige chaque champ : sert à signaler l'erreur sur la bonne ligne. */
 export const CATEGORY_VIEW_FIELDS: Record<CategoryView, string[]> = {
@@ -893,5 +913,6 @@ export const CATEGORY_VIEW_FIELDS: Record<CategoryView, string[]> = {
   team: ['permissions', 'ping_role_ids', 'ping_staff_roles'],
   channel: ['discord_category_id', 'name_format'],
   messages: ['open_message', 'close_message'],
+  followUp: ['follow_up_enabled', 'follow_up_delay', 'follow_up_attempts'],
   handling: ['buttons', 'claim_enabled', 'claim_lock'],
 }

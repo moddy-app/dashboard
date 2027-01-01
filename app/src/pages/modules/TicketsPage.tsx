@@ -18,6 +18,7 @@ import { AddIcon, TicketIcon } from "@/components/kit/icons"
 import {
   CategoryAccess,
   CategoryChannel,
+  CategoryFollowUp,
   CategoryHandling,
   CategoryHome,
   CategoryMessages,
@@ -199,12 +200,14 @@ function TicketsConfigPage({ guildId }: { guildId: string }) {
         team: CategoryTeam,
         channel: CategoryChannel,
         messages: CategoryMessages,
+        followUp: CategoryFollowUp,
         handling: CategoryHandling,
       }
       if (view && view in views) {
         const View = views[view as CategoryView]
         const description: Partial<Record<CategoryView, string>> = {
           messages: t("modules.tickets.leaveEmptyForDefault"),
+          followUp: t("modules.tickets.followUp.description"),
           access: staff.remote ? t("modules.tickets.modmail.membersSide") : undefined,
         }
         return (

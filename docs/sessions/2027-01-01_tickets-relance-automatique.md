@@ -1,0 +1,18 @@
+# 2027-01-01 : tickets, relance automatique
+
+## Objectif
+Régler la relance automatique des membres qui ouvrent un ticket sans rien dire, et proposer le bouton « Relancer » du bot.
+
+## Fait
+- Sous-page « Relance automatique » dans une catégorie : interrupteur, délai, essais avant la fermeture.
+- Dans « Équipe et permissions », les mentions passent sous « Quand la demande est décrite » si la relance est activée.
+- Bouton « Relancer » ajouté au catalogue et aux boutons par défaut. Avant, le dashboard le retirait d'une liste personnalisée à l'enregistrement.
+
+## Fichiers
+`types/api.ts`, `lib/tickets.ts`, `components/tickets/config/category-views.tsx`, `pages/modules/TicketsPage.tsx`, traductions, `CLAUDE.md`.
+
+## Vérifications
+`tsc -b`, `eslint`, build, captures Playwright avec une API simulée (clair, sombre, mobile), corps envoyé contrôlé. Rien n'a été testé contre le vrai backend.
+
+## Suite
+Déployer le backend, puis le bot, puis le dashboard.

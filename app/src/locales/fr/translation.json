@@ -1620,6 +1620,7 @@
           "team": "Équipe et permissions",
           "channel": "Salon du ticket",
           "messages": "Messages",
+          "followUp": "Relance automatique",
           "handling": "Prise en charge et boutons"
         },
         "everyone": "Tout le monde",
@@ -1627,7 +1628,8 @@
         "everyoneExcept_other": "Tous sauf {{count}} rôles",
         "deleteLabel": "Supprimer cette catégorie",
         "onOpen": "À l'ouverture d'un ticket",
-        "buttonsTitle": "Boutons dans le ticket"
+        "buttonsTitle": "Boutons dans le ticket",
+        "onAnswer": "Quand la demande est décrite"
       },
       "buttonStyles": {
         "primary": "Blurple",
@@ -1655,6 +1657,10 @@
         "participants": {
           "label": "Participants",
           "description": "Ajoute ou retire membres et rôles."
+        },
+        "nudge": {
+          "label": "Relancer",
+          "description": "Mentionne l'auteur du ticket qui ne répond plus."
         },
         "close_request": {
           "label": "Demander la fermeture",
@@ -2029,6 +2035,22 @@
         },
         "goneTitle": "Moddy n'est plus sur « {{server}} »",
         "goneDescription": "Réinvitez Moddy ou changez le serveur de l'équipe."
+      },
+      "followUp": {
+        "description": "Moddy relance lui-même les membres qui ouvrent un ticket sans dire pourquoi.",
+        "enabled": "Relancer les membres",
+        "enabledDescription": "L'équipe est mentionnée quand la demande est décrite, pas avant. Une IA lit les messages pour le savoir",
+        "delay": "Relancer après",
+        "attempts": "Essais avant la fermeture",
+        "attemptsDescription": "Un silence ou un simple « Bonjour » compte pour un essai",
+        "summary": "Après {{delay}}",
+        "off": "Désactivée",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} heure",
+        "hours_other": "{{count}} heures",
+        "days_one": "{{count}} jour",
+        "days_other": "{{count}} jours"
       }
     },
     "temp_voice": {

@@ -1620,6 +1620,7 @@
           "team": "Team and permissions",
           "channel": "Ticket channel",
           "messages": "Messages",
+          "followUp": "Automatic follow-up",
           "handling": "Claiming and buttons"
         },
         "everyone": "Everyone",
@@ -1627,7 +1628,8 @@
         "everyoneExcept_other": "Everyone except {{count}} roles",
         "deleteLabel": "Delete this category",
         "onOpen": "When a ticket opens",
-        "buttonsTitle": "Buttons in the ticket"
+        "buttonsTitle": "Buttons in the ticket",
+        "onAnswer": "When the request is described"
       },
       "buttonStyles": {
         "primary": "Blurple",
@@ -1655,6 +1657,10 @@
         "participants": {
           "label": "Participants",
           "description": "Adds or removes members and roles."
+        },
+        "nudge": {
+          "label": "Nudge",
+          "description": "Mentions the ticket's author when they stop answering."
         },
         "close_request": {
           "label": "Request closing",
@@ -2029,6 +2035,22 @@
         },
         "goneTitle": "Moddy is no longer on \"{{server}}\"",
         "goneDescription": "Invite Moddy back or change the team server."
+      },
+      "followUp": {
+        "description": "Moddy nudges the members who open a ticket without saying why.",
+        "enabled": "Nudge members",
+        "enabledDescription": "The team is mentioned once the request is described, not before. An AI reads the messages to tell",
+        "delay": "Nudge after",
+        "attempts": "Attempts before closing",
+        "attemptsDescription": "A silence or a simple \"Hi\" counts as one attempt",
+        "summary": "After {{delay}}",
+        "off": "Off",
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} hour",
+        "hours_other": "{{count}} hours",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days"
       }
     },
     "temp_voice": {
