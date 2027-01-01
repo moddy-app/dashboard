@@ -1240,10 +1240,10 @@ export const TICKET_DEFAULT_MAX_OPEN_PER_USER = 1
  * valeur entre `min` et `max` reste valable.
  */
 export const TICKET_FOLLOW_UP_DELAY = {
-  min: 10,
+  min: 5,
   max: 10080,
   default: 1440,
-  choices: [15, 30, 60, 120, 360, 720, 1440, 2880, 4320, 10080],
+  choices: [5, 10, 15, 30, 60, 120, 360, 720, 1440, 2880, 4320, 10080],
 } as const
 export const TICKET_FOLLOW_UP_ATTEMPTS = { min: 2, max: 10, default: 3 } as const
 

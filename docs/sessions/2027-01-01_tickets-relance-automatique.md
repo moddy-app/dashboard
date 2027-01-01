@@ -21,3 +21,5 @@ Déployer le backend, puis le bot, puis le dashboard.
 
 Les tickets dont la relance automatique attend le membre (`follow_up_since` non nul)
 ont leur propre groupe, en dernier : ils n'attendent personne dans l'équipe.
+
+Délai minimum ramené de 10 à 5 minutes : avec deux relances, fermeture au bout de 10.
