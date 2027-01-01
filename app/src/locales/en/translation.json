@@ -1768,6 +1768,7 @@
         "groups": {
           "open": "Unclaimed",
           "claimed": "Claimed",
+          "waiting": "Waiting for the member",
           "escalated": "Escalated"
         },
         "noOpenTitle": "No open tickets",

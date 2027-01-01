@@ -1768,6 +1768,7 @@
         "groups": {
           "open": "À prendre en charge",
           "claimed": "Pris en charge",
+          "waiting": "En attente du membre",
           "escalated": "Escaladés"
         },
         "noOpenTitle": "Aucun ticket ouvert",

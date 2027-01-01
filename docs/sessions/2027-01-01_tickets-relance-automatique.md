@@ -16,3 +16,8 @@ Régler la relance automatique des membres qui ouvrent un ticket sans rien dire,
 
 ## Suite
 Déployer le backend, puis le bot, puis le dashboard.
+
+## État « en attente du membre »
+
+Les tickets dont la relance automatique attend le membre (`follow_up_since` non nul)
+ont leur propre groupe, en dernier : ils n'attendent personne dans l'équipe.

@@ -854,17 +854,18 @@ export function ticketsApplyFeedback(apply?: TicketsApply | null): TicketsApplyF
 
 // ─── Vues en lecture seule ────────────────────────────────────────────────────
 
-export type TicketState = 'closed' | 'escalated' | 'claimed' | 'open'
+export type TicketState = 'closed' | 'escalated' | 'claimed' | 'waiting' | 'open'
 
 /**
  * État affichable d'un ticket. La pastille de couleur du nom de salon Discord
- * (🔴🟢🟣⚫) est **dérivée** côté bot, jamais stockée : on la déduit ici des
+ * (🔴🟡🟢🟣⚫) est **dérivée** côté bot, jamais stockée : on la déduit ici des
  * mêmes champs plutôt que de parser un nom de salon.
  */
 export function ticketState(ticket: Ticket): TicketState {
   if (ticket.status === 'closed') return 'closed'
   if (ticket.escalated) return 'escalated'
   if (ticket.claimed_by) return 'claimed'
+  if (ticket.follow_up_since) return 'waiting'
   return 'open'
 }
 

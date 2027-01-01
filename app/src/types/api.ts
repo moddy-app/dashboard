@@ -1482,6 +1482,8 @@ export interface Ticket {
   participant_roles: string[]
   /** Suivent la conversation en MP, sans voir le salon. */
   dm_participants: string[]
+  /** Non nul : la relance automatique attend la réponse du membre. */
+  follow_up_since: string | null
   close_requested_by: string | null
   close_request_reason: string | null
   opened_at: string

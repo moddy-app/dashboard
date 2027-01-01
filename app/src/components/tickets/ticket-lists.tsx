@@ -189,7 +189,7 @@ const pageCount = (total: number) => Math.max(Math.ceil(total / PAGE_SIZE), 1)
 /* --------------------------------------------------------------- ouverts */
 
 /** Ce qui attend quelqu'un d'abord. */
-const OPEN_STATES: TicketState[] = ["escalated", "open", "claimed"]
+const OPEN_STATES: TicketState[] = ["escalated", "open", "claimed", "waiting"]
 
 export function OpenTickets(props: TicketListProps) {
   const { t } = useTranslation()

@@ -2511,6 +2511,7 @@ Query : `status` (`open`\|`closed`), `panel_id`, `category_id`, `owner_id`,
       "pre_escalation_claim": null, "escalation_mute": false,
       "staff_thread_id": null,
       "participants": [], "participant_roles": [],
+      "follow_up_since": null,
       "close_requested_by": null, "close_request_reason": null,
       "opened_at": "2026-08-23T10:00:00Z",
       "closed_at": null, "closed_by": null, "close_reason": null,
@@ -2527,7 +2528,7 @@ Query : `status` (`open`\|`closed`), `panel_id`, `category_id`, `owner_id`,
 `claimed_by` = l'agent qui s'en occupe maintenant (`null` = non pris en charge) ;
 `pre_escalation_claim` = le claim mis de côté pendant une escalade. Les deux ne
 sont **jamais** renseignés en même temps. La pastille de couleur du nom du salon
-(`🔴🟢🟣⚫`) est dérivée de cet état côté bot, jamais stockée : ne pas la parser.
+(`🔴🟡🟢🟣⚫`) est dérivée de cet état côté bot, jamais stockée : ne pas la parser.
 
 > Ces quatre champs sont ajoutés à la table par le bot à son démarrage. Si le
 > backend tourne avant lui, ils sont servis à `null` / `false` (et
